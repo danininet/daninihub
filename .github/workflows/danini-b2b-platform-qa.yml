@@ -68,7 +68,7 @@ jobs:
       - run: npm ci
       - run: npm run build:hostinger-release
       - run: node scripts/test-hostinger-native-release.cjs
-      - run: node --test tests/hostinger-layout.test.cjs tests/hostinger-staging-health.test.cjs tests/hostinger-native-gmail.test.cjs
+      - run: node --test tests/hostinger-layout.test.cjs tests/hostinger-staging-health.test.cjs tests/hostinger-native-gmail.test.cjs tests/hostinger-gmail-job.test.cjs
 
   builder-browser:
     runs-on: ubuntu-latest

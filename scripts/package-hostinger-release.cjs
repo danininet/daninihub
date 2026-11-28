@@ -22,3 +22,12 @@ buildSync({
   target: 'node22',
   bundle: true,
 });
+
+// Private CLI entry point uses the same compiled Gmail core as the web runtime.
+buildSync({
+  entryPoints: ['hostinger-gmail-job.cjs'],
+  outfile: path.join(output, 'hostinger-gmail-job.cjs'),
+  platform: 'node',
+  target: 'node22',
+  bundle: true,
+});

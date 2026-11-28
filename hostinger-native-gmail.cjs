@@ -10,6 +10,10 @@ function adapter(pool){
    async run(){const [result]=await pool.execute(query,args);return {meta:{changes:result.affectedRows}};}};
  }}}};
 }
+async function initializeGmailTables(pool){
+await pool.execute("CREATE TABLE IF NOT EXISTS gmail_intake_queue (id VARCHAR(64) PRIMARY KEY, received_at BIGINT NOT NULL, expires_at BIGINT NOT NULL, language VARCHAR(16) NOT NULL, vertical VARCHAR(64) NOT NULL, intent VARCHAR(64) NOT NULL, risk VARCHAR(64) NOT NULL, draft TEXT NOT NULL, status VARCHAR(32) NOT NULL DEFAULT 'awaiting_review', INDEX gmail_expiry(expires_at))");
+await pool.execute("CREATE TABLE IF NOT EXISTS auth_nonces (nonce VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, expires_at BIGINT NOT NULL, INDEX nonce_expiry(expires_at))");
+}
 function createNativeGmail({env=process.env,storeFactory=createImportOSStore,loadCore=()=>require('./hostinger-gmail-core.cjs')}={}){
  let pending;
  async function database(){
@@ -19,8 +23,7 @@ function createNativeGmail({env=process.env,storeFactory=createImportOSStore,loa
    await store.init();
    if(store.mode!=='mysql'||!store.pool)throw Error('database_required');
    try{
-    await store.pool.execute("CREATE TABLE IF NOT EXISTS gmail_intake_queue (id VARCHAR(64) PRIMARY KEY, received_at BIGINT NOT NULL, expires_at BIGINT NOT NULL, language VARCHAR(16) NOT NULL, vertical VARCHAR(64) NOT NULL, intent VARCHAR(64) NOT NULL, risk VARCHAR(64) NOT NULL, draft TEXT NOT NULL, status VARCHAR(32) NOT NULL DEFAULT 'awaiting_review', INDEX gmail_expiry(expires_at))");
-    await store.pool.execute("CREATE TABLE IF NOT EXISTS auth_nonces (nonce VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, expires_at BIGINT NOT NULL, INDEX nonce_expiry(expires_at))");
+    await initializeGmailTables(store.pool);
     return store.pool;
    }catch(e){await store.pool.end().catch(()=>{});throw e;}
   })().catch(e=>{pending=undefined;throw e;});
@@ -100,4 +103,4 @@ async function checkNativeGmailStaging(env = process.env) {
  }
  return result;
 }
-module.exports={adapter,createNativeGmail,checkNativeGmailStaging};
+module.exports={adapter,initializeGmailTables,createNativeGmail,checkNativeGmailStaging};

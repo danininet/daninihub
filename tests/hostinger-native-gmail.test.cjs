@@ -38,7 +38,8 @@ test('verified owner can reach only existing Gmail queue and poll with AI disabl
   const calls=[];const res=response();const req=ownerRequest({method});
   const core={authorizeOwner:async(r,e)=>{calls.push('verified');assert.equal(e.SITE_ORIGIN,'https://daninihub.com');assert.equal(r.headers.get('cf-access-jwt-assertion'),'mock-jwt')},
    [method==='GET'?'gmailQueue':'gmailPoll']:async(r,e)=>{calls.push('core');assert.equal(e.AI_ENABLED,'false');assert.equal(e.GMAIL_INTAKE_ENABLED,'false');assert.equal(new URL(r.url).origin,'https://daninihub.com');if(method==='POST')assert.deepEqual(await r.json(),{});return Response.json({ok:true})}};
-  const pool={execute:async()=>[{affectedRows:1}]};
+  const connection={execute:async(sql)=>sql.includes('GET_LOCK')?[[{acquired:1}]]:sql.includes('RELEASE_LOCK')?[[{released:1}]]:[{affectedRows:1}],release(){},destroy(){}};
+  const pool={execute:async()=>[{affectedRows:1}],getConnection:async()=>connection};
   await createNativeGmail({env:ownerEnv,storeFactory:()=>{calls.push('db');return {databaseConfigured:true,mode:'mysql',pool,init:async()=>{}}},loadCore:()=>core})(req,res);
   assert.equal(res.code,200);assert.deepEqual(calls,['verified','db','core']);
  }

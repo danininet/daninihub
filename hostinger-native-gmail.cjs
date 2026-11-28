@@ -10,6 +10,32 @@ function adapter(pool){
    async run(){const [result]=await pool.execute(query,args);return {meta:{changes:result.affectedRows}};}};
  }}}};
 }
+async function initializeGmailTables(pool){
+await pool.execute("CREATE TABLE IF NOT EXISTS gmail_intake_queue (id VARCHAR(64) PRIMARY KEY, received_at BIGINT NOT NULL, expires_at BIGINT NOT NULL, language VARCHAR(16) NOT NULL, vertical VARCHAR(64) NOT NULL, intent VARCHAR(64) NOT NULL, risk VARCHAR(64) NOT NULL, draft TEXT NOT NULL, status VARCHAR(32) NOT NULL DEFAULT 'awaiting_review', INDEX gmail_expiry(expires_at))");
+await pool.execute("CREATE TABLE IF NOT EXISTS auth_nonces (nonce VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, expires_at BIGINT NOT NULL, INDEX nonce_expiry(expires_at))");
+}
+// One database-scoped lock for manual and scheduled polls. Use the same
+// connection for the lock and all writes; a lost connection cannot be reused.
+const GMAIL_LOCK="CONCAT('danini:gmail:',LEFT(SHA2(DATABASE(),256),48))";
+async function withGmailPollLock(pool,work){
+ const connection=await pool.getConnection();
+ let acquired=false, reusable=false;
+ try{
+  const [rows]=await connection.execute('SELECT GET_LOCK('+GMAIL_LOCK+',0) AS acquired');
+  if(Number(rows[0]?.acquired)!==1){
+   if(Number(rows[0]?.acquired)===0&&rows[0]?.acquired!==null){reusable=true;return {busy:true};}
+   throw Error('gmail_lock_unavailable');
+  }
+  acquired=true;
+  const value=await work(connection);
+  return {busy:false,value};
+ }finally{
+  if(acquired){
+   try{const [rows]=await connection.execute('SELECT RELEASE_LOCK('+GMAIL_LOCK+') AS released');reusable=Number(rows[0]?.released)===1;}catch{}
+  }
+  if(reusable)connection.release();else connection.destroy();
+ }
+}
 function createNativeGmail({env=process.env,storeFactory=createImportOSStore,loadCore=()=>require('./hostinger-gmail-core.cjs')}={}){
  let pending;
  async function database(){
@@ -19,8 +45,7 @@ function createNativeGmail({env=process.env,storeFactory=createImportOSStore,loa
    await store.init();
    if(store.mode!=='mysql'||!store.pool)throw Error('database_required');
    try{
-    await store.pool.execute("CREATE TABLE IF NOT EXISTS gmail_intake_queue (id VARCHAR(64) PRIMARY KEY, received_at BIGINT NOT NULL, expires_at BIGINT NOT NULL, language VARCHAR(16) NOT NULL, vertical VARCHAR(64) NOT NULL, intent VARCHAR(64) NOT NULL, risk VARCHAR(64) NOT NULL, draft TEXT NOT NULL, status VARCHAR(32) NOT NULL DEFAULT 'awaiting_review', INDEX gmail_expiry(expires_at))");
-    await store.pool.execute("CREATE TABLE IF NOT EXISTS auth_nonces (nonce VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, expires_at BIGINT NOT NULL, INDEX nonce_expiry(expires_at))");
+    await initializeGmailTables(store.pool);
     return store.pool;
    }catch(e){await store.pool.end().catch(()=>{});throw e;}
   })().catch(e=>{pending=undefined;throw e;});
@@ -58,7 +83,12 @@ function createNativeGmail({env=process.env,storeFactory=createImportOSStore,loa
    const pool=await database();
    const core=verifiedCore||loadCore();
    const runtime={...(owner?ownerEnv:env),DANINI_DB:adapter(pool),AI_ENABLED:'false'};
-   const response=await (isPoll?core.gmailPoll(request,runtime):core.gmailQueue(request,runtime));
+   let response;
+   if(isPoll){
+    const locked=await withGmailPollLock(pool,connection=>core.gmailPoll(request,{...runtime,DANINI_DB:adapter(connection)}));
+    if(locked.busy)return res.status(409).json({error:'gmail_poll_busy'});
+    response=locked.value;
+   }else response=await core.gmailQueue(request,runtime);
    // Purge expired records only following successful authenticated requests.
    if(response.ok){const now=Math.floor(Date.now()/1000);await pool.execute('DELETE FROM gmail_intake_queue WHERE expires_at<=?',[now]);await pool.execute('DELETE FROM auth_nonces WHERE expires_at<=?',[now]);}
    return res.status(response.status).type('application/json').send(await response.text());
@@ -100,4 +130,4 @@ async function checkNativeGmailStaging(env = process.env) {
  }
  return result;
 }
-module.exports={adapter,createNativeGmail,checkNativeGmailStaging};
+module.exports={adapter,initializeGmailTables,withGmailPollLock,createNativeGmail,checkNativeGmailStaging};

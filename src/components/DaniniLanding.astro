@@ -16,24 +16,19 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
   <section class="d-hero" aria-labelledby="danini-home-title">
     <div class="wrap d-hero-grid">
       <div>
-        <p class="d-eyebrow">DANINI · DACH ↔ BALKAN · {de ? "FAHRZEUGE PRÜFEN · GESCHÄFTSANFRAGEN ORDNEN" : "PROVERA VOZILA · POSLOVNI UPITI"}</p>
-        <h1 id="danini-home-title">{de ? "Auto in Deutschland gefunden? Erst prüfen, dann reisen." : "Našao si auto u Nemačkoj? Proveri oglas pre puta i kapare."}</h1>
-        <p class="d-lead">{de ? "AutoDanini hilft Ihnen, Inseratsangaben, fehlende Fahrzeugunterlagen und Fragen an den Verkäufer vor einer Reise oder Anzahlung zu klären. Für Unternehmen organisiert DANINI Business deutschsprachige Anfragen, Antwortentwürfe und Büroabläufe. Wählen Sie die passende Leistung." : "AutoDanini pomaže da razjasniš podatke iz oglasa, nedostajuću dokumentaciju i pitanja prodavcu pre putovanja ili kapare. Za firme DANINI Business organizuje poslovne upite, nacrte odgovora i komunikaciju na nemačkom. Izaberi uslugu koja ti treba."}</p>
+        <p class="d-eyebrow">DANINI · DACH ↔ BALKAN · {de ? "LERNEN · FAHRZEUGKAUF · GESCHÄFTSANFRAGEN" : "UČENJE · KUPOVINA VOZILA · POSLOVNI UPITI"}</p>
+        <h1 id="danini-home-title">{de ? "Besser entscheiden. Digital arbeiten. KI verstehen." : "Bolje odlučuj. Posluj digitalno. Razumi AI."}</h1>
+        <p class="d-lead">{de ? "Praktische Unterstützung beim Fahrzeugkauf und im Geschäftsalltag. In der kostenlosen DANINI Akademie lernen Sie, wie Sie mit KI Schritt für Schritt ein eigenes Online-Business entwickeln." : "Praktična podrška pri kupovini vozila i svakodnevnom poslovanju. U besplatnoj DANINI Akademiji učiš kako da uz AI korak po korak razviješ sopstveno online poslovanje."}</p>
         <div class="d-actions">
-          <a class="d-btn primary" href={auto + "#ai-savetnik"}>{de ? "Fahrzeuginserat vorprüfen" : "Proveri oglas vozila"}</a>
-          <a class="d-btn outline" href={business + "#anfrage"}>{de ? "Business-Anfrage stellen" : "Pošalji Business upit"}</a>
+          <a class="d-btn primary" href={academy}>{de ? "Kostenlos KI lernen" : "Uči AI besplatno"}</a>
+          <a class="d-btn outline" href="#arbeitsbereiche">{de ? "Dienstleistungen entdecken" : "Pogledaj usluge"}</a>
         </div>
-        <div class="d-hero-benefits" aria-label={de ? "Unsere Arbeitsprinzipien" : "Način rada"}>
-          <span>{de ? "Inserat und Unterlagen" : "Oglas i dokumentacija"}</span>
-          <span>{de ? "Deutschsprachige Anfragen" : "Poslovni upiti na nemačkom"}</span>
-          <span>{de ? "Klare nächste Schritte" : "Konkretni sledeći koraci"}</span>
-        </div>
-        <p class="d-small"><a href={academy}>{de ? "KI lernen? Kostenlose DANINI Akademie entdecken" : "Želiš da učiš AI? Pogledaj besplatnu DANINI Akademiju"}</a></p>
+        <p class="d-small">{de ? "Frag KI — KI fragt zurück." : "Pitaj AI — AI pita tebe!"}</p>
       </div>
       <div class="d-visual" aria-label={de ? "DANINI Geschäftsbereiche" : "DANINI poslovne oblasti"}>
         <div class="d-visual-head"><span>DANINI / AUTO · BUSINESS · AKADEMIE</span><span>DACH ↔ BALKAN</span></div>
-        <div class="d-visual-title">{de ? "Zwei Dienstleistungen. Eine gemeinsame Methode." : "Dve usluge. Jedan zajednički način rada."}</div>
-        <a class="d-visual-service d-visual-primary" href={auto}>
+        <div class="d-visual-title">{de ? "Zwei Dienstleistungen, eine kostenlose Akademie – eine Methode." : "Dve usluge, besplatna Akademija – jedan način rada."}</div>
+        <a class="d-visual-service" href={auto}>
           <span class="d-visual-icon"><DaniniIcon name="car" size={23} /></span>
           <span><strong>AUTODANINI</strong><small>{de ? "Inserat → Nachweise → Prüffragen" : "Oglas → dokumenta → pitanja"}</small></span>
           <span class="d-visual-arrow" aria-hidden="true">↗</span>
@@ -66,6 +61,12 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
           <span class="d-tag">01 / AUTODANINI</span>
           <h3>{de ? "Fahrzeugangebote vor Reise und Anzahlung prüfen." : "Proveri oglas pre putovanja i kapare."}</h3>
           <p>{de ? "Prüffragen, fehlende Nachweise und bekannte Kosten übersichtlich erfassen. Bei Bedarf eine unabhängige Prüfung anfragen." : "Pregled oglasnih podataka, nedostajućih dokaza i poznatih troškova. Po potrebi zahtev za nezavisni pregled."}</p>
+          <div class="d-example" data-home-demo="auto">
+            <strong>{de?"Demo · Beispielergebnis":"Demo · primer rezultata"}</strong>
+            <p>{de?"Fiktives Inserat: Wartungshistorie fehlt, Anzahlung wird vor Besichtigung verlangt.":"Izmišljeni oglas: servisna istorija nedostaje, traži se kapara pre pregleda."}</p>
+            <ul><li>{de?"Offen: Wartungsnachweise und Fahrzeugdaten anfordern.":"Otvoreno: zatražiti servisne dokaze i podatke o vozilu."}</li><li>{de?"Nächster Schritt: Besichtigung vereinbaren, vor Klärung nicht anzahlen.":"Sledeći korak: dogovoriti pregled, bez kapare pre razjašnjenja."}</li></ul>
+            <small>{de?"Beispiel, keine echte Fahrzeugprüfung.":"Primer, nije stvarna provera vozila."}</small>
+          </div>
           <a href={auto+"#ai-savetnik"} aria-label={de ? "AutoDanini Fahrzeugangebot prüfen" : "AutoDanini provera oglasa"}>{de ? "Fahrzeugangebot jetzt prüfen" : "Proveri oglas vozila"} →</a>
         </article>
         <article class="d-card d-card-business">
@@ -75,6 +76,12 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
           <span class="d-tag">02 / DANINI BUSINESS</span>
           <h3>{de ? "Kundenanfragen, deutsche Angebote, digitale Bürounterstützung." : "Nemački poslovni upiti, ponude i digitalna podrška."}</h3>
           <p>{de ? "Für kleine Unternehmen vom Balkan: Anfragen und Anforderungen deutscher Geschäftspartner ordnen, fehlende Angaben erkennen und deutschsprachige Antwort- und Angebotsentwürfe mit menschlicher Freigabe vorbereiten." : "Za firme sa Balkana: priprema upita, odgovora i dokumentacije za saradnju sa nemačkim kupcima ili dobavljačima, uz jasne korake i ljudsko odobrenje."}</p>
+          <div class="d-example" data-home-demo="business">
+            <strong>{de?"Demo · Beispielergebnis":"Demo · primer rezultata"}</strong>
+            <p>{de?"Fiktive Anfrage: Können Sie 100 Stück bis Freitag liefern?":"Izmišljeni upit: možete li isporučiti 100 komada do petka?"}</p>
+            <ul><li>{de?"Offen: Artikel, Lieferort und gewünschter Termin.":"Otvoreno: artikal, mesto isporuke i željeni rok."}</li><li>{de?"Antwortentwurf: Bitte nennen Sie uns Artikel und Lieferort. Danach prüfen wir die Verfügbarkeit.":"Nacrt odgovora (DE): Bitte nennen Sie uns Artikel und Lieferort. Danach prüfen wir die Verfügbarkeit."}</li></ul>
+            <small>{de?"Beispielentwurf, keine bestätigte Lieferung.":"Primer nacrta, nije potvrđena isporuka."}</small>
+          </div>
           <a href={business+"#anfrage"} aria-label={de ? "DANINI Business Anfrage starten" : "Pokreni DANINI Business upit"}>{de ? "Jetzt Business-Anfrage starten" : "Pokreni Business upit"} →</a>
         </article>
       </div>
@@ -83,9 +90,9 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
 
   <section class="d-section d-education" aria-labelledby="academy-home-title">
     <div class="wrap d-education-grid">
-      <div><p class="d-eyebrow">DANINI AKADEMIJA / {de?"KOSTENLOSE BILDUNG":"BESPLATNA EDUKACIJA"}</p>
+      <div><p class="d-eyebrow">{de?"DANINI AKADEMIE / KOSTENLOSE BILDUNG":"DANINI AKADEMIJA / BESPLATNA EDUKACIJA"}</p>
       <h2 id="academy-home-title">{de?"Mit KI ein eigenes Online-Business entwickeln. Schritt für Schritt.":"Nauči kako da uz AI izgradiš sopstveno online preduzeće."}</h2>
-      <p>{de?"Drei kostenlose Praxislektionen zeigen, wie Sie eine Nische eingrenzen, Marktsignale prüfen und ein konkretes Angebot erstellen. Mit kopierbaren KI-Prompts und ausdruckbaren Arbeitsblättern." : "Tri besplatne praktične lekcije pokazuju kako da izabereš nišu, proveriš tržišne signale i pripremiš konkretnu ponudu uz AI zadatke i radne sveske."}</p>
+      <p>{de?"Drei kostenlose Praxislektionen zeigen, wie Sie eine Nische eingrenzen, Marktsignale prüfen und ein konkretes Angebot erstellen. Mit KI-Prompts, Arbeitsblättern und einem kostenlosen Business Builder für einen strukturierten ersten Geschäftsplan." : "Tri besplatne praktične lekcije pokazuju kako da izabereš nišu, proveriš tržišne signale i pripremiš konkretnu ponudu uz AI zadatke, radne sveske i besplatan Business Builder za prvi strukturirani poslovni plan."}</p>
       <a class="d-education-cta" href={"/"+locale+"/akademija/builder/"}>{de?"Kostenlosen Business Builder starten":"Pokreni besplatni Business Builder"} ↗</a><p class="d-small"><a href={academy}>{de?"Drei kostenlose Praxislektionen öffnen":"Otvori tri besplatne praktične lekcije"}</a></p>
       <small>{de?"Sechs Themen geplant, aktuell drei kostenlose Praxislektionen verfügbar. Keine Kurs- oder Verdienstgarantie." : "Planirano šest oblasti; trenutno su dostupne tri besplatne praktične lekcije. Nema garancija zarade."}</small></div>
       <div class="d-education-preview"><span>01 / {de?"LERNEN":"UČENJE"}</span><strong>{de?"Nische":"Niša"}</strong><span>02 / {de?"PRÜFEN":"PROVERA"}</span><strong>{de?"Nachfrage":"Potreba"}</strong><span>03 / {de?"ENTWICKELN":"IZGRADNJA"}</span><strong>{de?"Erstes Angebot":"Prva ponuda"}</strong></div>
@@ -93,17 +100,13 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
   </section>
   <section class="d-section d-light" data-prelaunch-entry aria-labelledby="free-entry-title">
     <div class="wrap">
-      <p class="d-eyebrow">{de?"DANINI KENNENLERNEN · KOSTENLOS":"UPOZNAJ DANINI · BESPLATNO"}</p>
-      <h2 id="free-entry-title">{de?"Erst ausprobieren. Dann selbst entscheiden.":"Prvo isprobaj. Zatim sam odluči."}</h2>
+      <p class="d-eyebrow">{de?"WISSEN & ZUSAMMENARBEIT":"ZNANJE I SARADNJA"}</p>
+      <h2 id="free-entry-title">{de?"Ratgeber und Zusammenarbeit":"Vodiči i saradnja"}</h2>
       <p>{de?"Nutzen Sie unsere frei zugänglichen Orientierungshilfen und Lernmaterialien ohne Kaufpflicht oder automatische Abbuchung. Individuelle Leistungen vereinbaren wir erst nach Klärung von Umfang und Verfügbarkeit.":"Koristi javno dostupne alate za orijentaciju i učenje bez obaveze kupovine ili automatske naplate. Individualne usluge dogovaramo tek nakon provere obima i dostupnosti."}</p>
       <div class="pilot-entry-grid">
-        <article><h3>AutoDanini</h3><p>{de?"Orientierung vor Reise und Anzahlung.":"Orijentacija pre puta i kapare."}</p><a href={auto+"#ai-savetnik"}>{de?"Fahrzeug-Check öffnen":"Pokreni osnovnu proveru"} →</a></article>
-        <article><h3>DANINI Business</h3><p>{de?"Praxiswissen und Vorbereitung von Geschäftsanfragen.":"Vodiči i priprema poslovnih upita."}</p><a href={business}>{de?"Business kennenlernen":"Pogledaj poslovne mogućnosti"} →</a></article>
-        <article><h3>{de?"DANINI Akademie":"DANINI Akademija"}</h3><p>{de?"Drei kostenlose Praxislektionen und Business Builder.":"Tri besplatne praktične lekcije i Business Builder."}</p><a href={academy}>{de?"Kostenlos lernen":"Uči besplatno"} →</a></article>
         <article><h3>{de?"Wissen & Downloads":"Vodiči i dokumenti"}</h3><p>{de?"Öffentliche Ratgeber und Checklisten.":"Javni vodiči i kontrolne liste."}</p><a href={"/"+locale+"/wissen/"}>{de?"Ratgeber öffnen":"Otvori vodiče"} →</a></article>
+        <article><h3>{de?"Zusammenarbeit":"Saradnja"}</h3><p>{de?"Informationen für mögliche Partner.":"Informacije za potencijalne partnere."}</p><a href={"/"+locale+"/wissen/partner/"}>{de?"Unverbindlich informieren":"Informiši se bez obaveze"} →</a></article>
       </div>
-      <p>{de?"Sie können die kostenlosen Inhalte weiter nutzen, unabhängig davon, ob Sie später eine Leistung buchen oder eine Zusammenarbeit anfragen.":"Besplatne sadržaje možeš nastaviti da koristiš bez obzira na to da li ćeš kasnije naručiti uslugu ili predložiti saradnju."}</p>
-      <a href={"/"+locale+"/wissen/partner/"}>{de?"Unverbindlich über Zusammenarbeit informieren":"Informiši se o mogućnostima saradnje"} →</a>
     </div>
   </section>
   <section class="d-section d-trust">
@@ -210,5 +213,6 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
 @media(max-width:900px){.d-hero-grid,.d-trust-grid{grid-template-columns:1fr}.d-panel{max-width:720px}.d-contact-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.d-cards{grid-template-columns:1fr}.d-hero{padding-top:54px}.d-btn{width:100%}.d-contact-grid .d-btn{width:100%}.d-section{padding:58px 0}.d-visual{padding:21px}.d-visual-title{margin:24px 0 18px}.d-card-media{height:170px}.d-hero-benefits span{font-size:.7rem}}
 @media(prefers-reduced-motion:reduce){.d-visual-service,.d-card{transition:none}}
-.pilot-entry-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:26px 0}.pilot-entry-grid article{min-width:0;background:#f8fbfc;color:#142e41;border:1px solid #c6d7df;border-radius:12px;padding:18px;overflow-wrap:anywhere}.pilot-entry-grid p{color:#38576a}.pilot-entry-grid h3{font-size:1.12rem;margin:0 0 8px}.pilot-entry-grid a{color:#075e65;text-decoration:underline;font-weight:750}.pilot-entry-grid a:focus-visible{outline:3px solid #0d7377;outline-offset:3px}@media(max-width:900px){.pilot-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.pilot-entry-grid{grid-template-columns:minmax(0,1fr)}}
+.pilot-entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:26px 0}.pilot-entry-grid article{min-width:0;background:#f8fbfc;color:#142e41;border:1px solid #c6d7df;border-radius:12px;padding:18px;overflow-wrap:anywhere}.pilot-entry-grid p{color:#38576a}.pilot-entry-grid h3{font-size:1.12rem;margin:0 0 8px}.pilot-entry-grid a{color:#075e65;text-decoration:underline;font-weight:750}.pilot-entry-grid a:focus-visible{outline:3px solid #0d7377;outline-offset:3px}@media(max-width:900px){.pilot-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.pilot-entry-grid{grid-template-columns:minmax(0,1fr)}}
+.d-example{background:#f1f6f7;border:1px solid #c6d7df;border-radius:12px;padding:16px;margin-top:12px;color:#18364d;overflow-wrap:anywhere}.d-example strong{color:#075e65;font-size:.84rem}.d-example p,.d-example li,.d-example small{color:#38576a;font-size:.84rem;line-height:1.5}.d-example p{margin:8px 0}.d-example ul{padding-left:18px;margin:8px 0}.d-example small{display:block}.d-education .d-small{color:#38576a}
 </style>

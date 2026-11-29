@@ -55,20 +55,42 @@ async function ownProject(request,env,id){
   return {project:{title:clean(p.title,120),language:p.language,steps}};
  }catch{return {error:'project_unavailable',status:503}}
 }
-function parse(value){
- let p=typeof value==='string'?value:value?.response??value?.choices?.[0]?.message?.content;
- if(p&&typeof p==='object'&&!Array.isArray(p))return p;
- if(typeof p!=='string')return null;
- try{return JSON.parse(p)}catch{}
- const i=p.indexOf('{'),j=p.lastIndexOf('}');
- if(i<0||j<=i)return null;try{return JSON.parse(p.slice(i,j+1))}catch{return null}
+// Accept only bounded, recognizable structured model outputs. Never turn an error
+// envelope or arbitrary text into a successful answer.
+function parse(value,depth=0){
+ if(depth>4)return null;
+ if(typeof value==='string'){
+  if(value.length>65536)return null;
+  const p=value.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,'').trim();
+  try{return parse(JSON.parse(p),depth+1)}catch{}
+  const i=p.indexOf('{'),j=p.lastIndexOf('}');
+  if(i>=0&&j>i){try{return parse(JSON.parse(p.slice(i,j+1)),depth+1)}catch{}}
+  // Explicit bilingual two-section fallback, still requiring BOTH model-generated fields.
+  const match=p.match(/^(?:answer|antwort|odgovor)\s*:\s*([\s\S]+?)\n\s*(?:next[_ ]?step|nächster schritt|sledeći korak|sljedeći korak)\s*:\s*([\s\S]+)$/i);
+  return match?{answer:match[1],nextStep:match[2],requiresHuman:true}:null;
+ }
+ if(!value||typeof value!=='object'||Array.isArray(value)||value.error||value.success===false)return null;
+ if(typeof value.answer==='string'&&(typeof value.nextStep==='string'||typeof value.next_step==='string'))return {...value,nextStep:value.nextStep??value.next_step};
+ for(const candidate of [value.response,value.choices?.[0]?.message?.content,value.result]){
+  if(candidate!==undefined){const parsed=parse(candidate,depth+1);if(parsed)return parsed;}
+ }
+ return null;
 }
-function checked(raw){
- const p=parse(raw);if(!p||typeof p!=='object'||Array.isArray(p))return null;
- if(typeof p.answer!=='string'||typeof p.nextStep!=='string')return null;
+export function checked(raw){
+ const p=parse(raw);if(!p)return null;
  const answer=clean(p.answer,1450),nextStep=clean(p.nextStep,300);
  if(answer.length<18||nextStep.length<8)return null;
  return {answer,nextStep,requiresHuman:p.requiresHuman===true,unverified:true};
+}
+function outputShape(raw){
+ if(typeof raw==='string')return 'text';
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return 'other';
+ if(raw.error||raw.success===false)return 'error_envelope';
+ if(raw.response!==undefined)return typeof raw.response==='string'?'response_text':'response_object';
+ if(raw.choices!==undefined)return 'choices';
+ if(raw.result!==undefined)return 'result';
+ if(raw.answer!==undefined)return 'direct';
+ return 'unknown_object';
 }
 export async function siteAssistantRoute(request,env={}){
  const path=new URL(request.url).pathname.replace(/^\/api\/academy\/assistant\//,'/api/assistant/');
@@ -118,6 +140,10 @@ export async function siteAssistantRoute(request,env={}){
   {role:'user',content:JSON.stringify({language:lang,context:data.context,formFieldLabel:clean(data.field,65),userQuestion:clean(data.question,620),selectedProject:linked?.project??null})}
  ],max_tokens:420,temperature:0})}catch{return json({error:'assistant_provider_unavailable'},503)}
  const result=checked(ai);
- if(!result)return json({error:'assistant_invalid_output'},502);
+ if(!result){
+  // No prompt, project, response content, identifiers or credentials in logs.
+  console.warn(JSON.stringify({event:'danini_assistant_invalid_output',shape:outputShape(ai)}));
+  return json({error:'assistant_invalid_output'},502);
+ }
  return json({aiUsed:true,...result});
 }

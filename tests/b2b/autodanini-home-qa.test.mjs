@@ -79,16 +79,20 @@ test('DANINI navigation keeps both commercial lines and languages',()=>{
  assert.match(route,/slug="auto-check"/);
 });
 
-test('commercial homepage prioritizes AutoDanini and Business; Academy remains accessible',()=>{
+test('DANINI umbrella homepage prioritizes education and keeps both commercial services accessible',()=>{
  const landing=readFileSync('src/components/DaniniLanding.astro','utf8');
- assert.match(landing,/Auto in Deutschland gefunden\? Erst prüfen, dann reisen\./);
- assert.match(landing,/Našao si auto u Nemačkoj\? Proveri oglas pre puta i kapare\./);
- assert.match(landing,/Fahrzeuginserat vorprüfen/);
- assert.match(landing,/Business-Anfrage stellen/);
- assert.ok(landing.indexOf('href={auto + "#ai-savetnik"}') < landing.indexOf('href={business + "#anfrage"}'),'Auto CTA is primary');
- assert.ok(landing.indexOf('id="arbeitsbereiche"') < landing.indexOf('class="d-section d-education"'),'Services before Academy');
- assert.ok(landing.indexOf('class="d-card d-card-auto"') < landing.indexOf('class="d-card d-card-business"'),'Auto service listed first');
- assert.match(landing,/href={academy}/);
- assert.match(landing,/KOSTENLOSE BILDUNG/);
+ assert.match(landing,/Besser entscheiden\. Digital arbeiten\. KI verstehen\./);
+ assert.match(landing,/Bolje odlučuj\. Posluj digitalno\. Razumi AI\./);
+ assert.match(landing,/<a class="d-btn primary" href=\{academy\}/);
+ assert.match(landing,/<a class="d-btn outline" href="#arbeitsbereiche"/);
+ assert.match(landing,/href=\{auto\+"#ai-savetnik"\}/);
+ assert.match(landing,/href=\{business\+"#anfrage"\}/);
+ assert.match(landing,/class="d-card d-card-auto"/);
+ assert.match(landing,/class="d-card d-card-business"/);
+ assert.match(landing,/data-home-demo="auto"/);
+ assert.match(landing,/data-home-demo="business"/);
+ assert.match(landing,/DANINI AKADEMIE \/ KOSTENLOSE BILDUNG/);
+ assert.match(landing,/DANINI AKADEMIJA \/ BESPLATNA EDUKACIJA/);
+ assert.doesNotMatch(landing,/DANINI KENNENLERNEN · KOSTENLOS/);
  assert.doesNotMatch(landing,/HAUPTPRODUKT|GLAVNI PROIZVOD/);
 });

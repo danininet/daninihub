@@ -11,6 +11,10 @@ import {
 import { validateIntake } from "../security/validation";
 import { authorizeDirector } from "../security/director";
 export function ready(env: Env) {
+  const qa = env.B2B_QA_NO_SEND === "true";
+  if (qa && (env.SITE_ORIGIN !== "https://danini-b2b-staging.dragangaganet.workers.dev" ||
+      env.AI_ENABLED !== "false" || !env.MAIL_TEST_RECIPIENT ||
+      env.MAIL_TEST_RECIPIENT.toLowerCase() !== env.DANINI_NOTIFY_TO?.toLowerCase())) return false;
   return (
     env.B2B_ACTIVE === "true" &&
     !!env.DANINI_DB &&
@@ -21,7 +25,7 @@ export function ready(env: Env) {
     (env.TOKEN_SECRET?.length ?? 0) >= 32 &&
     (env.RATE_SECRET?.length ?? 0) >= 32 &&
     !!env.SITE_ORIGIN &&
-    !!env.BREVO_API_KEY &&
+    (qa || !!env.BREVO_API_KEY) &&
     !!env.DANINI_BREVO_SENDER &&
     !!env.DANINI_NOTIFY_TO &&
     (env.DIRECTOR_HMAC_SECRET?.length ?? 0) >= 32

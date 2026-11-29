@@ -12,6 +12,7 @@ import {configured,verifyHuman,quota,originAllowed} from './danini-academy-ai.mj
 import {authenticate} from '../src/academy/auth.mjs';
 import {listProjects,getProject} from '../src/academy/workspace.mjs';
 const MODEL='@cf/meta/llama-3.1-8b-instruct-fast';
+const QUALITY_MODEL='@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const categories=new Set(['academy','auto','business','general']);
 const headers={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers});
@@ -76,6 +77,28 @@ function parse(value,depth=0){
  }
  return null;
 }
+const normalized=x=>typeof x==='string'?x.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim():'';
+export function qualityCheck(raw,question,project){
+ const result=checked(raw),p=parse(raw);
+ if(!result||!p||result.answer.length<90||result.nextStep.length<25)return null;
+ const q=normalized(question),a=normalized(result.answer),n=normalized(result.nextStep);
+ const qWords=q.split(' ').filter(w=>w.length>2),aWords=a.split(' ').filter(w=>w.length>2);
+ const unique=aWords.filter(w=>!qWords.includes(w));
+ if(!q||a===q||q.includes(a)||a.includes(q)&&unique.length<8||unique.length<5||n===a||n===q)return null;
+ if(project){
+  const evidence=p.evidence;
+  if(!evidence||typeof evidence!=='object'||!['a','b','c'].includes(evidence.field)||typeof evidence.quote!=='string'||evidence.quote.length<12||evidence.quote.length>120)return null;
+  const field=project.steps?.find(s=>s.step===evidence.step)?.fields?.[evidence.field];
+  if(typeof field!=='string'||!field.includes(evidence.quote))return null;
+  return {...result,evidence:{step:evidence.step,field:evidence.field,quote:evidence.quote}};
+ }
+ return result;
+}
+const QUALITY_SCHEMA={type:'json_schema',json_schema:{type:'object',properties:{answer:{type:'string'},nextStep:{type:'string'},requiresHuman:{type:'boolean'},evidence:{type:'object',properties:{step:{type:'string'},field:{type:'string'},quote:{type:'string'}},required:['step','field','quote'],additionalProperties:false}},required:['answer','nextStep','requiresHuman','evidence'],additionalProperties:false}};
+const qualityRules={
+ sr:' Dodatni standard kvaliteta: direktno odgovori na pitanje. Navedi konkretne nepotvrđene tvrdnje, objasni zašto su važne i predloži merljiv postupak (koga pitati, šta meriti, kriterijum odluke). Ne ponavljaj pitanje, ne izmišljaj činjenice ni izvore. Ako je izabran projekat, evidence mora sadržati step, field i doslovan citat od 12–120 znakova iz tog polja, povezan sa analizom. Bez projekta vrati prazne stringove u evidence. Odgovor minimum 90 znakova, sledeći korak minimum 25 znakova.',
+ de:' Zusätzlicher Qualitätsstandard: Beantworte die Frage direkt. Benenne konkrete unbestätigte Annahmen, erkläre ihre Relevanz und empfehle eine messbare Prüfung mit Entscheidungskriterium. Wiederhole nicht die Frage. Erfinde keine Fakten oder Quellen. Bei Projektauswahl muss evidence step, field und ein wörtliches Zitat von 12–120 Zeichen aus diesem Feld enthalten, passend zur Analyse. Ohne Projekt leere Strings in evidence. Antwort mindestens 90 Zeichen, nächster Schritt mindestens 25 Zeichen.'
+};
 export function checked(raw){
  const p=parse(raw);if(!p)return null;
  const answer=clean(p.answer,1450),nextStep=clean(p.nextStep,300);
@@ -133,17 +156,17 @@ export async function siteAssistantRoute(request,env={}){
  const ip=request.headers.get('cf-connecting-ip')||env.HOSTINGER_SHARED_RATE_KEY;const budget=await quota(env,ip);
  if(budget==='limited')return json({error:'assistant_daily_limit'},429);
  if(budget!=='ok')return json({error:'assistant_quota_unavailable'},503);
- const lang=data.language;let ai;
- try{ai=await env.AI.run(MODEL,{messages:[
-  {role:'system',content:common[lang]+' '+scopes[data.context][lang]+' '+(lang==='sr'?'Navedi samo stranice iz ovih uputstava. Ne izmišljaj druge stranice.':'Empfehle ausschließlich die hier genannten Seiten.')},
+ const lang=data.language,quality=env.HOSTINGER_AI_TEST_CONTEXT===true;let ai;
+ try{ai=await env.AI.run(quality?QUALITY_MODEL:MODEL,{messages:[
+  {role:'system',content:common[lang]+' '+scopes[data.context][lang]+' '+(lang==='sr'?'Navedi samo stranice iz ovih uputstava. Ne izmišljaj druge stranice.':'Empfehle ausschließlich die hier genannten Seiten.')+(quality?qualityRules[lang]:'')},
   ...history.map(h=>({role:h.role,content:h.content})),
   {role:'user',content:JSON.stringify({language:lang,context:data.context,formFieldLabel:clean(data.field,65),userQuestion:clean(data.question,620),selectedProject:linked?.project??null})}
- ],max_tokens:420,temperature:0})}catch{return json({error:'assistant_provider_unavailable'},503)}
- const result=checked(ai);
+ ],max_tokens:quality?520:420,temperature:quality?0.2:0,...(quality?{response_format:QUALITY_SCHEMA}:{})})}catch{return json({error:'assistant_provider_unavailable'},503)}
+ const result=quality?qualityCheck(ai,data.question,linked?.project):checked(ai);
  if(!result){
   // No prompt, project, response content, identifiers or credentials in logs.
   console.warn(JSON.stringify({event:'danini_assistant_invalid_output',shape:outputShape(ai)}));
   return json({error:'assistant_invalid_output'},502);
  }
- return json({aiUsed:true,...result});
+ return json({aiUsed:true,...result,...(quality?{model:QUALITY_MODEL}:{})});
 }

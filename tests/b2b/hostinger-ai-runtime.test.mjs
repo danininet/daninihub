@@ -104,13 +104,14 @@ test('staging HTTP AI reads only authenticated test workspace and rejects other 
    verifyCalls++;
    return Response.json({success:true,hostname:verificationHost,action:'danini-assistant'});
   }
-  assert.equal(url,provider.BASE+provider.TEXT);
+  assert.equal(url,provider.BASE+provider.QUALITY_TEXT);
   providerCalls++;
   const body=JSON.parse(options.body);
+  assert.equal(body.response_format.type,'json_schema');
   const selected=JSON.parse(body.messages.at(-1).content).selectedProject;
   assert.equal(selected.title,project.title);
   assert.equal(selected.steps[0].fields.a,'QA only, unverified');
-  return Response.json({success:true,result:{response:JSON.stringify({answer:'Ovo je testni rezultat, bez nezavisne provere.',nextStep:'Proveri potražnju.',requiresHuman:false})}});
+  return Response.json({success:true,result:{response:JSON.stringify({answer:'Podatak QA only, unverified nije tržišni dokaz. Potrebno je razgovarati sa potencijalnim kupcima i izmeriti njihov interes za ponuđenu uslugu.',nextStep:'Zabeleži odgovore pet potencijalnih kupaca.',requiresHuman:false,evidence:{step:'niche',field:'a',quote:'QA only, unverified'}})}});
  });
  const app=express();
  runtime.mountHostingerAI(app,express,env,{poolFactory:()=>pool});
@@ -168,4 +169,17 @@ test('assistant accepts bounded structured provider formats and rejects invalid 
  }
  assert.equal(checked('Odgovor: '+answer+'\nSledeći korak: '+nextStep)?.requiresHuman,true);
  for(const raw of [null,'error','arbitrary text',{answer},{error:'provider failure',response:value},{success:false,result:value},{answer:'short',nextStep},'x'.repeat(65537)])assert.equal(checked(raw),null);
+});
+
+ test('staging quality gate rejects question echo and fabricated project evidence',async()=>{
+ const {qualityCheck}=await import('../../workers/danini-site-assistant.mjs');
+ const question='Koje pretpostavke iz projekta treba prvo proveriti i kako da proverim potraznju?';
+ const project={steps:[{step:'offer',fields:{c:'Probni paket od 99 EUR za pet sati rada.'}}]};
+ const raw={answer:'Cena od 99 EUR je nepotvrđena hipoteza. Utvrdi da li kupci žele pet sati administrativne podrške i da li taj obim rešava njihov konkretan problem.',nextStep:'Zabeleži reakcije pet potencijalnih kupaca na ponudu.',requiresHuman:false,evidence:{step:'offer',field:'c',quote:'Probni paket od 99 EUR'}};
+ assert.ok(qualityCheck(raw,question,project));
+ assert.equal(qualityCheck({...raw,answer:question},question,project),null);
+ assert.equal(qualityCheck({...raw,evidence:{...raw.evidence,quote:'Potvrđenih 100 kupaca'}},question,project),null);
+ assert.equal(qualityCheck({...raw,evidence:undefined},question,project),null);
+ const ai=provider.createWorkersAI({token:'fake',reserve:async()=>true,fetcher:async()=>assert.fail('quality model must not run without staging scope')});
+ await assert.rejects(ai.run(provider.QUALITY_TEXT,{messages:[{role:'system',content:'test'},{role:'user',content:'test'}],max_tokens:420}));
 });

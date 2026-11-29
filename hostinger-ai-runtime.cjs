@@ -47,7 +47,7 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
     const db=await initializeAcademy(pool,production);
     await initializeAIQuota(pool);
     return {db,vehicleCounters:createVehicleCounters(pool),
-     ai:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,reserve:createAIQuota(pool,'academy',{text:8,vision:0})}):undefined,
+     ai:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,allowQuality:!production,reserve:createAIQuota(pool,'academy',{text:8,vision:0})}):undefined,
      vehicleAI:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,reserve:createAIQuota(pool,'vehicle',{text:20,vision:6})}):undefined};
    }catch(e){await pool.end().catch(()=>{});throw e;}
   })().catch(e=>{connections.delete(production);throw e;}));

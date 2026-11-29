@@ -41,7 +41,7 @@ const assert = require("node:assert/strict");
         if (locale === "de") {
           const rootResponse = await page.goto("http://127.0.0.1:4321/",{waitUntil:"networkidle"});
           assert.equal(rootResponse.status(),200,"root URL HTTP 200");
-          assert.match(await page.locator("main h1").innerText(),/Auto in Deutschland gefunden\? Erst prüfen, dann reisen\./,"root URL DANINI AutoDanini commercial brand");
+          assert.match(await page.locator("main h1").innerText(),/Besser entscheiden\. Digital arbeiten\. KI verstehen\./,"root URL DANINI umbrella brand");
         }
         const brandResponse = await page.goto(base, { waitUntil: "networkidle" });
         assert.equal(brandResponse.status(), 200, locale + " brand HTTP 200");
@@ -50,6 +50,8 @@ const assert = require("node:assert/strict");
           h1: document.querySelectorAll("main h1").length,
           lang: document.documentElement.lang,
           choices: document.querySelectorAll(".d-card").length,
+          demos: document.querySelectorAll("[data-home-demo]").length,
+          academyPrimary: !!document.querySelector('.d-actions .primary[href$="/akademija/"]'),
           businessLink: !!document.querySelector('main a[href$="/business/"]'),
           autoLink: !!document.querySelector('main a[href$="/auto-check/"]')
         }));
@@ -57,6 +59,8 @@ const assert = require("node:assert/strict");
         assert.equal(home.h1, 1, locale + " brand heading");
         assert.equal(home.lang, locale);
         assert.equal(home.choices, 2, locale + " two offers");
+        assert.equal(home.demos, 2, locale + " two illustrative outcomes");
+        assert.ok(home.academyPrimary, locale + " primary education entry");
         assert.ok(home.businessLink && home.autoLink, locale + " business/auto choice");
         await page.screenshot({ path: "outputs/b2b/" + locale + "-danini-" + width + ".png", fullPage: true });
         // Mock ONLY the browser test: never call Brevo or bypass real Turnstile on production.

@@ -42,3 +42,23 @@ test('shared handler keeps both assistant paths disabled without configuration',
  assert.equal(r.status,200);assert.equal((await r.json()).enabled,false);
  }
 });
+
+test('isolated AI staging requires its own gates and keeps vehicle disabled',async()=>{
+ const host='gleaming-orangered-crow-58.hostingersite.com';
+ const env={...cfg,HOSTINGER_AI_TEST_ENABLED:'true',HOSTINGER_ACADEMY_TEST_ENABLED:'true',ACADEMY_AUTH_SECRET:'x'.repeat(48),MAIL_TEST_RECIPIENT:'qa@example.test',HOSTINGER_VEHICLE_ANALYSIS_ENABLED:'true'};
+ assert.equal(runtime.aiContext(env,host).AI_ENABLED,'false');
+ const enabled={...env,HOSTINGER_AI_TEST_SPEND_APPROVED:'true'};
+ const ctx=runtime.aiContext(enabled,host);
+ assert.equal(ctx.AI_ENABLED,'true');
+ assert.equal(ctx.HOSTINGER_AI_TEST_CONTEXT,true);
+ assert.equal(ctx.HOSTINGER_VEHICLE_ENABLED,'false');
+ assert.equal(ctx.HOSTINGER_SHARED_RATE_KEY,'hostinger-shared-test');
+ assert.equal(runtime.aiContext({...enabled,HOSTINGER_AI_PUBLIC_ENABLED:'false'},'daninihub.com').AI_ENABLED,'false');
+ assert.equal(runtime.aiContext(enabled,'other.hostingersite.com'),null);
+ for(const patch of [{HOSTINGER_ACADEMY_TEST_ENABLED:'false'},{HOSTINGER_WORKERS_AI_TOKEN:''},{MAIL_TEST_RECIPIENT:''}])assert.equal(runtime.aiContext({...enabled,...patch},host).AI_ENABLED,'false');
+ const {originAllowed}=await import('../../workers/danini-academy-ai.mjs');
+ assert.equal(originAllowed('https://'+host,ctx),true);
+ assert.equal(originAllowed('https://daninihub.com',ctx),false);
+ assert.equal(originAllowed('https://'+host,{}),false);
+ assert.equal(originAllowed('https://daninihub.com',{}),true);
+});

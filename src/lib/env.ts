@@ -21,6 +21,7 @@ export interface Env {
   DOCUMENTS: R2Bucket;
   INTAKE_WORKFLOW: Workflow<{ caseId: string }>;
   B2B_ACTIVE?: string;
+  B2B_QA_NO_SEND?: string;
   SITE_ORIGIN?: string;
   DANINI_TURNSTILE_SITEKEY?: string;
   DANINI_TURNSTILE_SECRET?: string;

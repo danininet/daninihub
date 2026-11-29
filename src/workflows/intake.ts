@@ -128,12 +128,12 @@ export class IntakeWorkflow extends WorkflowEntrypoint<
       await this.env.DANINI_DB.prepare(
         "UPDATE cases SET delivery_status=? WHERE id=?",
       )
-        .bind(accepted ? "provider_accepted" : "needs_reconciliation", id)
+        .bind(this.env.B2B_QA_NO_SEND === "true" ? "qa_suppressed" : accepted ? "provider_accepted" : "needs_reconciliation", id)
         .run();
       await audit(
         this.env,
         id,
-        accepted ? "report_provider_accepted" : "delivery_needs_reconciliation",
+        this.env.B2B_QA_NO_SEND === "true" ? "qa_report_suppressed" : accepted ? "report_provider_accepted" : "delivery_needs_reconciliation",
       );
       return { released: accepted, deliveryConfirmed: false };
     });

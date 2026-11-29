@@ -7,6 +7,21 @@ export async function mail(
   kind: string,
   message: Record<string, unknown>,
 ) {
+  if (env.B2B_QA_NO_SEND === "true") {
+    // Fail closed: only the existing dedicated staging origin, AI disabled.
+    // Never contact Brevo and never label a simulated delivery as accepted.
+    if (env.SITE_ORIGIN !== "https://danini-b2b-staging.dragangaganet.workers.dev" ||
+        env.AI_ENABLED !== "false" || !env.MAIL_TEST_RECIPIENT)
+      throw Error("QA_SCOPE_INVALID");
+    const recipients = [message.to, message.cc, message.bcc].flatMap(x => Array.isArray(x) ? x : []);
+    if (!recipients.length || recipients.some((r: any) => typeof r?.email !== "string" ||
+        r.email.toLowerCase() !== env.MAIL_TEST_RECIPIENT!.toLowerCase()))
+      throw Error("TEST_RECIPIENT_ONLY");
+    await env.DANINI_DB.prepare(
+      "INSERT OR IGNORE INTO mail_outbox(id,case_id,state,created_at) VALUES (?,?,'qa_suppressed',?)"
+    ).bind(`${caseId}:${kind}`,caseId,Math.floor(Date.now()/1000)).run();
+    return false;
+  }
   if (!env.BREVO_API_KEY || !env.DANINI_BREVO_SENDER || !env.DANINI_NOTIFY_TO)
     throw Error("MAIL_NOT_CONFIGURED");
   if (env.MAIL_TEST_RECIPIENT) {

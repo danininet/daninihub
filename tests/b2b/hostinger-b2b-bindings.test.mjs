@@ -133,3 +133,28 @@ test('Express dispatch preserves staging and protected routes; invalid credentia
  assert.equal((await get('/api/danini/digital/status')).status,404);
  assert.equal(invoked,4);
 });
+
+test('no-send B2B QA never calls provider and fails closed outside dedicated staging',async t=>{
+ const {mail}=await import('../../src/lib/mail.ts');
+ const {ready}=await import('../../src/api/intake.ts');
+ t.mock.method(globalThis,'fetch',async()=>assert.fail('no external mail in QA'));
+ const rows=new Map();
+ const qa={...config,B2B_ACTIVE:'true',B2B_QA_NO_SEND:'true',AI_ENABLED:'false',
+ SITE_ORIGIN:'https://danini-b2b-staging.dragangaganet.workers.dev',
+ MAIL_TEST_RECIPIENT:'qa@example.test',DANINI_NOTIFY_TO:'qa@example.test',
+ BREVO_API_KEY:undefined,DOCUMENTS:{},INTAKE_WORKFLOW:{},
+ DANINI_DB:{prepare(sql){assert.match(sql,/qa_suppressed/);return {bind(key,caseId,created){return {async run(){rows.set(key,{caseId,created});return {meta:{changes:1}}}}}}}}};
+ assert.equal(ready(qa),true);
+ for(const kind of ['receipt','director','final']){
+  assert.equal(await mail(qa,id,kind,{to:[{email:'qa@example.test'}]}),false);
+ }
+ assert.equal(rows.size,3);
+ await mail(qa,id,'final',{to:[{email:'qa@example.test'}]});
+ assert.equal(rows.size,3);
+ await assert.rejects(mail(qa,id,'receipt',{to:[{email:'other@example.test'}]}),/TEST_RECIPIENT_ONLY/);
+ for(const patch of [{SITE_ORIGIN:'https://daninihub.com'},{AI_ENABLED:'true'},{MAIL_TEST_RECIPIENT:undefined}]){
+  assert.equal(ready({...qa,...patch}),false);
+  await assert.rejects(mail({...qa,...patch},id,'receipt',{to:[{email:'qa@example.test'}]}),/QA_SCOPE_INVALID/);
+ }
+ assert.equal(ready({...qa,DANINI_NOTIFY_TO:'other@example.test'}),false);
+});

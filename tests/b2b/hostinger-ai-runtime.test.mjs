@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import {createHmac} from 'node:crypto';
+import express from 'express';
 import provider from '../../hostinger-ai-provider.cjs';
 import runtime from '../../hostinger-ai-runtime.cjs';
 import counters from '../../hostinger-vehicle-counters.cjs';
@@ -41,4 +44,115 @@ test('shared handler keeps both assistant paths disabled without configuration',
  const r=await handleRequest(new Request('https://daninihub.com'+path),{});
  assert.equal(r.status,200);assert.equal((await r.json()).enabled,false);
  }
+});
+
+test('isolated AI staging requires its own gates and keeps vehicle disabled',async()=>{
+ const host='gleaming-orangered-crow-58.hostingersite.com';
+ const env={...cfg,HOSTINGER_AI_TEST_ENABLED:'true',HOSTINGER_ACADEMY_TEST_ENABLED:'true',ACADEMY_AUTH_SECRET:'x'.repeat(48),MAIL_TEST_RECIPIENT:'qa@example.test',HOSTINGER_VEHICLE_ANALYSIS_ENABLED:'true'};
+ assert.equal(runtime.aiContext(env,host).AI_ENABLED,'false');
+ const enabled={...env,HOSTINGER_AI_TEST_SPEND_APPROVED:'true'};
+ const ctx=runtime.aiContext(enabled,host);
+ assert.equal(ctx.AI_ENABLED,'true');
+ assert.equal(ctx.HOSTINGER_AI_TEST_CONTEXT,true);
+ assert.equal(ctx.HOSTINGER_VEHICLE_ENABLED,'false');
+ assert.equal(ctx.HOSTINGER_SHARED_RATE_KEY,'hostinger-shared-test');
+ assert.equal(runtime.aiContext({...enabled,HOSTINGER_AI_PUBLIC_ENABLED:'false'},'daninihub.com').AI_ENABLED,'false');
+ assert.equal(runtime.aiContext(enabled,'other.hostingersite.com'),null);
+ for(const patch of [{HOSTINGER_ACADEMY_TEST_ENABLED:'false'},{HOSTINGER_WORKERS_AI_TOKEN:''},{MAIL_TEST_RECIPIENT:''}])assert.equal(runtime.aiContext({...enabled,...patch},host).AI_ENABLED,'false');
+ const {originAllowed}=await import('../../workers/danini-academy-ai.mjs');
+ assert.equal(originAllowed('https://'+host,ctx),true);
+ assert.equal(originAllowed('https://daninihub.com',ctx),false);
+ assert.equal(originAllowed('https://'+host,{}),false);
+ assert.equal(originAllowed('https://daninihub.com',{}),true);
+});
+
+test('staging HTTP AI reads only authenticated test workspace and rejects other projects before inference',async t=>{
+ const host='gleaming-orangered-crow-58.hostingersite.com';
+ const origin='https://'+host;
+ const secret='s'.repeat(64),token='a'.repeat(64);
+ const owner='11111111-1111-4111-8111-111111111111';
+ const own='22222222-2222-4222-8222-222222222222';
+ const other='33333333-3333-4333-8333-333333333333';
+ const tokenHash=createHmac('sha256',secret).update('session:'+token).digest('hex');
+ const project={id:own,title:'QA ONLY',language:'sr',status:'draft',created_at:1,updated_at:2};
+ const env={...cfg,HOSTINGER_PUBLIC_DOMAIN_ENABLED:'false',HOSTINGER_AI_TEST_ENABLED:'true',
+  HOSTINGER_AI_TEST_SPEND_APPROVED:'true',HOSTINGER_ACADEMY_TEST_ENABLED:'true',
+  ACADEMY_AUTH_SECRET:secret,MAIL_TEST_RECIPIENT:'qa@example.test',BREVO_API_KEY:'fake-mail',
+  DANINI_BREVO_SENDER:'qa@example.test',DB_HOST:'mock.invalid',DB_USER:'mock',DB_NAME:'mock'};
+ const calls=[],counts=new Map();
+ let providerCalls=0,verifyCalls=0,verificationHost=host;
+ const pool={
+  async execute(sql,args=[]){
+   calls.push(sql);
+   assert.doesNotMatch(sql,/danini_public_academy_/);
+   if(sql.startsWith('CREATE TABLE'))return [{affectedRows:0}];
+   if(sql.startsWith('SELECT user_id FROM academy_sessions'))return [args[0]===tokenHash?[{user_id:owner}]:[]];
+   if(sql.startsWith('SELECT id,title,language,status')&&sql.includes('WHERE owner_user_id=?'))return [args[0]===owner?[project]:[]];
+   if(sql.startsWith('SELECT id,title,language,status')&&sql.includes('WHERE id=? AND owner_user_id=?'))return [args[0]===own&&args[1]===owner?[project]:[]];
+   if(sql.startsWith('SELECT step,content_json')){assert.deepEqual(args,[own,own,owner]);return [[{step:'niche',content_json:JSON.stringify({a:'QA only, unverified'}),updated_at:2}]];}
+   if(sql.startsWith('INSERT INTO academy_rate_buckets')){counts.set(args[0],(counts.get(args[0])||0)+1);return [{affectedRows:1}];}
+   if(sql.startsWith('SELECT count FROM academy_rate_buckets'))return [[{count:counts.get(args[0])}]];
+   if(sql.startsWith('INSERT IGNORE INTO danini_ai_daily_quota')){if(!counts.has(args[0]))counts.set(args[0],0);return [{affectedRows:1}];}
+   if(sql.startsWith('UPDATE danini_ai_daily_quota SET used=used+1')){const used=counts.get(args[0]);if(used>=args[1])return [{affectedRows:0}];counts.set(args[0],used+1);return [{affectedRows:1}];}
+   throw Error('Unexpected mock query: '+sql);
+  },
+  async getConnection(){return {...this,async beginTransaction(){},async commit(){},async rollback(){},release(){}};},
+  async end(){}
+ };
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify'){
+   verifyCalls++;
+   return Response.json({success:true,hostname:verificationHost,action:'danini-assistant'});
+  }
+  assert.equal(url,provider.BASE+provider.TEXT);
+  providerCalls++;
+  const body=JSON.parse(options.body);
+  const selected=JSON.parse(body.messages.at(-1).content).selectedProject;
+  assert.equal(selected.title,project.title);
+  assert.equal(selected.steps[0].fields.a,'QA only, unverified');
+  return Response.json({success:true,result:{response:JSON.stringify({answer:'Ovo je testni rezultat, bez nezavisne provere.',nextStep:'Proveri potražnju.',requiresHuman:false})}});
+ });
+ const app=express();
+ runtime.mountHostingerAI(app,express,env,{poolFactory:()=>pool});
+ app.use((req,res)=>res.sendStatus(404));
+ const server=app.listen(0,'127.0.0.1');
+ t.after(()=>new Promise(resolve=>server.close(resolve)));
+ if(!server.listening)await new Promise(resolve=>server.once('listening',resolve));
+ const port=server.address().port;
+ function request(path,{method='GET',cookie=true,requestHost=host,requestOrigin=origin,body}={}){
+  return new Promise((resolve,reject)=>{
+   const data=body===undefined?undefined:JSON.stringify(body);
+   const req=http.request({hostname:'127.0.0.1',port,path,method,headers:{Host:requestHost,
+    ...(cookie?{Cookie:'danini_academy_session='+token}:{}),
+    ...(data===undefined?{}:{Origin:requestOrigin,'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)})}},res=>{
+    let raw='';res.setEncoding('utf8');res.on('data',v=>raw+=v);res.on('end',()=>{let json;try{json=JSON.parse(raw)}catch{}resolve({status:res.statusCode,json,headers:res.headers});});
+   });req.on('error',reject);req.setTimeout(5000,()=>req.destroy(Error('timeout')));req.end(data);
+  });
+ }
+ const base='/api/academy/assistant/';
+ assert.equal((await request(base+'status',{cookie:false})).status,401);
+ assert.equal((await request(base+'projects',{cookie:false})).status,401);
+ assert.equal((await request('/api/assistant/status')).status,404);
+ assert.equal((await request('/api/vehicle-analysis',{method:'POST',body:{}})).status,404);
+ assert.equal((await request(base+'status',{requestHost:'daninihub.com'})).status,404);
+ const status=await request(base+'status');
+ assert.equal(status.status,200);
+ assert.equal(status.json.enabled,true);
+ assert.match(status.headers['cache-control'],/no-store/);
+ const projects=await request(base+'projects');
+ assert.deepEqual(projects.json,{authenticated:true,projects:[{id:own,title:'QA ONLY',language:'sr'}]});
+ const prompt={language:'sr',context:'academy',field:'',question:'Proveri pretpostavku iz testnog projekta.',history:[],projectId:own,turnstileToken:'qa-turnstile-token'};
+ assert.equal((await request(base+'ask',{method:'POST',body:prompt,cookie:false})).status,401);
+ assert.equal((await request(base+'ask',{method:'POST',body:prompt,requestOrigin:'https://daninihub.com'})).status,403);
+ assert.equal((await request(base+'ask',{method:'POST',body:{...prompt,projectId:other}})).status,404);
+ assert.equal(providerCalls,0);
+ assert.equal(verifyCalls,0);
+ verificationHost='daninihub.com';
+ assert.equal((await request(base+'ask',{method:'POST',body:prompt})).status,403);
+ assert.equal(providerCalls,0);
+ verificationHost=host;
+ for(let i=0;i<2;i++){const r=await request(base+'ask',{method:'POST',body:prompt});assert.equal(r.status,200,JSON.stringify(r.json));assert.equal(r.json.aiUsed,true);}
+ assert.equal((await request(base+'ask',{method:'POST',body:prompt})).status,429);
+ assert.equal(providerCalls,2);
+ assert.ok([...counts.keys()].some(k=>k.startsWith('academy:text:')));
 });

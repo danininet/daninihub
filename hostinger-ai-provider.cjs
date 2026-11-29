@@ -2,11 +2,12 @@
 // One constrained Workers AI REST adapter. No arbitrary model, provider or URL.
 const BASE='https://api.cloudflare.com/client/v4/accounts/c7c8ad399f1e851d1c3a8be34e66f822/ai/run/';
 const TEXT='@cf/meta/llama-3.1-8b-instruct-fast';
+const QUALITY_TEXT='@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const VISION='@cf/qwen/qwen3.8-27b';
-function createWorkersAI({token,fetcher=globalThis.fetch,reserve}={}){
+function createWorkersAI({token,fetcher=globalThis.fetch,reserve,allowQuality=false}={}){
  if(typeof token!=='string'||!token.trim()||typeof reserve!=='function')throw Error('ai_not_configured');
  return {async run(model,input){
-  if(model!==TEXT&&model!==VISION)throw Error('ai_model_not_allowed');
+  if(model!==TEXT&&model!==VISION&&!(allowQuality&&model===QUALITY_TEXT))throw Error('ai_model_not_allowed');
   if(!input||typeof input!=='object'||!Array.isArray(input.messages)||input.messages.length<2||input.messages.length>6)throw Error('ai_invalid_input');
   const limit=model===VISION?600:520;
   const max=model===VISION?input.max_completion_tokens:input.max_tokens;
@@ -29,7 +30,7 @@ function createWorkersAI({token,fetcher=globalThis.fetch,reserve}={}){
 function createAIQuota(pool,scope,limits={text:8,vision:6}){
  if(!['academy','vehicle'].includes(scope))throw Error('ai_scope_invalid');
  return async model=>{
-  const kind=model===TEXT?'text':model===VISION?'vision':null;
+  const kind=(model===TEXT||model===QUALITY_TEXT&&scope==='academy')?'text':model===VISION?'vision':null;
   const limit=kind&&limits[kind];
   if(!Number.isInteger(limit)||limit<1||limit>(kind==='vision'?6:scope==='academy'?8:20))return false;
   const key=scope+':'+kind+':'+new Date().toISOString().slice(0,10);
@@ -46,4 +47,4 @@ function createAIQuota(pool,scope,limits={text:8,vision:6}){
 async function initializeAIQuota(pool){
  await pool.execute('CREATE TABLE IF NOT EXISTS danini_ai_daily_quota (bucket VARCHAR(96) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, used INT UNSIGNED NOT NULL, expires_at BIGINT NOT NULL, INDEX ai_quota_expiry(expires_at)) ENGINE=InnoDB');
 }
-module.exports={createWorkersAI,createAIQuota,initializeAIQuota,TEXT,VISION,BASE};
+module.exports={createWorkersAI,createAIQuota,initializeAIQuota,TEXT,QUALITY_TEXT,VISION,BASE};

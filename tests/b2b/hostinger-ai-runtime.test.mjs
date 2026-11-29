@@ -156,3 +156,16 @@ test('staging HTTP AI reads only authenticated test workspace and rejects other 
  assert.equal(providerCalls,2);
  assert.ok([...counts.keys()].some(k=>k.startsWith('academy:text:')));
 });
+
+
+test('assistant accepts bounded structured provider formats and rejects invalid output',async()=>{
+ const {checked}=await import('../../workers/danini-site-assistant.mjs');
+ const answer='Potražnja još nije potvrđena stvarnim dokazima.';
+ const nextStep='Razgovaraj sa potencijalnim kupcima.';
+ const value={answer,nextStep,requiresHuman:false};
+ for(const raw of [value,{response:value},{response:JSON.stringify(value)},{choices:[{message:{content:JSON.stringify(value)}}]},{result:{response:value}},'\x60\x60\x60json\n'+JSON.stringify(value)+'\n\x60\x60\x60',{answer,next_step:nextStep}]){
+  const out=checked(raw);assert.equal(out?.answer,answer);assert.equal(out?.nextStep,nextStep);assert.equal(out.unverified,true);
+ }
+ assert.equal(checked('Odgovor: '+answer+'\nSledeći korak: '+nextStep)?.requiresHuman,true);
+ for(const raw of [null,'error','arbitrary text',{answer},{error:'provider failure',response:value},{success:false,result:value},{answer:'short',nextStep},'x'.repeat(65537)])assert.equal(checked(raw),null);
+});

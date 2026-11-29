@@ -10,7 +10,9 @@ const STEPS=new Set(['niche','market','offer','online_presence','operations','va
 const headers={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers});
 const safe=(x,max)=>typeof x==='string'?x.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,max):'';
-const originAllowed=(v)=>v==='https://daninihub.com'||v==='https://www.daninihub.com';
+const TEST_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
+const testContext=env=>env.HOSTINGER_AI_TEST_CONTEXT===true&&env.SITE_ORIGIN===TEST_ORIGIN;
+export const originAllowed=(v,env={})=>testContext(env)?v===TEST_ORIGIN:v==='https://daninihub.com'||v==='https://www.daninihub.com';
 export const configured=env=>env?.ACADEMY_AI_ENABLED==='true'&&env?.DANINI_ACADEMY_AI_SPEND_APPROVED==='true'&&
  env?.AI_ENABLED==='true'&&env?.DANINI_AI_LIVE_APPROVED==='true'&&typeof env?.AI?.run==='function'&&
  !!env.DANINI_DB&&!!env.DANINI_TURNSTILE_SECRET&&!!env.DANINI_TURNSTILE_SITEKEY;
@@ -52,7 +54,7 @@ export async function verifyHuman(request,env,token,action='academy-ai'){
    method:'POST',body:form,signal:AbortSignal.timeout(7000)});
   if(!response.ok)return false;
   const check=await response.json();
-  return check.success===true&&['daninihub.com','www.daninihub.com'].includes(check.hostname)&&check.action===action;
+  return check.success===true&&originAllowed('https://'+check.hostname,env)&&check.action===action;
  }catch{return false}
 }
 export async function quota(env,ip){
@@ -97,7 +99,7 @@ export async function academyAiRoute(request,env={}){
  if(pathname!=='/api/academy/ai/review')return json({error:'not_found'},404);
  if(request.method!=='POST')return json({error:'method_not_allowed'},405);
  if(!configured(env))return json({error:'academy_ai_disabled'},503);
- if(!originAllowed(request.headers.get('origin')))return json({error:'invalid_origin'},403);
+ if(!originAllowed(request.headers.get('origin'),env))return json({error:'invalid_origin'},403);
  if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return json({error:'invalid_type'},415);
  if(Number(request.headers.get('content-length')||0)>6500)return json({error:'too_large'},413);
  let payload;

@@ -8,7 +8,7 @@
  * and per-IP 2/day D1 quota; no extra subscription, billing or AI provider.
  * No user form values are read automatically or persisted here.
  */
-import {configured,verifyHuman,quota} from './danini-academy-ai.mjs';
+import {configured,verifyHuman,quota,originAllowed} from './danini-academy-ai.mjs';
 import {authenticate} from '../src/academy/auth.mjs';
 import {listProjects,getProject} from '../src/academy/workspace.mjs';
 const MODEL='@cf/meta/llama-3.1-8b-instruct-fast';
@@ -91,7 +91,7 @@ export async function siteAssistantRoute(request,env={}){
  if(path!=='/api/assistant/ask')return json({error:'not_found'},404);
  if(request.method!=='POST')return json({error:'method_not_allowed'},405);
  if(!isOn(env))return json({error:'assistant_disabled'},503);
- if(!['https://daninihub.com','https://www.daninihub.com'].includes(request.headers.get('origin')))return json({error:'invalid_origin'},403);
+ if(!originAllowed(request.headers.get('origin'),env))return json({error:'invalid_origin'},403);
  if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return json({error:'invalid_type'},415);
  if(Number(request.headers.get('content-length')||0)>MAX_REQUEST_BYTES)return json({error:'too_large'},413);
  let data;try{const text=await request.text();if(new TextEncoder().encode(text).length>MAX_REQUEST_BYTES)return json({error:'too_large'},413);data=JSON.parse(text)}catch{return json({error:'invalid_json'},400)}

@@ -13,13 +13,13 @@ const de=locale==="de";
       <button class="da-close" type="button" id="danini-assistant-close" aria-label={de?"Hilfe schließen":"Zatvori pomoć"}>×</button>
     </header>
     <div class="da-content">
-      <p class="da-start">{de?"Stellen Sie Fragen zur gesamten DANINI-Website oder zum Aufbau Ihres eigenen Online-Unternehmens. Für eingeloggte Testnutzer ist ein Projekt auf Wunsch auswählbar. Kostenlose KI-Kapazität ist begrenzt.":"Pitaj bilo šta o DANINI sajtu ili izgradnji svog online preduzeća: kupci, ponuda, tržište, SEO, prodaja i sledeći koraci. Prijavljeni test korisnici mogu izabrati svoj projekat. AI je ograničen besplatnom kvotom."}</p>
+      <p class="da-start">{de?"Fragen zu DANINI oder Ihrer Geschäftsidee? Stellen Sie hier Ihre Frage. KI-Kapazität ist begrenzt; der aktuelle Zugang wird unten angezeigt.":"Imaš pitanje o DANINI ili poslovnoj ideji? Postavi ga ovde. AI kapacitet je ograničen; trenutna dostupnost prikazana je ispod."}</p>
       <button type="button" class="da-local" id="danini-assistant-local">{de?"Aktuelles Feld erklären (kostenlos)":"Objasni izabrano polje (besplatno)"}</button>
       <label class="da-label" for="danini-assistant-question">{de?"Was möchten Sie für Ihr Unternehmen klären?":"Šta želiš da razradiš za svoj biznis?"}</label>
       <textarea id="danini-assistant-question" rows="3" maxlength="620" placeholder={de?"Z. B. Wie validiere ich meine Geschäftsidee ohne Budget?":"Npr. kako da proverim potražnju i napravim prvu ponudu?"}></textarea>
       <div class="da-project-box">
         <strong>{de?"Unterlagen zur Prüfung":"Dokumentacija za proveru"}</strong>
-        <p class="da-privacy">{de?"Dieser allgemeine KI-Assistent nimmt keine Dateien entgegen. Nutzen Sie für Fahrzeug-Screenshots oder Geschäftsanfragen (zunächst ohne Dateianhang) die dafür vorgesehenen Formulare auf der Hauptplattform.":"Ovaj opšti AI asistent ne prima datoteke. Za screenshot oglasa ili poslovne upite (prvo bez priloga) koristite namenske formulare na glavnoj platformi."}</p>
+        <p class="da-privacy">{de?"Hier sind keine Datei-Uploads möglich. Nutzen Sie die passenden Formulare auf daninihub.com.":"Ovde nije moguće dodavati datoteke. Koristi namenske formulare na daninihub.com."}</p>
         <a href={`https://daninihub.com/${locale}/ai-savetnik/`}>{de?"Fahrzeug-Screenshot prüfen":"Provera screenshota oglasa"}</a>
         <a href={`https://daninihub.com/${locale}/business/#anfrage`}>{de?"Geschäftsanfrage stellen – zunächst ohne Anhang":"Pošalji poslovni upit – prvo bez priloga"}</a>
       </div>
@@ -28,7 +28,7 @@ const de=locale==="de";
         <select id="danini-assistant-project" aria-describedby="danini-assistant-project-notice">
           <option value="">{de?"Ohne Projektdaten fragen":"Pitaj bez podataka projekta"}</option>
         </select>
-        <p id="danini-assistant-project-notice" class="da-privacy">{de?"Nur bei Anmeldung und ausdrücklicher Projektauswahl fließen Ihre eigenen Projektschritte in diese eine KI-Frage ein.":"Samo ako si prijavljen i izričito izabereš projekat, njegovi sačuvani koraci biće poslati AI za taj odgovor."}</p>
+        <p id="danini-assistant-project-notice" class="da-privacy">{de?"Projektzugang für angemeldete Testnutzer. Nur bei ausdrücklicher Auswahl werden Ihre Projektschritte für diese KI-Frage übertragen.":"Pristup projektu za prijavljene test korisnike. Samo izričito izabrani koraci projekta šalju se AI za taj odgovor."}</p>
         <button type="button" class="da-refresh" id="danini-assistant-project-reload">{de?"Meine Projekte laden":"Učitaj moje projekte"}</button>
       </div>
       <div class="da-dialog" id="danini-assistant-history" role="log" aria-label={de?"Bisheriger Dialog":"Dosadašnji razgovor"} aria-live="polite"></div>

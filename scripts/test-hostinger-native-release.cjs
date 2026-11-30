@@ -43,6 +43,13 @@ function request(port,host,url,method='GET',body){
    const r=await request(port,'daninihub.com',route);assert.equal(r.status,200,route);assert.equal(JSON.parse(r.body).enabled,false);
    assert.equal((await request(port,staging,route)).status,404,route);
   }
+  for (const [route, locale] of [['/danini.html', 'de'], ['/danini-sr.html', 'sr']]) {
+   const page = await request(port, staging, route);
+   assert.equal(page.status, 200, route);
+   assert.match(page.body, new RegExp('<html lang="' + locale + '"'));
+   assert.ok(page.body.includes('rel="canonical" href="https://daninihub.com' + route + '"'));
+   assert.match(page.headers['x-robots-tag'], /noindex/);
+  }
   const tenant=await request(port,'daninihub.com','/api/tenant-config');assert.equal(JSON.parse(tenant.body).enabled,false);
   assert.equal((await request(port,'daninihub.com','/api/vehicle-analysis','POST','{}')).status,503);
   assert.equal((await request(port,'daninihub.com','/api/academy/config')).status,404);

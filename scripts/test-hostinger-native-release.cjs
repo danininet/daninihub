@@ -22,6 +22,9 @@ function request(port,host,url,method='GET',body){
  const env={PATH:process.env.PATH,PORT:String(port),NODE_ENV:'production',HOSTINGER_PUBLIC_DOMAIN_ENABLED:'true'};
  const job=spawnSync(process.execPath,[path.join(root,'hostinger-gmail-job.cjs')],{env,cwd:root,encoding:'utf8',timeout:10000});
  assert.equal(job.status,0,job.stderr);assert.deepEqual(JSON.parse(job.stdout),{event:'danini_gmail_job',status:'disabled',externalSends:0});
+ const b2bCheck=spawnSync(process.execPath,[path.join(root,'hostinger-b2b-qa-check.cjs')],{env,cwd:root,encoding:'utf8',timeout:10000});
+ assert.equal(b2bCheck.status,1,b2bCheck.stderr);
+ assert.deepEqual(JSON.parse(b2bCheck.stderr),{event:'hostinger_b2b_qa',status:'error',code:'qa_check_failed'});
  const child=spawn(process.execPath,[path.join(root,'hostinger-preview.cjs')],{env,cwd:root,stdio:['ignore','pipe','pipe']});
  let logs='';child.stdout.on('data',v=>logs+=v);child.stderr.on('data',v=>logs+=v);
  try{
@@ -54,7 +57,7 @@ function request(port,host,url,method='GET',body){
   assert.equal((await request(port,'daninihub.com','/api/vehicle-analysis','POST','{}')).status,503);
   assert.equal((await request(port,'daninihub.com','/api/academy/config')).status,404);
   assert.equal((await request(port,'daninihub.com','/portal/gmail-intake')).status,503);
-  for(const route of ['/hostinger-preview.cjs','/hostinger-gmail-job.cjs','/.env','/_headers','/auto/admin.html'])assert.equal((await request(port,staging,route)).status,404,route);
+  for(const route of ['/hostinger-preview.cjs','/hostinger-gmail-job.cjs','/hostinger-b2b-qa-check.cjs','/.env','/_headers','/auto/admin.html'])assert.equal((await request(port,staging,route)).status,404,route);
   assert.match((await request(port,staging,'/robots.txt')).body,/Disallow: \//);
   console.log('PASS packaged Node release: eight DE/SR pages, canonical indexing, staging noindex, AI/Academy/Gmail/B2B closed without credentials, source protection');
  }finally{child.kill();}

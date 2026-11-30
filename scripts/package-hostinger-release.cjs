@@ -31,3 +31,12 @@ buildSync({
   target: 'node22',
   bundle: true,
 });
+
+// Private B2B check runs against staging MySQL with the public gate off.
+buildSync({
+  entryPoints: ['scripts/check-hostinger-b2b-qa.cjs'],
+  outfile: path.join(output, 'hostinger-b2b-qa-check.cjs'),
+  platform: 'node',
+  target: 'node22',
+  bundle: true,
+});

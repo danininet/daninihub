@@ -2,8 +2,15 @@
 // Fixed existing production database. No request-controlled destinations or arbitrary SQL.
 // This adapter is not mounted until the production B2B service is independently verified.
 const D1_URL='https://api.cloudflare.com/client/v4/accounts/c7c8ad399f1e851d1c3a8be34e66f822/d1/database/9c3fc741-5cb0-432f-82ca-c75e8220c435/query';
-const STAGING_D1_URL=D1_URL.replace('9c3fc741-5cb0-432f-82ca-c75e8220c435','213809a5-0622-417e-a631-accd8940504e');
 const QA_OUTBOX="INSERT OR IGNORE INTO mail_outbox(id,case_id,state,created_at) VALUES (?,?,'qa_suppressed',?)";
+const QA_ALLOWED=new Set([
+ QA_OUTBOX,
+ 'SELECT status,decision_id,delivery_status FROM cases WHERE id=?',
+ 'SELECT reference FROM cases WHERE id=?',
+ "UPDATE cases SET status='awaiting_approval',draft_hash=?,review_deadline=? WHERE id=? AND status='received'",
+ 'SELECT status,reference,draft_hash,approved_hash,expires_at FROM cases WHERE id=?',
+ 'UPDATE cases SET delivery_status=? WHERE id=?'
+]);
 const ALLOWED=new Set([
   "INSERT INTO audit_logs VALUES (?,?,?,?,?)",
   "INSERT OR IGNORE INTO workflow_events VALUES (?,?,?,?,?)",
@@ -26,13 +33,13 @@ const ALLOWED=new Set([
   "UPDATE cases SET status='revision_failed' WHERE id=? AND status='revising'",
   "INSERT OR IGNORE INTO auth_nonces(nonce,expires_at) VALUES (?,?)"
 ]);
-function createB2BD1({readToken,writeToken,staging=false,fetcher=globalThis.fetch}={}){
+function createB2BD1({readToken,writeToken,fetcher=globalThis.fetch}={}){
  if(!readToken||!writeToken||readToken===writeToken)throw Error('b2b_d1_not_configured');
  const statements=new WeakMap();
  async function execute(items,batch=false){
   if(!items.length||items.length>20||items.some(x=>!x))throw Error('invalid_d1_batch');
   const write=items.some(x=>!x.sql.startsWith('SELECT '));
-  const response=await fetcher(staging ? STAGING_D1_URL : D1_URL,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+(write?writeToken:readToken),'content-type':'application/json'},body:JSON.stringify(batch?{batch:items}:items[0]),signal:AbortSignal.timeout(12000)});
+  const response=await fetcher(D1_URL,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+(write?writeToken:readToken),'content-type':'application/json'},body:JSON.stringify(batch?{batch:items}:items[0]),signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw Error('b2b_d1_unavailable');
   const result=await response.json();
   if(result.success!==true||!Array.isArray(result.result)||result.result.length!==items.length||result.result.some(x=>x.success!==true||!Array.isArray(x.results)||typeof x.meta?.changes!=='number'))throw Error('b2b_d1_invalid_response');
@@ -40,7 +47,7 @@ function createB2BD1({readToken,writeToken,staging=false,fetcher=globalThis.fetc
  }
  function prepare(sql){
   const query=String(sql).replace(/\s+/g,' ').trim();
-  if(!ALLOWED.has(query) && !(staging && query===QA_OUTBOX))throw Error('b2b_sql_not_allowed');
+  if(!ALLOWED.has(query))throw Error('b2b_sql_not_allowed');
   return {bind(...params){
    if(params.length!==(query.match(/\?/g)||[]).length||params.some(v=>v!==null&&typeof v!=='string'&&!(typeof v==='number'&&Number.isFinite(v))))throw Error('invalid_d1_parameters');
    const item={sql:query,params};
@@ -51,4 +58,4 @@ function createB2BD1({readToken,writeToken,staging=false,fetcher=globalThis.fetc
  }
  return {prepare,async batch(bound){if(!Array.isArray(bound))throw Error('invalid_d1_batch');return execute(bound.map(x=>statements.get(x)),true);}};
 }
-module.exports={createB2BD1,D1_URL};
+module.exports={createB2BD1,D1_URL,ALLOWED,QA_ALLOWED};

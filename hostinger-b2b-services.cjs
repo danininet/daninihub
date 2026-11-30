@@ -17,10 +17,10 @@ async function envelope(response){
  if(data.success!==true||!data.result||typeof data.result!=='object')throw Error('b2b_binding_invalid_response');
  return data.result;
 }
-function createB2BR2({readToken,writeToken,staging=false,fetcher=globalThis.fetch}={}){
+function createB2BR2({readToken,writeToken,fetcher=globalThis.fetch}={}){
  requireToken(readToken);requireToken(writeToken);
  if(readToken===writeToken)throw Error('b2b_r2_token_separation_required');
- function url(key){if(typeof key!=='string'||!KEY.test(key))throw Error('b2b_object_key_not_allowed');return (staging ? BASE+'/r2/buckets/danini-b2b-staging-private/objects/' : R2)+key;}
+ function url(key){if(typeof key!=='string'||!KEY.test(key))throw Error('b2b_object_key_not_allowed');return R2+key;}
  return {
   async get(key){
    const response=await call(fetcher,url(key),readToken);
@@ -43,22 +43,21 @@ function createB2BR2({readToken,writeToken,staging=false,fetcher=globalThis.fetc
   }
  };
 }
-function createB2BWorkflow({readToken,writeToken,staging=false,fetcher=globalThis.fetch}={}){
+function createB2BWorkflow({readToken,writeToken,fetcher=globalThis.fetch}={}){
  requireToken(readToken);requireToken(writeToken);
  if(readToken===writeToken)throw Error('b2b_workflow_token_separation_required');
- const workflow=staging ? BASE+'/workflows/danini-intake-staging/instances' : WORKFLOW;
  function instance(id){
   if(typeof id!=='string'||!ID.test(id))throw Error('b2b_workflow_id_not_allowed');
   return {
    id,
    async status(){
-    const result=await envelope(await call(fetcher,workflow+'/'+id,readToken));
+    const result=await envelope(await call(fetcher,WORKFLOW+'/'+id,readToken));
     if(!['queued','running','paused','errored','terminated','complete','waitingForPause','waiting','rollingBack'].includes(result.status))throw Error('b2b_workflow_invalid_status');
     return {status:result.status};
    },
    async sendEvent(event){
     if(event?.type!=='director-decision'||typeof event.payload?.decisionId!=='string'||!ID.test(event.payload.decisionId))throw Error('b2b_workflow_event_not_allowed');
-    const result=await envelope(await call(fetcher,workflow+'/'+id+'/events/director-decision',writeToken,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({decisionId:event.payload.decisionId})}));
+    const result=await envelope(await call(fetcher,WORKFLOW+'/'+id+'/events/director-decision',writeToken,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({decisionId:event.payload.decisionId})}));
     if(result.instanceId!==id)throw Error('b2b_workflow_event_unconfirmed');
    }
   };
@@ -68,7 +67,7 @@ function createB2BWorkflow({readToken,writeToken,staging=false,fetcher=globalThi
   async create({id,params}){
    const binding=instance(id);
    if(params?.caseId!==id)throw Error('b2b_workflow_payload_not_allowed');
-   const result=await envelope(await call(fetcher,workflow,writeToken,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({instance_id:id,params:JSON.stringify({caseId:id})})}));
+   const result=await envelope(await call(fetcher,WORKFLOW,writeToken,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({instance_id:id,params:JSON.stringify({caseId:id})})}));
    if(result.id!==id)throw Error('b2b_workflow_invalid_response');
    return binding;
   }

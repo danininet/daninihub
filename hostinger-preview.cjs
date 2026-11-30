@@ -1,11 +1,10 @@
 'use strict';
-// Serve the isolated visual preview or the public frontend for the Cloudflare gateway.
+// Serve the Hostinger visual preview or functional frontend.
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
 const {resolveAssets, readRedirects, publicDomainEnabled} = require('./hostinger-assets.cjs');
 const {createStagingHealth} = require('./hostinger-staging-health.cjs');
-const stagingHealth = createStagingHealth({enabled:process.env.DANINI_STAGING_HEALTH === 'true'});
 const app = express();
 const assets = resolveAssets();
 const dist = assets?.directory;
@@ -40,7 +39,10 @@ app.use((req,res,next)=>{
   if (!functionalFrontend) res.set('Content-Security-Policy',"form-action 'none'; connect-src 'self'; frame-ancestors 'none'");
   next();
 });
-if (functionalFrontend) require('./hostinger-b2b-runtime.cjs').mountHostingerB2B(app, express);
+const b2bStagingConfigured = functionalFrontend
+  ? require('./hostinger-b2b-runtime.cjs').mountHostingerB2B(app, express)
+  : undefined;
+const stagingHealth = createStagingHealth({enabled:process.env.DANINI_STAGING_HEALTH === 'true',configured:b2bStagingConfigured});
 if (functionalFrontend) require('./hostinger-business.cjs').mountHostingerBusiness(app, express);
 if (functionalFrontend) require('./hostinger-academy.cjs').mountHostingerAcademy(app, express);
 if (functionalFrontend) require('./hostinger-ai-runtime.cjs').mountHostingerAI(app, express);
@@ -56,9 +58,9 @@ app.use((req,res,next)=>{
   next();
 });
 app.get('/health',(_req,res)=>res.status(assets?200:503).json({ok:!!assets,mode,backend:false,assets:assets?.layout || 'missing'}));
-app.get('/health/staging',async(req,res)=>{
+app.get('/health/staging',(req,res)=>{
   if (req.originalUrl !== '/health/staging') return res.sendStatus(400);
-  const result = await stagingHealth();
+  const result = stagingHealth();
   res.status(result.ok?200:503).json(result);
 });
 app.get('/robots.txt',(req,res)=>{

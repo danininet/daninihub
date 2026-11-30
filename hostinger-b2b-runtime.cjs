@@ -2,6 +2,10 @@
 const {publicDomainEnabled}=require('./hostinger-assets.cjs');
 const {createB2BD1}=require('./hostinger-b2b-d1.cjs');
 const {createB2BR2,createB2BWorkflow}=require('./hostinger-b2b-services.cjs');
+const {createHmac}=require('node:crypto');
+const {createImportOSStore}=require('./importos-store.js');
+const {createQaStorage}=require('./hostinger-b2b-qa-db.cjs');
+const {createQaLock,createQaWorkflow}=require('./hostinger-b2b-qa-workflow.cjs');
 const ORIGIN='https://daninihub.com';
 const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
 const STAGING_HOST=new URL(STAGING_ORIGIN).hostname;
@@ -15,27 +19,37 @@ function routeMethod(path){
  if(path==='/api/intake'||portalWrite.test(path))return 'POST';
  return null;
 }
-function createB2BContext(env,hostname,fetcher=globalThis.fetch){
+function createQaContext(env,qa,loadCore){
+ if(!qa||!loadCore)return null;
+ const recipient=env.MAIL_TEST_RECIPIENT?.trim().toLowerCase();
+ const address=/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
+ if(!address.test(recipient||'')||!address.test(env.DANINI_BREVO_SENDER||'')||
+   !env.DANINI_TURNSTILE_SECRET||!env.DANINI_TURNSTILE_SITEKEY||
+   typeof env.DIRECTOR_HMAC_SECRET!=='string'||env.DIRECTOR_HMAC_SECRET.length<32)return null;
+ const derive=purpose=>createHmac('sha256',env.DIRECTOR_HMAC_SECRET).update('danini:hostinger:b2b:qa:'+purpose).digest('hex');
+ const context={
+  SITE_ORIGIN:STAGING_ORIGIN,B2B_ACTIVE:'true',B2B_QA_NO_SEND:'true',AI_ENABLED:'false',
+  MAIL_TEST_RECIPIENT:recipient,DANINI_NOTIFY_TO:recipient,DANINI_BREVO_SENDER:env.DANINI_BREVO_SENDER,
+  DANINI_TURNSTILE_SECRET:env.DANINI_TURNSTILE_SECRET,DANINI_TURNSTILE_SITEKEY:env.DANINI_TURNSTILE_SITEKEY,
+  TOKEN_SECRET:derive('case'),RATE_SECRET:derive('rate'),DIRECTOR_HMAC_SECRET:derive('director'),
+  DANINI_DB:qa.storage.db,DOCUMENTS:qa.storage.documents
+ };
+ context.INTAKE_WORKFLOW=createQaWorkflow(context,qa.withLock,loadCore);
+ return context;
+}
+function createQaServices(env){
+ const {connectionOptions}=createImportOSStore({env});
+ if(!connectionOptions)return null;
+ const {createPool}=require('mysql2/promise');
+ const options={...connectionOptions,connectTimeout:5000,queueLimit:16};
+ const dataPool=createPool({...options,connectionLimit:5});
+ const lockPool=createPool({...options,connectionLimit:3});
+ return {storage:createQaStorage(dataPool),withLock:createQaLock(lockPool),
+  close:()=>Promise.all([dataPool.end(),lockPool.end()])};
+}
+function createB2BContext(env,hostname,fetcher=globalThis.fetch,{qa,loadCore}={}){
  if(hostname===STAGING_HOST){
-  // Enable only after verifying the deployed staging workflow itself suppresses mail.
-  if(env.HOSTINGER_B2B_STAGING_NO_SEND_VERIFIED!=='true')return null;
-  const names=required.filter(k=>k!=='BREVO_API_KEY' && k!=='DANINI_NOTIFY_TO');
-  const config=Object.fromEntries(names.map(k=>[k,env['B2B_QA_'+k]]));
-  const recipient=env.B2B_QA_MAIL_TEST_RECIPIENT;
-  if(names.some(k=>typeof config[k]!=='string'||!config[k].trim())||
-    typeof recipient!=='string'||!recipient.trim()||
-    ['TOKEN_SECRET','RATE_SECRET','DIRECTOR_HMAC_SECRET'].some(k=>config[k].length<32||config[k]===env[k])||
-    !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(config.ACCESS_TEAM_DOMAIN))return null;
-  const tokens=names.slice(0,6).map(k=>config[k]);
-  if(new Set(tokens).size!==6||tokens.some(token=>required.slice(0,6).some(k=>env[k]===token)||token===env.DANINI_PACKAGE_D1_READ_TOKEN))return null;
-  const pair=service=>({readToken:config['HOSTINGER_B2B_'+service+'_READ_TOKEN'],writeToken:config['HOSTINGER_B2B_'+service+'_WRITE_TOKEN'],fetcher,staging:true});
-  return {
-   ...Object.fromEntries(names.slice(6).map(k=>[k,config[k]])),
-   SITE_ORIGIN:STAGING_ORIGIN,B2B_ACTIVE:'true',B2B_QA_NO_SEND:'true',AI_ENABLED:'false',
-   MAIL_TEST_RECIPIENT:recipient,DANINI_NOTIFY_TO:recipient,
-   DANINI_DB:createB2BD1(pair('D1')),DOCUMENTS:createB2BR2(pair('R2')),
-   INTAKE_WORKFLOW:createB2BWorkflow(pair('WORKFLOW'))
-  };
+  return env.HOSTINGER_B2B_STAGING_NO_SEND_VERIFIED==='true'?createQaContext(env,qa,loadCore):null;
  }
  if(!publicDomainEnabled(env,true,hostname)||env.HOSTINGER_B2B_PUBLIC_ENABLED!=='true')return null;
  if(required.some(k=>typeof env[k]!=='string'||!env[k].trim()))return null;
@@ -56,12 +70,12 @@ function createB2BContext(env,hostname,fetcher=globalThis.fetch){
  };
 }
 function mountHostingerB2B(app,express,env=process.env,loadCore=()=>require('./hostinger-b2b-core.cjs')){
+ const qa=env.HOSTINGER_B2B_STAGING_NO_SEND_VERIFIED==='true'?createQaServices(env):null;
  const parse=express.raw({type:'application/json',limit:80000,inflate:false});
  app.use(async(req,res,next)=>{
   const method=routeMethod(req.path);
   if(!method)return next();
-  // Preserve the existing staging routes and disabled production fallback.
-  const ctx=createB2BContext(env,req.hostname);
+  const ctx=createB2BContext(env,req.hostname,globalThis.fetch,{qa,loadCore});
   if(!ctx)return next();
   res.set({'X-Robots-Tag':'noindex, nofollow','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'});
   if(req.method!==method)return res.status(405).json({error:'method_not_allowed'});
@@ -83,5 +97,6 @@ function mountHostingerB2B(app,express,env=process.env,loadCore=()=>require('./h
   if(method==='POST')return parse(req,res,error=>error?res.status(error.status===413?413:400).json({error:'invalid_body'}):send());
   return send();
  });
+ return ()=>Boolean(createB2BContext(env,STAGING_HOST,globalThis.fetch,{qa,loadCore}));
 }
-module.exports={createB2BContext,routeMethod,mountHostingerB2B};
+module.exports={createQaContext,createQaServices,createB2BContext,routeMethod,mountHostingerB2B};

@@ -46,5 +46,8 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.equal((await fetch(base + route)).status, 404, route);
   }
   assert.equal((await fetch(base + '/api/intake', {method: 'POST'})).status, 405);
-  assert.equal(fs.existsSync(path.join(release, 'operator')), false);
+  const operator = path.join(release, 'operator');
+  assert.deepEqual(fs.readdirSync(operator), ['sandbox-checkout']);
+  assert.deepEqual(fs.readdirSync(path.join(operator, 'sandbox-checkout')), ['index.html']);
+  assert.match(fs.readFileSync(path.join(operator, 'sandbox-checkout', 'index.html'), 'utf8'), /noindex/);
 });

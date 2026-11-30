@@ -17,7 +17,7 @@ test('Hostinger serves current bilingual platform and blocks backend',async(t)=>
  const disabled=await fetch(base+'/health/staging');assert.equal(disabled.status,503);assert.equal((await disabled.json()).staging,'disabled');
  assert.equal((await fetch(base+'/health/staging?url=https://daninihub.com')).status,400);
  assert.equal((await fetch(base+'/health/staging',{method:'POST'})).status,405);
- for(const [route,marker] of [['/de/','Auto in Deutschland gefunden?'],['/sr/','Našao si auto u Nemačkoj?'],['/de/auto-check/','universal-advisor-form'],['/sr/auto-check/','universal-advisor-form'],['/de/business/','DANINI Anfragebüro'],['/de/akademija/','data-education-print'],['/sr/akademija/','data-education-print']]){
+ for(const [route,marker] of [['/de/','Besser entscheiden. Digital arbeiten. KI verstehen.'],['/sr/','Bolje odlučuj. Posluj digitalno. Razumi AI.'],['/de/auto-check/','universal-advisor-form'],['/sr/auto-check/','universal-advisor-form'],['/de/business/','DANINI Anfragebüro'],['/de/akademija/','data-education-print'],['/sr/akademija/','data-education-print']]){
   const r=await fetch(base+route);assert.equal(r.status,200,route);assert.ok((await r.text()).includes(marker),route);assert.match(r.headers.get('x-robots-tag'),/noindex/);
  }
  for(const route of ['/api/health','/api/lead/status','/portal','/owner/'])assert.equal((await fetch(base+route)).status,503,route);

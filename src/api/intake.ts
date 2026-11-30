@@ -12,7 +12,8 @@ import { validateIntake } from "../security/validation";
 import { authorizeDirector } from "../security/director";
 export function ready(env: Env) {
   const qa = env.B2B_QA_NO_SEND === "true";
-  if (qa && (env.SITE_ORIGIN !== "https://danini-b2b-staging.dragangaganet.workers.dev" ||
+  if (qa && ((env.SITE_ORIGIN !== "https://danini-b2b-staging.dragangaganet.workers.dev" &&
+        env.SITE_ORIGIN !== "https://gleaming-orangered-crow-58.hostingersite.com") ||
       env.AI_ENABLED !== "false" || !env.MAIL_TEST_RECIPIENT ||
       env.MAIL_TEST_RECIPIENT.toLowerCase() !== env.DANINI_NOTIFY_TO?.toLowerCase())) return false;
   return (

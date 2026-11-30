@@ -158,3 +158,48 @@ test('no-send B2B QA never calls provider and fails closed outside dedicated sta
  }
  assert.equal(ready({...qa,DANINI_NOTIFY_TO:'other@example.test'}),false);
 });
+
+test('Hostinger staging requires dedicated settings and uses only staging bindings', async () => {
+ const host='gleaming-orangered-crow-58.hostingersite.com';
+ const settings={
+  ...config,
+  HOSTINGER_B2B_STAGING_NO_SEND_VERIFIED:'true',
+  B2B_QA_MAIL_TEST_RECIPIENT:'qa@example.test',
+ };
+ for(const [name,value] of Object.entries(config)){
+  if(name.startsWith('HOSTINGER_B2B_') && name.endsWith('_TOKEN')){
+   settings['B2B_QA_'+name]='qa-'+value;
+  }else if(['TOKEN_SECRET','RATE_SECRET','DIRECTOR_HMAC_SECRET','ACCESS_TEAM_DOMAIN','ACCESS_AUD','DIRECTOR_EMAIL','DANINI_TURNSTILE_SECRET','DANINI_TURNSTILE_SITEKEY','DANINI_BREVO_SENDER'].includes(name)){
+   settings['B2B_QA_'+name]=name.endsWith('_SECRET')?'qa-'+value:value;
+  }
+ }
+ const calls=[];
+ const fetcher=async(url,opts)=>{
+  calls.push([new URL(url).pathname,opts.headers.Authorization]);
+  if(url.includes('/d1/'))return result([{success:true,results:[],meta:{changes:1}}]);
+  if(url.includes('/r2/'))return result({key});
+  return result({id});
+ };
+ const context=runtime.createB2BContext(settings,host,fetcher);
+ const {ready}=await import('../../src/api/intake.ts');
+ const {mail}=await import('../../src/lib/mail.ts');
+ assert.equal(ready(context),true);
+ assert.equal(context.BREVO_API_KEY,undefined);
+ assert.equal(await mail(context,id,'receipt',{to:[{email:'qa@example.test'}]}),false);
+ await context.DOCUMENTS.put(key,'{}');
+ await context.INTAKE_WORKFLOW.create({id,params:{caseId:id}});
+ assert.deepEqual(calls.map(([path,auth])=>[path.split('/').slice(5).join('/'),auth]),[
+  ['d1/database/213809a5-0622-417e-a631-accd8940504e/query','Bearer qa-d1-write'],
+  ['r2/buckets/danini-b2b-staging-private/objects/'+key,'Bearer qa-r2-write'],
+  ['workflows/danini-intake-staging/instances','Bearer qa-wf-write'],
+ ]);
+ for(const overrides of [
+  {HOSTINGER_B2B_STAGING_NO_SEND_VERIFIED:'false'},
+  {B2B_QA_HOSTINGER_B2B_D1_WRITE_TOKEN:config.HOSTINGER_B2B_D1_WRITE_TOKEN},
+  {B2B_QA_TOKEN_SECRET:config.TOKEN_SECRET},
+  {B2B_QA_MAIL_TEST_RECIPIENT:''},
+ ])assert.equal(runtime.createB2BContext({...settings,...overrides},host,never),null);
+ const production=runtime.createB2BContext(settings,'daninihub.com',never);
+ assert.equal(production.B2B_QA_NO_SEND,undefined);
+ assert.throws(()=>production.DANINI_DB.prepare("INSERT OR IGNORE INTO mail_outbox(id,case_id,state,created_at) VALUES (?,?,'qa_suppressed',?)"));
+});

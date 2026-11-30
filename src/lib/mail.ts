@@ -10,7 +10,8 @@ export async function mail(
   if (env.B2B_QA_NO_SEND === "true") {
     // Fail closed: only the existing dedicated staging origin, AI disabled.
     // Never contact Brevo and never label a simulated delivery as accepted.
-    if (env.SITE_ORIGIN !== "https://danini-b2b-staging.dragangaganet.workers.dev" ||
+    if ((env.SITE_ORIGIN !== "https://danini-b2b-staging.dragangaganet.workers.dev" &&
+        env.SITE_ORIGIN !== "https://gleaming-orangered-crow-58.hostingersite.com") ||
         env.AI_ENABLED !== "false" || !env.MAIL_TEST_RECIPIENT)
       throw Error("QA_SCOPE_INVALID");
     const recipients = [message.to, message.cc, message.bcc].flatMap(x => Array.isArray(x) ? x : []);

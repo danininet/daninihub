@@ -27,13 +27,13 @@ function aiContext(env,host){
  const enabled=(staging?env.HOSTINGER_AI_TEST_SPEND_APPROVED==='true'&&academy.env.ACADEMY_AUTH_ENABLED==='true':env.HOSTINGER_AI_PUBLIC_ENABLED==='true'&&env.HOSTINGER_AI_SPEND_APPROVED==='true')&&
   typeof env.HOSTINGER_WORKERS_AI_TOKEN==='string'&&!!env.HOSTINGER_WORKERS_AI_TOKEN.trim()&&
   !!env.DANINI_TURNSTILE_SITEKEY&&!!env.DANINI_TURNSTILE_SECRET;
- return {...academy.env,HOSTINGER_AI_TEST_CONTEXT:staging,ACADEMY_AI_ENABLED:enabled?'true':'false',
+ return {...academy.env,HOSTINGER_AI_TEST_CONTEXT:staging,ACADEMY_AI_ENABLED:enabled&&academy.env.ACADEMY_AUTH_ENABLED==='true'?'true':'false',
   DANINI_ACADEMY_AI_SPEND_APPROVED:enabled?'true':'false',
   DANINI_AI_LIVE_APPROVED:enabled?'true':'false',AI_ENABLED:enabled?'true':'false',
   DANINI_SITE_ASSISTANT_ENABLED:enabled&&(staging||env.HOSTINGER_SITE_ASSISTANT_ENABLED==='true')?'true':'false',
   // Conservative shared bucket until the trusted Hostinger proxy chain is verified.
   // Never use a client-supplied address for quotas or Turnstile remoteip.
-  HOSTINGER_VEHICLE_ENABLED:!staging&&env.HOSTINGER_VEHICLE_ANALYSIS_ENABLED==='true'?'true':'false',
+  HOSTINGER_VEHICLE_ENABLED:enabled&&!staging&&env.HOSTINGER_VEHICLE_ANALYSIS_ENABLED==='true'?'true':'false',
   HOSTINGER_SHARED_RATE_KEY:staging?'hostinger-shared-test':'hostinger-shared-public'};
 }
 function mountHostingerAI(app,express,env=process.env,deps={}){
@@ -70,7 +70,7 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
   if(method==='POST'&&req.get('origin')!==origin)return res.status(403).json({error:'invalid_origin'});
   const send=async()=>{
    try{
-    const enabled=kind==='vehicle'?context.HOSTINGER_VEHICLE_ENABLED==='true':context.AI_ENABLED==='true'&&(kind!=='assistant'||context.DANINI_SITE_ASSISTANT_ENABLED==='true');
+    const enabled=kind==='vehicle'?context.HOSTINGER_VEHICLE_ENABLED==='true':kind==='academy'?context.ACADEMY_AI_ENABLED==='true':context.DANINI_SITE_ASSISTANT_ENABLED==='true';
     if(!enabled){
      if(req.path.endsWith('/status'))return res.json({enabled:false,siteKey:null});
      return res.status(503).json({error:'ai_disabled'});

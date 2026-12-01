@@ -10,6 +10,8 @@ import {
 } from "../security/http";
 import { validateIntake } from "../security/validation";
 import { authorizeDirector } from "../security/director";
+const direct = <T>(work: () => Promise<T>) => work();
+
 export function ready(env: Env) {
   const qa = env.B2B_QA_NO_SEND === "true";
   if (qa && ((env.SITE_ORIGIN !== "https://danini-b2b-staging.dragangaganet.workers.dev" &&
@@ -26,7 +28,7 @@ export function ready(env: Env) {
     (env.TOKEN_SECRET?.length ?? 0) >= 32 &&
     (env.RATE_SECRET?.length ?? 0) >= 32 &&
     !!env.SITE_ORIGIN &&
-    (qa || !!env.BREVO_API_KEY) &&
+    (qa || env.B2B_DELIVERY_HOLD === "true" || !!env.BREVO_API_KEY) &&
     !!env.DANINI_BREVO_SENDER &&
     !!env.DANINI_NOTIFY_TO &&
     (env.DIRECTOR_HMAC_SECRET?.length ?? 0) >= 32
@@ -121,47 +123,51 @@ export async function intake(request: Request, env: Env) {
     const days = Number(env.RETENTION_DAYS || 30);
     if (!Number.isInteger(days) || days < 1 || days > 90)
       throw new HttpError(503, "retention_not_configured");
-    const insert = await env.DANINI_DB.prepare(
-      "INSERT OR IGNORE INTO cases(id,tenant_id,reference,request_key,payload_hash,status,vertical,language,country,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-    )
-      .bind(
-        id,
-        "danini",
-        reference,
-        requestHash,
-        payloadHash,
-        "storing",
-        data.vertical,
-        data.language,
-        data.country,
-        now,
-        now + days * 86400,
+    const storeIntake = async () => {
+      const insert = await env.DANINI_DB.prepare(
+        "INSERT OR IGNORE INTO cases(id,tenant_id,reference,request_key,payload_hash,status,vertical,language,country,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
       )
-      .run();
-    if (insert.meta.changes !== 1)
-      throw new HttpError(409, "request_in_progress");
-    try {
-      const key = `cases/${id}/intake.json`;
-      await env.DOCUMENTS.put(key, JSON.stringify(safe), {
-        httpMetadata: { contentType: "application/json" },
-      });
-      await env.DANINI_DB.prepare("INSERT INTO case_files VALUES (?,?,?,?,?,?)")
-        .bind(crypto.randomUUID(), id, key, "intake", payloadHash, now)
+        .bind(
+          id,
+          "danini",
+          reference,
+          requestHash,
+          payloadHash,
+          "storing",
+          data.vertical,
+          data.language,
+          data.country,
+          now,
+          now + days * 86400,
+        )
         .run();
-      await env.DANINI_DB.prepare(
-        "UPDATE cases SET status='received' WHERE id=? AND status='storing'",
-      )
-        .bind(id)
-        .run();
-      await audit(env, id, "intake_recorded");
-    } catch {
-      await env.DANINI_DB.prepare(
-        "UPDATE cases SET status='storage_failed' WHERE id=?",
-      )
-        .bind(id)
-        .run();
-      throw new HttpError(503, "storage_failed");
-    }
+      if (insert.meta.changes !== 1)
+        throw new HttpError(409, "request_in_progress");
+      try {
+        const key = `cases/${id}/intake.json`;
+        await env.DOCUMENTS.put(key, JSON.stringify(safe), {
+          httpMetadata: { contentType: "application/json" },
+        });
+        await env.DANINI_DB.prepare("INSERT INTO case_files VALUES (?,?,?,?,?,?)")
+          .bind(crypto.randomUUID(), id, key, "intake", payloadHash, now)
+          .run();
+        await env.DANINI_DB.prepare(
+          "UPDATE cases SET status='received' WHERE id=? AND status='storing'",
+        )
+          .bind(id)
+          .run();
+        await audit(env, id, "intake_recorded");
+      } catch {
+        if (env.B2B_ATOMIC) throw new HttpError(503, "storage_failed");
+        await env.DANINI_DB.prepare(
+          "UPDATE cases SET status='storage_failed' WHERE id=?",
+        )
+          .bind(id)
+          .run();
+        throw new HttpError(503, "storage_failed");
+      }
+    };
+    await (env.B2B_ATOMIC || direct)(storeIntake);
   }
   if (!previous?.workflow_started) {
     try {
@@ -235,26 +241,28 @@ export async function approve(request: Request, env: Env, id: string) {
   }
   const now = Math.floor(Date.now() / 1000),
     decisionId = crypto.randomUUID();
-  const r = await env.DANINI_DB.prepare(
-    "UPDATE cases SET status=?,approved_hash=?,decision_id=?,decision_at=? WHERE id=? AND status='awaiting_approval' AND draft_hash=? AND expires_at>? AND review_deadline>? AND decision_id IS NULL",
-  )
-    .bind(
-      data.decision === "approve"
-        ? "approved"
-        : data.decision === "revise"
-          ? "revision_requested"
-          : "rejected",
-      data.decision === "approve" ? data.draftHash : null,
-      data.decision === "revise" ? null : decisionId,
-      now,
-      id,
-      data.draftHash,
-      now,
-      now,
+  await (env.B2B_ATOMIC || direct)(async () => {
+    const r = await env.DANINI_DB.prepare(
+      "UPDATE cases SET status=?,approved_hash=?,decision_id=?,decision_at=? WHERE id=? AND status='awaiting_approval' AND draft_hash=? AND expires_at>? AND review_deadline>? AND decision_id IS NULL",
     )
-    .run();
-  if (r.meta.changes !== 1) throw new HttpError(409, "not_approvable");
-  await audit(env, id, data.decision, actor);
+      .bind(
+        data.decision === "approve"
+          ? "approved"
+          : data.decision === "revise"
+            ? "revision_requested"
+            : "rejected",
+        data.decision === "approve" ? data.draftHash : null,
+        data.decision === "revise" ? null : decisionId,
+        now,
+        id,
+        data.draftHash,
+        now,
+        now,
+      )
+      .run();
+    if (r.meta.changes !== 1) throw new HttpError(409, "not_approvable");
+    await audit(env, id, data.decision, actor);
+  });
   if (data.decision === "revise")
     return json({ recorded: true, nextAction: "edit_draft" });
   try {
@@ -326,55 +334,58 @@ export async function reviseDraft(request: Request, env: Env, id: string) {
     .bind(id)
     .first<{ n: number }>();
   if ((count?.n || 0) >= 3) throw new HttpError(409, "revision_limit_reached");
-  const lock = await env.DANINI_DB.prepare(
-    "UPDATE cases SET status='revising' WHERE id=? AND status='revision_requested' AND draft_hash=? AND expires_at>? AND review_deadline>?",
-  )
-    .bind(id, data.draftHash, now, now)
-    .run();
-  if (lock.meta.changes !== 1) throw new HttpError(409, "not_revisable");
-  try {
-    const object = await env.DOCUMENTS.get(`cases/${id}/draft.json`);
-    if (!object) throw Error("DRAFT_MISSING");
-    const original = await object.text();
-    if ((await digest(original)) !== data.draftHash)
-      throw Error("DRAFT_CHANGED");
-    const draft = JSON.parse(original);
-    const archive = `cases/${id}/revision-${crypto.randomUUID()}.json`;
-    await env.DOCUMENTS.put(archive, original, {
-      httpMetadata: { contentType: "application/json" },
-    });
-    await env.DANINI_DB.prepare("INSERT INTO case_files VALUES (?,?,?,?,?,?)")
-      .bind(
-        crypto.randomUUID(),
-        id,
-        archive,
-        "draft_revision",
-        data.draftHash,
-        now,
+  return (env.B2B_ATOMIC || direct)(async () => {
+    const lock = await env.DANINI_DB.prepare(
+      "UPDATE cases SET status='revising' WHERE id=? AND status='revision_requested' AND draft_hash=? AND expires_at>? AND review_deadline>?",
+    )
+      .bind(id, data.draftHash, now, now)
+      .run();
+    if (lock.meta.changes !== 1) throw new HttpError(409, "not_revisable");
+    try {
+      const object = await env.DOCUMENTS.get(`cases/${id}/draft.json`);
+      if (!object) throw Error("DRAFT_MISSING");
+      const original = await object.text();
+      if ((await digest(original)) !== data.draftHash)
+        throw Error("DRAFT_CHANGED");
+      const draft = JSON.parse(original);
+      const archive = `cases/${id}/revision-${crypto.randomUUID()}.json`;
+      await env.DOCUMENTS.put(archive, original, {
+        httpMetadata: { contentType: "application/json" },
+      });
+      await env.DANINI_DB.prepare("INSERT INTO case_files VALUES (?,?,?,?,?,?)")
+        .bind(
+          crypto.randomUUID(),
+          id,
+          archive,
+          "draft_revision",
+          data.draftHash,
+          now,
+        )
+        .run();
+      draft.summary = data.summary.trim();
+      draft.reviewedBy = actor;
+      draft.revisedAt = new Date().toISOString();
+      const serialized = JSON.stringify(draft),
+        hash = await digest(serialized);
+      await env.DOCUMENTS.put(`cases/${id}/draft.json`, serialized, {
+        httpMetadata: { contentType: "application/json" },
+      });
+      await audit(env, id, "draft_revised", actor);
+      await env.DANINI_DB.prepare(
+        "UPDATE cases SET status='awaiting_approval',draft_hash=?,approved_hash=NULL,decision_id=NULL,decision_at=NULL WHERE id=? AND status='revising'",
       )
-      .run();
-    draft.summary = data.summary.trim();
-    draft.reviewedBy = actor;
-    draft.revisedAt = new Date().toISOString();
-    const serialized = JSON.stringify(draft),
-      hash = await digest(serialized);
-    await env.DOCUMENTS.put(`cases/${id}/draft.json`, serialized, {
-      httpMetadata: { contentType: "application/json" },
-    });
-    await audit(env, id, "draft_revised", actor);
-    await env.DANINI_DB.prepare(
-      "UPDATE cases SET status='awaiting_approval',draft_hash=?,approved_hash=NULL,decision_id=NULL,decision_at=NULL WHERE id=? AND status='revising'",
-    )
-      .bind(hash, id)
-      .run();
-    return json({ recorded: true, draftHash: hash });
-  } catch {
-    // Fail closed after partial storage: operator reconciliation, never approval.
-    await env.DANINI_DB.prepare(
-      "UPDATE cases SET status='revision_failed' WHERE id=? AND status='revising'",
-    )
-      .bind(id)
-      .run();
-    throw new HttpError(503, "revision_failed");
-  }
+        .bind(hash, id)
+        .run();
+      return json({ recorded: true, draftHash: hash });
+    } catch {
+      if (env.B2B_ATOMIC) throw new HttpError(503, "revision_failed");
+      // Fail closed after partial storage: operator reconciliation, never approval.
+      await env.DANINI_DB.prepare(
+        "UPDATE cases SET status='revision_failed' WHERE id=? AND status='revising'",
+      )
+        .bind(id)
+        .run();
+      throw new HttpError(503, "revision_failed");
+    }
+  });
 }

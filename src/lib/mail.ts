@@ -23,6 +23,13 @@ export async function mail(
     ).bind(`${caseId}:${kind}`,caseId,Math.floor(Date.now()/1000)).run();
     return false;
   }
+  if (env.B2B_DELIVERY_HOLD === "true") {
+    if (env.SITE_ORIGIN !== "https://daninihub.com") throw Error("DELIVERY_SCOPE_INVALID");
+    await env.DANINI_DB.prepare(
+      "INSERT OR IGNORE INTO mail_outbox(id,case_id,state,created_at) VALUES (?,?,'authorization_hold',?)"
+    ).bind(`${caseId}:${kind}`, caseId, Math.floor(Date.now()/1000)).run();
+    return false;
+  }
   if (!env.BREVO_API_KEY || !env.DANINI_BREVO_SENDER || !env.DANINI_NOTIFY_TO)
     throw Error("MAIL_NOT_CONFIGURED");
   if (env.MAIL_TEST_RECIPIENT) {

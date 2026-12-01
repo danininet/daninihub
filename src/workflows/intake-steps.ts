@@ -92,15 +92,20 @@ export async function releaseReport(env: Env, id: string) {
     subject: `DANINI | ${row.reference}`,
     textContent: report,
   });
+  const deliveryStatus = env.B2B_QA_NO_SEND === "true" ? "qa_suppressed" :
+    env.B2B_DELIVERY_HOLD === "true" ? "authorization_hold" :
+    accepted ? "provider_accepted" : "needs_reconciliation";
   await env.DANINI_DB.prepare(
     "UPDATE cases SET delivery_status=? WHERE id=?",
   )
-    .bind(env.B2B_QA_NO_SEND === "true" ? "qa_suppressed" : accepted ? "provider_accepted" : "needs_reconciliation", id)
+    .bind(deliveryStatus, id)
     .run();
   await audit(
     env,
     id,
-    env.B2B_QA_NO_SEND === "true" ? "qa_report_suppressed" : accepted ? "report_provider_accepted" : "delivery_needs_reconciliation",
+    deliveryStatus === "qa_suppressed" ? "qa_report_suppressed" :
+      deliveryStatus === "authorization_hold" ? "delivery_authorization_hold" :
+      accepted ? "report_provider_accepted" : "delivery_needs_reconciliation",
   );
   return { released: accepted, deliveryConfirmed: false };
 }

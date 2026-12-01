@@ -39,6 +39,12 @@ app.use((req,res,next)=>{
   if (!functionalFrontend) res.set('Content-Security-Policy',"form-action 'none'; connect-src 'self'; frame-ancestors 'none'");
   next();
 });
+app.use((req,res,next)=>{
+  if (req.hostname!=='www.daninihub.com'||!publicDomainEnabled(process.env,functionalFrontend,'daninihub.com')) return next();
+  if (!['GET','HEAD'].includes(req.method)) return res.sendStatus(405);
+  if (!req.originalUrl.startsWith('/')||req.originalUrl.startsWith('//')||/[\\\x00-\x20]/.test(req.originalUrl)) return res.sendStatus(400);
+  return res.redirect(301,'https://daninihub.com'+req.originalUrl);
+});
 const b2bStagingConfigured = functionalFrontend
   ? require('./hostinger-b2b-runtime.cjs').mountHostingerB2B(app, express)
   : undefined;
@@ -64,7 +70,7 @@ app.get('/health/staging',(req,res)=>{
   res.status(result.ok?200:503).json(result);
 });
 app.get('/robots.txt',(req,res)=>{
-  if (publicHost(req)) return res.type('text/plain').send('User-agent: *\nDisallow: /api/\nDisallow: /portal/\nDisallow: /operator/\nDisallow: /owner/\nSitemap: https://daninihub.com/sitemap.xml\n');
+  if (publicHost(req)) return res.type('text/plain').send('User-agent: *\nDisallow: /api/\nDisallow: /portal\nDisallow: /operator\nDisallow: /owner\nSitemap: https://daninihub.com/sitemap.xml\n');
   return res.type('text/plain').send('User-agent: *\nDisallow: /\n');
 });
 if (!functionalFrontend) app.get('/',(_req,res)=>res.redirect(302,'/de/'));

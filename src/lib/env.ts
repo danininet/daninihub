@@ -22,6 +22,8 @@ export interface Env {
   INTAKE_WORKFLOW: Workflow<{ caseId: string }>;
   B2B_ACTIVE?: string;
   B2B_QA_NO_SEND?: string;
+  B2B_DELIVERY_HOLD?: string;
+  B2B_ATOMIC?: <T>(work: () => Promise<T>) => Promise<T>;
   SITE_ORIGIN?: string;
   DANINI_TURNSTILE_SITEKEY?: string;
   DANINI_TURNSTILE_SECRET?: string;

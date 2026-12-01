@@ -20,20 +20,21 @@ const write="UPDATE cases SET status='received' WHERE id=? AND status='storing'"
 const result=(data)=>Response.json({success:true,result:data});
 const config={
  HOSTINGER_PUBLIC_DOMAIN_ENABLED:'true',HOSTINGER_B2B_PUBLIC_ENABLED:'true',
- HOSTINGER_B2B_D1_READ_TOKEN:'d1-read',HOSTINGER_B2B_D1_WRITE_TOKEN:'d1-write',
- HOSTINGER_B2B_R2_READ_TOKEN:'r2-read',HOSTINGER_B2B_R2_WRITE_TOKEN:'r2-write',
- HOSTINGER_B2B_WORKFLOW_READ_TOKEN:'wf-read',HOSTINGER_B2B_WORKFLOW_WRITE_TOKEN:'wf-write',
+ DB_HOST:'127.0.0.1',DB_USER:'test',DB_NAME:'test',
  TOKEN_SECRET:'a'.repeat(48),RATE_SECRET:'b'.repeat(48),DIRECTOR_HMAC_SECRET:'c'.repeat(48),
  ACCESS_TEAM_DOMAIN:'https://test.cloudflareaccess.com',ACCESS_AUD:'aud-test',DIRECTOR_EMAIL:'owner@example.test',
  DANINI_TURNSTILE_SECRET:'captcha-test',DANINI_TURNSTILE_SITEKEY:'site-test',
  BREVO_API_KEY:'brevo-test',DANINI_BREVO_SENDER:'sender@example.test',DANINI_NOTIFY_TO:'owner@example.test',
- DANINI_PACKAGE_D1_READ_TOKEN:'premium-read',HOSTINGER_B2B_PILOT_RECIPIENT:'pilot@example.test'
+ DANINI_PACKAGE_D1_READ_TOKEN:'premium-read'
 };
-const never=async()=>assert.fail('unexpected provider call');
 test('B2B is locked to canonical host, explicit gates and independent credentials',()=>{
- assert.equal(runtime.createB2BContext(config,'daninihub.com',never).MAIL_TEST_RECIPIENT,'pilot@example.test');
- for(const host of ['www.daninihub.com','gleaming-orangered-crow-58.hostingersite.com','evil.test'])assert.equal(runtime.createB2BContext(config,host,never),null);
- for(const patch of [{HOSTINGER_PUBLIC_DOMAIN_ENABLED:'false'},{HOSTINGER_B2B_PUBLIC_ENABLED:'false'},{HOSTINGER_B2B_D1_WRITE_TOKEN:''},{HOSTINGER_B2B_D1_WRITE_TOKEN:'d1-read'},{HOSTINGER_B2B_D1_READ_TOKEN:'premium-read'},{TOKEN_SECRET:'short'}])assert.equal(runtime.createB2BContext({...config,...patch},'daninihub.com',never),null);
+ const bindings={production:{storage:{db:{},documents:{}}},loadCore:()=>core};
+ const context=runtime.createB2BContext(config,'daninihub.com',bindings);
+ assert.equal(context.B2B_DELIVERY_HOLD,'true');
+ assert.equal(context.BREVO_API_KEY,undefined);
+ assert.equal(context.MAIL_TEST_RECIPIENT,undefined);
+ for(const host of ['www.daninihub.com','gleaming-orangered-crow-58.hostingersite.com','evil.test'])assert.equal(runtime.createB2BContext(config,host,bindings),null);
+ for(const patch of [{HOSTINGER_PUBLIC_DOMAIN_ENABLED:'false'},{HOSTINGER_B2B_PUBLIC_ENABLED:'false'},{TOKEN_SECRET:'short'},{RATE_SECRET:config.TOKEN_SECRET},{ACCESS_AUD:''}])assert.equal(runtime.createB2BContext({...config,...patch},'daninihub.com',bindings),null);
  assert.equal(runtime.routeMethod('/api/danini/digital/status'),null);
  assert.equal(runtime.routeMethod('/api/academy/config'),null);
  assert.equal(runtime.routeMethod('/portal/gmail-intake'),null);
@@ -164,8 +165,12 @@ test('no-send B2B QA never calls provider and fails closed outside dedicated sta
  assert.equal(ready({...qa,DANINI_NOTIFY_TO:'other@example.test'}),false);
 });
 
-test('Hostinger staging intake, deduplication and approval use only staging data and suppress every email', async t => {
- const host='gleaming-orangered-crow-58.hostingersite.com';
+for(const production of [false,true])test('Hostinger '+(production?'production recovery and atomic storage':'staging intake and approval')+' suppresses mail', async t => {
+ const host=production?'daninihub.com':'gleaming-orangered-crow-58.hostingersite.com';
+ const prefix=production?'danini_b2b_prod_':'danini_b2b_qa_';
+ const hold=production?'authorization_hold':'qa_suppressed';
+ let interruptStorage=production;
+ let interruptRelease=production;
  const settings={
   ...config,
   HOSTINGER_B2B_STAGING_NO_SEND_VERIFIED:'true',
@@ -179,16 +184,18 @@ test('Hostinger staging intake, deduplication and approval use only staging data
    sqlCalls.push(sql);
    if(sql.startsWith('SELECT GET_LOCK'))return [[{acquired:1}]];
    if(sql.startsWith('SELECT RELEASE_LOCK'))return [[{released:1}]];
-   assert.match(sql,/^(?:CREATE TABLE IF NOT EXISTS|SELECT .* FROM|INSERT (?:IGNORE )?INTO|UPDATE) danini_b2b_qa_/);
+   assert.ok(sql.includes(prefix),sql);
+   if(interruptStorage&&sql.startsWith('INSERT INTO '+prefix+'objects')){interruptStorage=false;throw Error('interrupted storage');}
    if(sql.startsWith('CREATE TABLE'))return [{}];
-   const translated=sql.replaceAll('danini_b2b_qa_','').replace(/^INSERT IGNORE /,'INSERT OR IGNORE ')
+   const translated=sql.replaceAll(prefix,'').replace(/^INSERT IGNORE /,'INSERT OR IGNORE ')
+    .replace(' ORDER BY review_deadline LIMIT 100','')
     .replace('ON DUPLICATE KEY UPDATE count=count+1','ON CONFLICT(key) DO UPDATE SET count=count+1')
     .replace('ON DUPLICATE KEY UPDATE body=VALUES(body)','ON CONFLICT(object_key) DO UPDATE SET body=excluded.body');
    const stmt=db.prepare(translated);
    return sql.startsWith('SELECT ')?[stmt.all(...params)]:[{affectedRows:Number(stmt.run(...params).changes)}];
   },
   async getConnection(){
-   return {...fixturePool,async beginTransaction(){},async commit(){},async rollback(){},release(){},destroy(){}};
+   return {...fixturePool,async beginTransaction(){db.exec('BEGIN');},async commit(){db.exec('COMMIT');},async rollback(){db.exec('ROLLBACK');},release(){},destroy(){}};
   }
  };
  const fetchCalls=[];
@@ -198,8 +205,12 @@ test('Hostinger staging intake, deduplication and approval use only staging data
   return Response.json({success:true,hostname:host,action:'b2b-intake'});
  };
  t.mock.method(globalThis,'fetch',fetcher);
- const deps={qa:{storage:qaDatabase.createQaStorage(fixturePool),withLock:qaWorkflow.createQaLock(fixturePool)},loadCore:()=>core};
- const context=runtime.createB2BContext(settings,host,fetcher,deps);
+ const bound={storage:qaDatabase.createStorage(fixturePool,production),withLock:qaWorkflow.createQaLock(fixturePool,production)};
+ const deps={[production?'production':'qa']:bound,loadCore:()=>({...core,async releaseReport(...args){
+  if(interruptRelease){interruptRelease=false;throw Error('interrupted release');}
+  return core.releaseReport(...args);
+ }})};
+ const context=runtime.createB2BContext(settings,host,deps);
  const {ready}=await import('../../src/api/intake.ts');
  assert.equal(ready(context),true);
  assert.equal(context.BREVO_API_KEY,undefined);
@@ -208,6 +219,10 @@ test('Hostinger staging intake, deduplication and approval use only staging data
  const intake=()=>handleRequest(new Request(origin+'/api/intake',{method:'POST',headers:{
   origin,'content-type':'application/json','idempotency-key':'hostinger-qa-idempotency-test',
  },body:intakeBody}),context);
+ if(production){
+  assert.equal((await intake()).status,503);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM cases').get().n,0);
+ }
  const first=await intake();
  assert.equal(first.status,202);
  const {caseId,accessToken}=await first.json();
@@ -227,23 +242,27 @@ test('Hostinger staging intake, deduplication and approval use only staging data
  const approved=await handleRequest(new Request(origin+approvalPath,{method:'POST',headers:{origin,
   'content-type':'application/json','x-danini-timestamp':time,'x-danini-nonce':nonce,'x-danini-signature':signature,
  },body:approvalBody}),context);
- assert.equal(approved.status,200);
- assert.deepEqual(await approved.json(),{recorded:true,eventDelivered:true});
+ assert.equal(approved.status,production?202:200);
+ assert.deepEqual(await approved.json(),{recorded:true,eventDelivered:!production});
+ if(production){
+  assert.equal(db.prepare('SELECT delivery_status FROM cases WHERE id=?').get(caseId).delivery_status,'not_sent');
+  assert.equal((await qaWorkflow.recoverProduction(context)).checked,1);
+  assert.equal((await qaWorkflow.recoverProduction(context)).checked,0);
+ }
  assert.equal((await (await status()).json()).status,'approved');
- assert.equal(db.prepare('SELECT delivery_status FROM cases WHERE id=?').get(caseId).delivery_status,'qa_suppressed');
+ assert.equal(db.prepare('SELECT delivery_status FROM cases WHERE id=?').get(caseId).delivery_status,hold);
  const outbox=db.prepare('SELECT state,provider_id FROM mail_outbox').all();
  assert.equal(outbox.length,3);
- assert.ok(outbox.every(row=>row.state==='qa_suppressed'&&row.provider_id===null));
- assert.ok(sqlCalls.some(sql=>sql.startsWith('INSERT INTO danini_b2b_qa_objects')));
- assert.equal(fetchCalls.length,2);
+ assert.ok(outbox.every(row=>row.state===hold&&row.provider_id===null));
+ assert.ok(sqlCalls.some(sql=>sql.startsWith('INSERT INTO '+prefix+'objects')));
+ assert.equal(fetchCalls.length,production?3:2);
+ if(production)return;
  for(const overrides of [
   {HOSTINGER_B2B_STAGING_NO_SEND_VERIFIED:'false'},
   {DIRECTOR_HMAC_SECRET:'too-short'},
   {MAIL_TEST_RECIPIENT:'qa@example.test,other@example.test'},
   {DANINI_TURNSTILE_SITEKEY:''},
- ])assert.equal(runtime.createB2BContext({...settings,...overrides},host,never,deps),null);
- assert.equal(runtime.createB2BContext(settings,host,never),null);
- const production=runtime.createB2BContext(settings,'daninihub.com',never);
- assert.equal(production.B2B_QA_NO_SEND,undefined);
- assert.throws(()=>production.DANINI_DB.prepare("INSERT OR IGNORE INTO mail_outbox(id,case_id,state,created_at) VALUES (?,?,'qa_suppressed',?)"));
+ ])assert.equal(runtime.createB2BContext({...settings,...overrides},host,deps),null);
+ assert.equal(runtime.createB2BContext(settings,host),null);
+
 });

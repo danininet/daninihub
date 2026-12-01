@@ -24,7 +24,7 @@ function businessContext(env, hostname) {
       DANINI_BREVO_SENDER: env.DANINI_BREVO_SENDER,
       DANINI_TURNSTILE_SITEKEY: env.DANINI_TURNSTILE_SITEKEY,
       DANINI_TURNSTILE_SECRET: env.DANINI_TURNSTILE_SECRET,
-      BREVO_API_KEY: env.BREVO_API_KEY
+      BREVO_API_KEY: staging || env.HOSTINGER_OUTBOUND_MAIL_APPROVED === 'true' ? env.BREVO_API_KEY : undefined
     }
   };
 }

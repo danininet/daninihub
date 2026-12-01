@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const net = require('node:net');
+const {request} = require('node:http');
 const {spawn} = require('node:child_process');
 
 test('the packaged Hostinger entry serves the functional frontend in isolation', async t => {
@@ -18,7 +19,7 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     });
   });
   const child = spawn(process.execPath, [path.join(release, 'hostinger-preview.cjs')], {
-    cwd: os.tmpdir(), env: {...process.env, PORT: String(port)}, stdio: 'inherit',
+    cwd: os.tmpdir(), env: {...process.env, PORT: String(port), HOSTINGER_PUBLIC_DOMAIN_ENABLED: 'true'}, stdio: 'inherit',
   });
   t.after(() => { child.kill(); fs.rmSync(release, {recursive: true, force: true}); });
   const base = 'http://127.0.0.1:' + port;
@@ -46,6 +47,40 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.equal((await fetch(base + route)).status, 404, route);
   }
   assert.equal((await fetch(base + '/api/intake', {method: 'POST'})).status, 405);
+  const onHost = (host, route, method = 'GET') => new Promise((resolve, reject) => {
+    const req = request(base + route, {method, headers: {host}}, res => {
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
+      res.on('end', () => resolve({status: res.statusCode, headers: res.headers, text: Buffer.concat(chunks).toString()}));
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  const primary = 'daninihub.com';
+  const www = 'www.daninihub.com';
+  const redirect = await onHost(www, '/de/business/?source=test');
+  assert.equal(redirect.status, 301);
+  assert.equal(redirect.headers.location, 'https://daninihub.com/de/business/?source=test');
+  assert.equal((await onHost(www, '/api/intake', 'POST')).status, 405);
+  const robots = await onHost(primary, '/robots.txt');
+  assert.match(robots.text, /Sitemap: https:\/\/daninihub\.com\/sitemap\.xml/);
+  assert.match(robots.text, /^Disallow: \/portal$/m);
+  assert.equal(robots.headers['x-robots-tag'], undefined);
+  const sitemap = await onHost(primary, '/sitemap.xml');
+  assert.equal(sitemap.status, 200);
+  assert.match(sitemap.text, /https:\/\/daninihub\.com\/de\//);
+  assert.match(sitemap.text, /https:\/\/daninihub\.com\/sr\//);
+  assert.doesNotMatch(sitemap.text, /<loc>[^<]+\/(?:portal|operator|owner)\b/);
+  for (const route of ['/de/business/', '/sr/business/', '/auto/']) {
+    assert.equal((await onHost(primary, route)).status, 200, route);
+  }
+  for (const route of ['/portal/', '/owner/', '/operator/sandbox-checkout/', '/hostinger-b2b-recovery.cjs']) {
+    const privateRoute = await onHost(primary, route);
+    assert.equal(privateRoute.status, 404, route);
+    assert.match(privateRoute.headers['x-robots-tag'], /noindex/);
+  }
+  assert.ok(fs.existsSync(path.join(release, 'hostinger-b2b-recovery.cjs')));
   const operator = path.join(release, 'operator');
   assert.deepEqual(fs.readdirSync(operator), ['sandbox-checkout']);
   assert.deepEqual(fs.readdirSync(path.join(operator, 'sandbox-checkout')), ['index.html']);

@@ -40,3 +40,12 @@ buildSync({
   target: 'node22',
   bundle: true,
 });
+
+// Hostinger Cron runs recovery locally with the same production environment.
+buildSync({
+  entryPoints: ['hostinger-b2b-recovery.cjs'],
+  outfile: path.join(output, 'hostinger-b2b-recovery.cjs'),
+  platform: 'node',
+  target: 'node22',
+  bundle: true,
+});

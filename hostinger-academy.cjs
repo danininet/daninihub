@@ -23,7 +23,8 @@ function academyContext(env, hostname) {
     ACADEMY_AUTH_SECRET: secret,
     MAIL_TEST_RECIPIENTS: recipients.join(','),
     SITE_ORIGIN: origin,
-    BREVO_API_KEY: staging || env.HOSTINGER_OUTBOUND_MAIL_APPROVED === 'true' ? env.BREVO_API_KEY : undefined,
+    // OTP delivery is invite-only, request-triggered, and independent of Business/B2B mail.
+    BREVO_API_KEY: staging || env.HOSTINGER_ACADEMY_OTP_APPROVED === 'true' ? env.BREVO_API_KEY : undefined,
     DANINI_BREVO_SENDER: env.DANINI_BREVO_SENDER,
     DANINI_TURNSTILE_SITEKEY: env.DANINI_TURNSTILE_SITEKEY,
     DANINI_TURNSTILE_SECRET: env.DANINI_TURNSTILE_SECRET

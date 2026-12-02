@@ -86,3 +86,34 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
   assert.deepEqual(fs.readdirSync(path.join(operator, 'sandbox-checkout')), ['index.html']);
   assert.match(fs.readFileSync(path.join(operator, 'sandbox-checkout', 'index.html'), 'utf8'), /noindex/);
 });
+
+
+test('production Academy OTP requires its own opt-in, not global outbound mail', () => {
+  const {academyContext} = require('../hostinger-academy.cjs');
+  const env = {
+    HOSTINGER_PUBLIC_DOMAIN_ENABLED: 'true',
+    HOSTINGER_ACADEMY_PUBLIC_ENABLED: 'true',
+    HOSTINGER_ACADEMY_PUBLIC_SECRET: 'p'.repeat(48),
+    ACADEMY_AUTH_SECRET: 's'.repeat(48),
+    HOSTINGER_ACADEMY_PUBLIC_INVITES: 'owner@example.test',
+    BREVO_API_KEY: 'synthetic-key-not-for-network',
+    HOSTINGER_OUTBOUND_MAIL_APPROVED: 'false',
+    MAIL_TEST_RECIPIENT: 'qa@example.test',
+    HOSTINGER_ACADEMY_TEST_ENABLED: 'true',
+  };
+  const host = 'daninihub.com';
+  assert.equal(academyContext(env, host).env.BREVO_API_KEY, undefined);
+  assert.equal(academyContext({...env, HOSTINGER_OUTBOUND_MAIL_APPROVED: 'true'}, host).env.BREVO_API_KEY, undefined);
+  const approved = {...env, HOSTINGER_ACADEMY_OTP_APPROVED: 'true'};
+  const context = academyContext(approved, host);
+  assert.equal(context.env.BREVO_API_KEY, env.BREVO_API_KEY);
+  assert.equal(context.env.ACADEMY_AUTH_ENABLED, 'true');
+  assert.equal(context.env.ACADEMY_INVITE_ONLY, 'true');
+  assert.equal(context.env.MAIL_TEST_RECIPIENTS, 'owner@example.test');
+  assert.equal(academyContext({...approved, HOSTINGER_ACADEMY_PUBLIC_INVITES: ''}, host).env.ACADEMY_AUTH_ENABLED, 'false');
+  assert.equal(academyContext({...approved, HOSTINGER_PUBLIC_DOMAIN_ENABLED: 'false'}, host), null);
+  assert.equal(academyContext(approved, 'www.daninihub.com'), null);
+  assert.equal(academyContext(env, 'gleaming-orangered-crow-58.hostingersite.com').env.MAIL_TEST_RECIPIENTS, 'qa@example.test');
+  const {businessContext} = require('../hostinger-business.cjs');
+  assert.equal(businessContext(approved, host).env.BREVO_API_KEY, undefined);
+});

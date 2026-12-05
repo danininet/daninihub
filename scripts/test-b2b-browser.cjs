@@ -132,7 +132,7 @@ const assert = require("node:assert/strict");
           lang: document.documentElement.lang,
           demo: document.querySelector(".auto-example-stamp")?.textContent?.trim() || "",
           form: !!document.querySelector("[data-auto-enquiry]"),
-          fallback: !!document.querySelector('a[href^="mailto:auto@daninihub.com"]'),
+          fallback: !!document.querySelector('a[href^="mailto:info@daninihub.com"]'),
           privacy: !!document.querySelector('form[data-auto-enquiry] a[href$="/datenschutz/"]')
         }));
         assert.equal(auto.overflow, false, locale + " AutoDanini overflow");

@@ -42,7 +42,7 @@ test('AutoDanini DE/SR inquiry integrates existing protected lead API and preser
  assert.match(contact,/data-auto-captcha/);
  assert.match(contact,/turnstileToken:token/);
  assert.match(contact,/response\.status!==202/);
- assert.match(contact,/mailto:auto@daninihub\.com/);
+ assert.match(contact,/mailto:info@daninihub\.com/);
  assert.match(contact,/href=\{"\/"\+locale\+"\/datenschutz\/"\}/);
 });
 

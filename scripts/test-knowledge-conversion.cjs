@@ -35,6 +35,13 @@ for(const lang of ['de','sr']){
   assert.equal(count,12,'Must have exactly 12 checklist items in '+lang);
   assert.match(checklist,/data-auto-enquiry/,'Existing protected enquiry form missing');
   assert.match(checklist,/href="#contact"/,'Lead CTA must focus the real enquiry form');
+  assert.ok(products.includes('id="digital-products"'),'Digital products section missing');
+  assert.ok(products.includes('/l/'+(lang==='de'?'cfgios':'fgydjg')+'?'),'Free localized product missing');
+  assert.ok(products.includes('/l/'+(lang==='de'?'odlmmn':'xhiyye')+'?'),'Paid localized product missing');
+  assert.ok(products.includes('utm_medium=catalog'),'Catalog attribution missing');
+  assert.ok(products.includes('auto_catalog_'+lang),'Locale campaign missing');
+  assert.ok(products.includes(lang==='de'?'19,90 €':'9,90 €'),'Existing product price missing');
+  linkPresent(products,lang,'auto-praxisfall-anzahlung');
   assert.ok(products.includes('/'+lang+'/akademija/builder/'),'Active free Builder missing from catalog');
   assert.ok(!products.includes('Öffentlicher Verkauf deaktiviert')&&!products.includes('Javna prodaja isključena'),'Inactive paid purchase presented as active catalog item');
   assert.ok(!products.includes('149 €'),'Unreleased software package advertised on active catalog');

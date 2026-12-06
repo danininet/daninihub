@@ -1,0 +1,61 @@
+---
+import Base from "../../../../layouts/Base.astro";
+export function getStaticPaths(){return ["de","sr"].map(locale=>({params:{locale}}));}
+const locale=Astro.params.locale as "de"|"sr";
+const de=locale==="de";
+const slug="wissen/auto-praxisfall-anzahlung";
+const root="/"+locale+"/";
+const title=de?"Lkw-Kauf: 7.700 € Anzahlung, keine Übergabe – ein Praxisfall":"Kupovina kamiona: 7.700 € kapare, bez preuzimanja – stvarni slučaj";
+const description=de?"Ein anonymisierter AutoDanini-Praxisfall zeigt, warum FIN, Verkäuferidentität und Zahlungsempfänger vor der Anreise getrennt geprüft werden sollten.":"Anonimizovani AutoDanini slučaj pokazuje zašto VIN, identitet prodavca i primaoca uplate treba proveriti odvojeno pre putovanja.";
+const product=(id:string,kind:string)=>"https://danininet.gumroad.com/l/"+id+"?utm_source=daninihub&utm_medium=article&utm_campaign=case001_"+locale+"&utm_content="+kind;
+const checks=de?[
+ ["Unternehmen unabhängig kontaktieren","Suchen Sie die offiziellen Kontaktdaten selbst. Fragen Sie, ob das konkrete Inserat tatsächlich von diesem Unternehmen stammt."],
+ ["Verkaufsberechtigung klären","Klären Sie, wer das Fahrzeug verkauft, wo es steht und auf welcher Grundlage die Person darüber verfügt."],
+ ["FIN getrennt prüfen","Ein plausibler FIN-Abgleich bestätigt nicht die Identität des Verkäufers oder dessen Zugriff auf das Fahrzeug."],
+ ["Zahlungsempfänger abgleichen","Klären Sie Abweichungen zwischen Verkäufer, Rechnung und Kontoinhaber vor einer Zahlung. Ein ausländisches Konto allein beweist keinen Betrug."],
+ ["Besichtigung vereinbaren","Bestätigen Sie Standort, Termin und die Möglichkeit einer unabhängigen Prüfung. Bei offenen Widersprüchen keine Vorauszahlung unter Zeitdruck."]
+]:[
+ ["Kontaktiraj firmu nezavisno","Sam pronađi zvanične kontakt podatke firme. Pitaj da li je konkretan oglas zaista njihov."],
+ ["Razjasni pravo prodaje","Utvrdi ko prodaje vozilo, gde se nalazi i na osnovu čega prodavac njime raspolaže."],
+ ["Proveri VIN odvojeno","Plausibilan VIN ne potvrđuje identitet prodavca niti njegov pristup vozilu."],
+ ["Uporedi primaoca uplate","Razjasni neslaganja između prodavca, računa i vlasnika bankovnog računa pre plaćanja. Strani račun sam po sebi nije dokaz prevare."],
+ ["Dogovori pregled","Potvrdi lokaciju, termin i mogućnost nezavisne provere. Ako postoje nerazjašnjena neslaganja, ne uplaćuj avans pod pritiskom."]
+];
+const schema={"@context":"https://schema.org","@type":"Article",headline:title,description,inLanguage:locale,author:{"@type":"Organization",name:"DANINI"},publisher:{"@type":"Organization",name:"DANINI"},mainEntityOfPage:"https://daninihub.com/"+locale+"/"+slug+"/"};
+---
+<Base locale={locale} slug={slug} title={title} description={description} ogImage="/images/DANINI_Kartica_02_Uvoz_Dokumentacija_EUR1.jpg">
+ <article class="case-article">
+  <div class="wrap case-wrap">
+   <nav aria-label={de?"Brotkrumennavigation":"Putanja"}><a href={root+"wissen/"}>{de?"Wissen & Ratgeber":"Vodiči i saveti"}</a> / AutoDanini</nav>
+   <p class="case-kicker">AUTODANINI · {de?"ANONYMISIERTER PRAXISFALL 001":"ANONIMIZOVANI SLUČAJ 001"}</p>
+   <h1>{title}</h1>
+   <p class="case-lead">{description}</p>
+   <figure><img src="/images/DANINI_Kartica_02_Uvoz_Dokumentacija_EUR1.jpg" width="960" height="560" alt={de?"Symbolbild: Fahrzeugunterlagen":"Ilustracija dokumentacije vozila"}/><figcaption>{de?"Symbolbild, keine Aufnahme des konkreten Falls.":"Ilustracija, ne fotografija konkretnog slučaja."}</figcaption></figure>
+   <h2>{de?"Was passiert ist":"Šta se dogodilo"}</h2>
+   <p>{de?"Ein Käufer hatte vor seiner Anreise nach Deutschland 7.700 € für einen gebrauchten Lkw angezahlt. Die FIN war nach seiner Auskunft beim Hersteller geprüft worden. Es bestand jedoch der Verdacht, dass die Identität eines bestehenden deutschen Unternehmens missbraucht wurde. Weder ein Treffen mit der anbietenden Person noch die Fahrzeugübergabe kamen zustande.":"Kupac je pre dolaska u Nemačku uplatio 7.700 € za polovan kamion. Prema njegovim informacijama, VIN je bio proveren kod proizvođača. Ipak, pojavila se sumnja da je korišćen identitet postojeće nemačke firme. Do susreta sa osobom koja je nudila vozilo niti preuzimanja vozila nije došlo."}</p>
+   <h2>{de?"Welche Unterstützung DANINI geleistet hat":"Kako je DANINI pomogao"}</h2>
+   <p>{de?"Nach Angaben des Inhabers holte DANINI den Käufer am Flughafen ab, unterstützte die Kommunikation, brachte ihn zum Hotel und begleitete ihn am Folgetag zur Polizei. DANINI half bei der sprachlichen Verständigung und organisierte die Rückreise. Eine polizeiliche Bestätigung wurde ausgestellt. Die Anzahlung war nach dem letzten mitgeteilten Stand nicht zurückgezahlt. Die weiteren Ermittlungen und eine mögliche Rückforderung bleiben den zuständigen Behörden und Banken überlassen.":"Prema navodima osnivača, DANINI je preuzeo kupca na aerodromu, pomogao u komunikaciji, odvezao ga u hotel i narednog dana pratio do policije. Pružena je pomoć u prevođenju i organizovan je povratak. Izdata je policijska potvrda. Prema poslednjim saopštenim informacijama, novac nije vraćen. Dalju istragu i eventualni povraćaj sredstava prepuštamo nadležnim organima i bankama."}</p>
+   <aside class="case-insight"><strong>{de?"Die wichtigste Lehre":"Najvažnija pouka"}</strong><p>{de?"Ein existierendes Unternehmen und eine gültige FIN sind kein Nachweis dafür, dass die anbietende Person zum Verkauf berechtigt ist.":"Postojeća firma i ispravan VIN nisu dokaz da osoba koja nudi vozilo ima pravo da ga proda."}</p></aside>
+   <h2>{de?"Fünf Prüfschritte vor Reise und Anzahlung":"Pet provera pre puta i kapare"}</h2>
+   <ol class="case-checks">{checks.map(([heading,body])=><li><h3>{heading}</h3><p>{body}</p></li>)}</ol>
+   <h2>{de?"Wenn bereits gezahlt wurde":"Ako je novac već uplaćen"}</h2>
+   <p>{de?"Bei Verdacht keine weiteren Beträge überweisen. Die eigene Bank unverzüglich kontaktieren, Zahlungsbelege und Kommunikation sichern und sich an die Polizei wenden. Eine Rückzahlung ist nicht garantiert.":"Kod sumnje na prevaru ne uplaćuj dodatne iznose. Odmah kontaktiraj svoju banku, sačuvaj dokaze o plaćanju i komunikaciji i obrati se policiji. Povraćaj novca nije garantovan."}</p>
+   <section class="case-next" aria-labelledby="case-next-title">
+    <h2 id="case-next-title">{de?"Bereiten Sie Ihren nächsten Fahrzeugkauf vor":"Pripremi sledeću kupovinu vozila"}</h2>
+    <div class="case-actions">
+     <a class="case-link" data-case="free" href={product(de?"cfgios":"fgydjg","free")}>{de?"Kostenlose Checkliste (0 €)":"Besplatna kontrolna lista (0 €)"}</a>
+     <a class="case-link case-primary" data-case="paid" href={product(de?"odlmmn":"xhiyye","paid")}>{de?"Pkw-Kaufvorbereitung Kit (19,90 €)":"Paket za kupovinu auta (9,90 €)"}</a>
+     <a class="case-link" data-case="advisor" href={root+"ai-savetnik/"}>{de?"Kostenlose Orientierung":"Besplatni savetnik"}</a>
+     <a class="case-link" data-case="service" href={root+"auto-check/#contact"}>{de?"Individuelle Prüfung anfragen":"Zatraži individualnu proveru"}</a>
+    </div>
+    <p>{de?"Die digitalen Produkte sind für den Pkw-Kauf konzipiert und werden extern über Gumroad verkauft. Für Lkw oder andere Nutzfahrzeuge kann der individuelle Prüfumfang vorab vereinbart werden. Keine technische Begutachtung oder Erfolgsgarantie.":"Digitalni proizvodi namenjeni su kupovini putničkih automobila i prodaju se preko Gumroada. Za kamione i druga komercijalna vozila obim individualne provere dogovara se unapred. Bez tehničkog veštačenja i garancije uspeha."}</p>
+   </section>
+   <p class="case-note">{de?"Anonymisierte Schilderung nach Angaben des DANINI-Inhabers. Private Zahlungs- und Polizeidokumente werden nicht veröffentlicht. Keine Feststellung strafrechtlicher Verantwortung.":"Anonimizovan opis prema navodima osnivača DANINI. Privatni bankarski i policijski dokumenti ne objavljuju se. Krivična odgovornost nije utvrđena ovim člankom."}</p>
+   <p><a href={root+"wissen/"}>{de?"Weitere Ratgeber":"Ostali vodiči"}</a></p>
+  </div>
+ </article>
+ <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+</Base>
+<style>
+.case-article{background:#f4f7fa;color:#17283a;padding:clamp(32px,5vw,70px) 0}.case-wrap{max-width:900px}.case-article h1,.case-article h2,.case-article h3{color:#102b3e}.case-article h1{font-size:clamp(2rem,4vw,3.3rem);line-height:1.13}.case-article h2{margin-top:32px}.case-article p,.case-article li{color:#334155;line-height:1.7}.case-article nav a,.case-article p>a{color:#075f57;text-decoration:underline}.case-kicker{font-size:.8rem;font-weight:800;letter-spacing:.08em}.case-lead{font-size:1.15rem}.case-article figure{margin:24px 0}.case-article img{width:100%;height:auto;border-radius:14px}.case-article figcaption,.case-note{font-size:.85rem;color:#475569}.case-insight,.case-next{border:1px solid #aac2c7;border-radius:14px;padding:20px;background:#fff;margin:28px 0}.case-checks{padding-left:24px}.case-checks h3{margin-bottom:5px;font-size:1.1rem}.case-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.case-article .case-link{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:12px;border:1px solid #64748b;border-radius:9px;color:#0f172a;background:#fff;font-weight:700;text-decoration:none}.case-article .case-primary{background:#0f766e;color:#fff;border-color:#0f766e}.case-article .case-link:hover{background:#e2e8f0;color:#0f172a}.case-link:focus-visible{outline:3px solid #0f172a;outline-offset:3px}@media(max-width:600px){.case-actions{grid-template-columns:1fr}}
+</style>

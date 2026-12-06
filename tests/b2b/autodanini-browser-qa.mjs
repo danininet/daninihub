@@ -77,6 +77,30 @@ try {
     await page.locator('#universal-advisor-form button[type=submit]').click();
     await page.waitForURL('**/'+locale+'/ai-savetnik/',{timeout:10000});
     assert.equal(await page.locator('#listing').inputValue(),example.value,'source handoff lost data');
+    const nextLinks=page.locator('#advisor-next-steps a[data-next]');
+    assert.equal(await nextLinks.count(),3);
+    const expected=locale==='de'?['cfgios','odlmmn']:['fgydjg','xhiyye'];
+    for(let i=0;i<2;i++){
+      const link=nextLinks.nth(i);
+      assert.ok(await link.isVisible());
+      const url=new URL(await link.getAttribute('href'));
+      assert.equal(url.hostname,'danininet.gumroad.com');
+      assert.equal(url.pathname,'/l/'+expected[i]);
+      assert.equal(url.searchParams.get('utm_medium'),'advisor');
+      assert.equal(url.searchParams.get('utm_campaign'),'auto_next_'+locale);
+    }
+    assert.equal(await nextLinks.nth(2).getAttribute('href'),'/'+locale+'/auto-check/#contact');
+    for(let i=0;i<3;i++){
+      const link=nextLinks.nth(i);
+      const ratio=()=>link.evaluate(el=>{
+        const css=getComputedStyle(el);
+        const lum=s=>s.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[0.2126,0.7152,0.0722][i],0);
+        const fg=lum(css.color),bg=lum(css.backgroundColor);return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);
+      });
+      assert.ok(await ratio()>=4.5,locale+' '+viewport.name+' next action contrast');
+      await link.hover();
+      assert.ok(await ratio()>=4.5,locale+' '+viewport.name+' next action hover contrast');
+    }
     const advisorContrast=await page.evaluate(()=>{
       return ['.advisor-page h1','.advisor-panel h2','.advisor-question h3'].map(sel=>{
         const m=getComputedStyle(document.querySelector(sel)).color.match(/\d+(?:\.\d+)?/g);

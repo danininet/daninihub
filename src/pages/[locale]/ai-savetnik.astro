@@ -43,6 +43,22 @@ const questions=de?[
     <div id="problem-guide-result" class="advisor-guide-result" role="status" aria-live="polite"></div>
     <p class="micro">{de?"Dieser kostenlose Dialog wird nur lokal verarbeitet. Die Auswahl Ja/Nein/Unbekannt kann für die aktuelle Browsersitzung gespeichert werden. Freitext wird nicht gespeichert oder an den Server gesendet; keine E-Mail erforderlich.":"Besplatan razgovor obrađuje se lokalno. Izbor Da/Ne/Ne znam čuva se samo u trenutnoj sesiji browsera. Slobodan tekst se ne čuva niti šalje serveru; e-mail nije potreban."}</p>
    </section>
+   <section id="advisor-next-steps" class="advisor-next-steps" aria-labelledby="advisor-next-title">
+    <h2 id="advisor-next-title">{de?"Ihr nächster Schritt nach der Orientierung":"Tvoj sledeći korak posle orijentacije"}</h2>
+    <p>{de?"Wählen Sie, wie Sie den Fahrzeugkauf weiter vorbereiten möchten. Der kostenlose Dialog bleibt unabhängig nutzbar.":"Izaberi kako želiš da nastaviš pripremu kupovine. Besplatni razgovor ostaje dostupan nezavisno od kupovine."}</p>
+    <div class="advisor-next-grid">
+     <article><h3>{de?"Kostenlose Checkliste":"Besplatna kontrolna lista"}</h3><p>{de?"Sieben Fragen an den Verkäufer vor einer Anzahlung.":"Sedam pitanja prodavcu pre kapare."}</p>
+      <a class="advisor-next-link" data-next="free" href={de?"https://danininet.gumroad.com/l/cfgios?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_de&utm_content=free":"https://danininet.gumroad.com/l/fgydjg?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_sr&utm_content=free"}>{de?"PDF kostenlos öffnen":"Preuzmi PDF besplatno"}</a>
+     </article>
+     <article><h3>{de?"Kaufvorbereitung Kit":"Kompletan paket"}</h3><p>{de?"Vorlagen, Dokumentenübersicht und Excel-Vergleich. Produktpreis 19,90 €.":"Vodič na 26 strana, predlošci poruka, radni PDF i Excel. Cena proizvoda 9,90 €."}</p>
+      <a class="advisor-next-link advisor-next-primary" data-next="paid" href={de?"https://danininet.gumroad.com/l/odlmmn?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_de&utm_content=paid":"https://danininet.gumroad.com/l/xhiyye?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_sr&utm_content=paid"}>{de?"Kit ansehen":"Pogledaj kompletan paket"}</a>
+     </article>
+     <article><h3>{de?"Individuelle Vorprüfung":"Individualna provera"}</h3><p>{de?"Umfang und Preis der Prüfung vor Beauftragung schriftlich vereinbaren.":"Obim i cenu provere dogovaramo pisanim putem pre angažovanja."}</p>
+      <a class="advisor-next-link" data-next="service" href={`/${locale}/auto-check/#contact`}>{de?"Unverbindlich anfragen":"Zatraži ponudu"}</a>
+     </article>
+    </div>
+    <p class="micro">{de?"Digitale Produkte werden extern über Gumroad verkauft. Keine unabhängige Bestätigung des Fahrzeugzustands oder der Verkäuferangaben.":"Digitalni proizvodi prodaju se preko Gumroada. Ne predstavljaju nezavisnu potvrdu stanja vozila ili navoda prodavca."}</p>
+   </section>
    <details class="advisor-advanced">
     <summary>{de?"Optional: Inseratanalyse, weitere Prüfpunkte und individuelle Anfrage":"Opciono: analiza oglasa, dodatna kontrolna pitanja i individualni upit"}</summary>
    <div class="advisor-grid">
@@ -211,4 +227,6 @@ const questions=de?[
 @media(max-width:1020px){.advisor-panel:nth-child(3){display:block}.advisor-grid{gap:18px}}
 @media(max-width:790px){.advisor-grid{grid-template-columns:1fr}.advisor-panel:nth-child(3){grid-column:auto}.advisor-panel{padding:24px}.advisor-page{padding-top:48px}.advisor-page h1{font-size:clamp(2.35rem,7vw,3.2rem)}}
 @media(max-width:420px){.answer-grid{grid-template-columns:1fr}.advisor-costs{grid-template-columns:1fr}.advisor-costs output{grid-column:1}.advisor-panel{padding:20px}.advisor-page h1{font-size:2.25rem}}
+
+.advisor-next-steps{max-width:1000px;margin:24px 0;padding:24px;background:#fff;border:1px solid #aebfce;border-radius:20px;color:#0f172a}.advisor-next-steps h2,.advisor-next-steps h3{color:#0f172a}.advisor-next-steps p{color:#334155}.advisor-next-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.advisor-next-grid article{min-width:0;padding:16px;border:1px solid #cbd5e1;border-radius:12px;display:flex;flex-direction:column;align-items:flex-start}.advisor-next-steps .advisor-next-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;margin-top:auto;border:1px solid #64748b;border-radius:9px;background:#fff;color:#0f172a;font-weight:700;text-decoration:none;overflow-wrap:anywhere}.advisor-next-steps .advisor-next-primary{background:#0f766e;color:#fff;border-color:#0f766e}.advisor-next-steps .advisor-next-link:hover{background:#e2e8f0;color:#0f172a}.advisor-next-steps .advisor-next-link:focus-visible{outline:3px solid #0f172a;outline-offset:3px}@media(max-width:730px){.advisor-next-grid{grid-template-columns:1fr}}
 </style>

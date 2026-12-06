@@ -96,3 +96,15 @@ test('DANINI umbrella homepage prioritizes education and keeps both commercial s
  assert.doesNotMatch(landing,/DANINI KENNENLERNEN · KOSTENLOS/);
  assert.doesNotMatch(landing,/HAUPTPRODUKT|GLAVNI PROIZVOD/);
 });
+
+test('AutoDanini digital products preserve locale, price and external checkout',()=>{
+ const section=home.split('id="auto-digital-products"')[1].split('</section>')[0];
+ assert.match(section,/19,90 € · PDF \+ EXCEL/);
+ assert.match(section,/9,90 € · PDF \+ EXCEL/);
+ for(const [id,locale,kind] of [['cfgios','de','free'],['fgydjg','sr','free'],['odlmmn','de','paid'],['xhiyye','sr','paid']]){
+  assert.ok(section.includes('https://danininet.gumroad.com/l/'+id+'?utm_source=daninihub&utm_medium=website&utm_campaign=auto_digital_'+locale+'&utm_content='+kind),id);
+ }
+ assert.equal((section.match(/https:\/\/danininet\.gumroad\.com\/l\//g)||[]).length,4);
+ assert.doesNotMatch(section,/<form|<script|\/api\//);
+ assert.match(home,/slug === "auto-check"/);
+});

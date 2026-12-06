@@ -46,10 +46,21 @@ for(const lang of ['de','sr']){
     linkPresent(article,lang,'produkte');
     assert.match(article,/application\/ld\+json/,'Article schema missing');
   }
+  linkPresent(hub,lang,'auto-praxisfall-anzahlung');
+  const caseHtml=read(root+'auto-praxisfall-anzahlung/index.html');
+  assert.match(caseHtml,/application\/ld\+json/);
+  assert.ok(caseHtml.includes('7.700 €'));
+  assert.ok(caseHtml.includes('/l/'+(lang==='de'?'cfgios':'fgydjg')+'?'));
+  assert.ok(caseHtml.includes('/l/'+(lang==='de'?'odlmmn':'xhiyye')+'?'));
+  assert.ok(caseHtml.includes('/'+lang+'/ai-savetnik/'));
+  assert.ok(caseHtml.includes('/'+lang+'/auto-check/#contact'));
+  assert.ok(caseHtml.includes('utm_medium=article'));
+  assert.ok(caseHtml.includes('case001_'+lang));
+  console.log('PASS '+lang+' anonymized case and conversion links');
   console.log('PASS '+lang+' knowledge hub, 12-point checklist, catalog, partner page, six guide CTAs');
 }
 const sitemap=read('sitemap.xml');
-for(const lang of ['de','sr'])for(const slug of ['checkliste','produkte','partner'])
+for(const lang of ['de','sr'])for(const slug of ['checkliste','produkte','partner','auto-praxisfall-anzahlung'])
  assert.ok(sitemap.includes('https://daninihub.com/'+lang+'/wissen/'+slug+'/'),'Sitemap route absent');
 for(const legacy of ['de/wissen/anfragemanagement-kleine-unternehmen','sr/wissen/fahrzeugbrief-fahrzeugschein-coc-hu'])
  assert.ok(sitemap.includes(legacy),'Existing indexable SEO article lost: '+legacy);

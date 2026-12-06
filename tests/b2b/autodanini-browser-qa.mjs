@@ -34,6 +34,20 @@ try {
     const h1=await page.locator('.auto-hero h1').textContent();
     assert.match(h1,locale==='de'?/Auto in Deutschland gefunden/:/Našao si auto u Nemačkoj/);
     assert.equal(await page.locator('#vehicle-source').count(),1);
+    const freeButton=page.locator('#auto-digital-products .button.secondary');
+    assert.equal(await freeButton.count(),1);
+    assert.ok(await freeButton.isVisible());
+    assert.match(await freeButton.getAttribute('href'),locale==='de'?/\/l\/cfgios\?/:/\/l\/fgydjg\?/);
+    const contrast=()=>freeButton.evaluate(el=>{
+      const css=getComputedStyle(el);
+      const rgb=s=>s.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number);
+      const luminance=s=>rgb(s).map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[0.2126,0.7152,0.0722][i],0);
+      const fg=luminance(css.color),bg=luminance(css.backgroundColor);
+      return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);
+    });
+    assert.ok(await contrast()>=4.5,locale+' '+viewport.name+' free button contrast');
+    await freeButton.hover();
+    assert.ok(await contrast()>=4.5,locale+' '+viewport.name+' free button hover contrast');
     // Visibility regression: white-on-light text passed earlier DOM-only QA.
     // Check computed colors on actual rendered elements, not merely HTML existence.
     const pageContrast=await page.evaluate(()=>{

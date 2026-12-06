@@ -279,6 +279,15 @@ const de = locale === "de";
 .auto-example-file small{color:#526678;line-height:1.5}
 @media(max-width:900px){.auto-example-grid{grid-template-columns:1fr}}
  .auto-faq .wrap{max-width:900px}.auto-faq details{border-bottom:1px solid #cbd5e1;padding:1.1rem 0;color:#1b3348}.auto-faq summary{font-weight:750;cursor:pointer}.auto-faq details p{line-height:1.75;color:#334155}.auto-faq .button{margin-top:1.5rem}
+
+/* Digital products sit on light cards, not the global dark theme. */
+#auto-digital-products .button.secondary {
+  background: #fff;
+  color: #0f172a;
+  border: 1.5px solid #64748b;
+}
+#auto-digital-products .button.secondary:hover { background: #e2e8f0; color: #0f172a; }
+#auto-digital-products .button:focus-visible { outline: 3px solid #0f172a; outline-offset: 3px; }
 </style>
 
 <script>

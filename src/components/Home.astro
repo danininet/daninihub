@@ -36,6 +36,30 @@ const de = locale === "de";
 
   <div class="auto-benefits"><div class="wrap auto-benefits-inner"><span>{de ? "KLARE FRAGEN" : "JASNA PITANJA"}</span><span>{de ? "KEINE VERSTECKTEN SCHRITTE" : "BEZ SKRIVENIH KORAKA"}</span><span>{de ? "ENTSCHEIDUNG BLEIBT BEI IHNEN" : "ODLUKA JE TVOJA"}</span></div></div>
 
+  {slug === "auto-check" && (
+    <section class="section white" id="auto-digital-products" aria-labelledby="auto-digital-title">
+      <div class="wrap">
+        <h2 id="auto-digital-title">{de ? "Digitale Kaufvorbereitung" : "Pripremi kupovinu samostalno"}</h2>
+        <p>{de ? "Praktische Unterlagen für Ihre Vorbereitung vor der Reise oder Anzahlung." : "Praktični materijali za kupovinu polovnog automobila u Nemačkoj, pre puta ili kapare."}</p>
+        <div class="auto-precheck-grid">
+          <article>
+            <b>{de ? "KOSTENLOS · PDF" : "BESPLATNO · PDF"}</b>
+            <h3>{de ? "7 Fragen vor der Anzahlung" : "7 pitanja pre davanja kapare"}</h3>
+            <p>{de ? "Die wichtigsten Rückfragen an den Verkäufer." : "Kontrolna lista na srpskom za razgovor sa prodavcem."}</p>
+            <a class="button secondary" href={de ? "https://danininet.gumroad.com/l/cfgios?utm_source=daninihub&utm_medium=website&utm_campaign=auto_digital_de&utm_content=free" : "https://danininet.gumroad.com/l/fgydjg?utm_source=daninihub&utm_medium=website&utm_campaign=auto_digital_sr&utm_content=free"}>{de ? "Kostenlose Checkliste öffnen" : "Preuzmi besplatnu listu"}</a>
+          </article>
+          <article>
+            <b>{de ? "19,90 € · PDF + EXCEL" : "9,90 € · PDF + EXCEL"}</b>
+            <h3>{de ? "AutoDanini Kaufvorbereitung Kit" : "AutoDanini – priprema kupovine automobila u Nemačkoj"}</h3>
+            <p>{de ? "Verkäufer-Nachrichten, Dokumentenübersicht und Excel-Vorlage zum Vergleich von bis zu drei Fahrzeugen." : "Vodič korak po korak na 26 strana, radni PDF, predlošci poruka na nemačkom i Excel za budžet i poređenje do tri vozila."}</p>
+            <a class="button" href={de ? "https://danininet.gumroad.com/l/odlmmn?utm_source=daninihub&utm_medium=website&utm_campaign=auto_digital_de&utm_content=paid" : "https://danininet.gumroad.com/l/xhiyye?utm_source=daninihub&utm_medium=website&utm_campaign=auto_digital_sr&utm_content=paid"}>{de ? "Kit bei Gumroad ansehen" : "Pogledaj kompletan paket"}</a>
+          </article>
+        </div>
+        <p class="micro">{de ? "Bestellung und digitaler Download erfolgen extern über Gumroad. Die Unterlagen ersetzen keine technische Untersuchung oder individuelle Rechtsberatung." : "Naručivanje i digitalno preuzimanje obavljaju se preko Gumroada. Materijali ne zamenjuju tehnički pregled niti individualni pravni savet."}</p>
+      </div>
+    </section>
+  )}
+
   <section id="ai-savetnik" class="auto-advisor">
     <div class="wrap">
       <div class="auto-advisor-box">

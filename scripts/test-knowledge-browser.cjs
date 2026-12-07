@@ -55,6 +55,19 @@ const path=require('node:path');
      if(!actual.main||!actual.h1||actual.h1.length<8)throw Error('Missing semantic content '+url);
      if(actual.clickable<2)throw Error('Missing internal CTAs '+url);
      if(errors.length)throw Error('Browser error '+url+': '+errors.join('; '));
+     if(route==='produkte/'){
+      const results=await page.evaluate(()=>{
+       const rgb=s=>(s.match(/[0-9.]+/g)||[]).map(Number);
+       const mix=(fg,bg)=>{const a=fg[3]??1;return fg.slice(0,3).map((v,i)=>v*a+bg[i]*(1-a));};
+       const bg=el=>{const chain=[];for(let p=el;p;p=p.parentElement)chain.unshift(p);return chain.reduce((base,p)=>{const s=getComputedStyle(p);return mix(rgb(s.backgroundColor),base);},[255,255,255]);};
+       const lum=c=>c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+       const selectors=['.pd-intro h2','.pd-intro p','.pd-digital > .pd-eyebrow','.pd-digital h2','.pd-digital .pd-body h3','.pd-digital .pd-body p','.pd-digital .pd-cta','.pd-digital-note','.pd-case-link','.pd-education h2','.pd-education p','.pd-education .pd-cta','.pd-edu-scheme strong','.pd-edu-scheme span','.pd-next h2','.pd-next p','.pd-card .pd-eyebrow','.pd-card .pd-body p','.pd-card .pd-cta'];
+       return selectors.flatMap(sel=>{const els=[...document.querySelectorAll(sel)];if(!els.length)throw Error('Missing contrast target '+sel);return els.map(el=>{const back=bg(el),fore=mix(rgb(getComputedStyle(el).color),back);const a=lum(back),b=lum(fore);return {sel,text:el.textContent.trim().slice(0,80),ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};});});
+      });
+      const bad=results.filter(x=>x.ratio<4.5);
+      if(bad.length)throw Error('Catalog contrast below 4.5:1 '+url+' '+width+' '+JSON.stringify(bad));
+      console.log('PASS '+results.length+' catalog text/action contrast checks '+lang+' '+width);
+     }
      const key=route?route.replace('/',''):'index';
      if(route===''||route==='produkte/'||route==='checkliste/'){
       await page.screenshot({path:path.join(output,'knowledge-'+lang+'-'+key+'-'+width+'.png'),fullPage:true});

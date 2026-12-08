@@ -1,0 +1,88 @@
+name: DANINI dependency lock repair (read-only)
+on:
+  push:
+    branches: [fix/patch-vulnerabilities-c501b3bc-1796036645]
+    paths: ['.github/workflows/danini-mysql-lock-repair.yml']
+  pull_request:
+    branches: [hostinger/runtime-gateway-20261125]
+    paths: ['.github/workflows/danini-mysql-lock-repair.yml']
+permissions:
+  contents: read
+jobs:
+  lock:
+    if: github.event_name == 'push' || github.head_ref == 'fix/patch-vulnerabilities-c501b3bc-1796036645'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: hostinger/runtime-gateway-20261125
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate targeted lock update from current Hostinger base
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const p=JSON.parse(fs.readFileSync('package.json','utf8'));
+          p.dependencies.mysql2='3.26.0';
+          p.devDependencies.astro='7.4.14';
+          p.devDependencies.wrangler='4.161.0';
+          p.overrides={...p.overrides,'miniflare@5.20261110.2-beta':{undici:'7.30.4'},unifont:{undici:'8.14.1'},glob:{minimatch:'11.0.10'}};
+          fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          NODE
+          npm --version
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          echo DANINI_CANDIDATE_PATCH_START
+          git -c color.ui=false diff -- package.json package-lock.json
+          echo DANINI_CANDIDATE_PATCH_END
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const lock=require('./package-lock.json');
+          assert.equal(lock.packages['node_modules/mysql2'].version,'3.26.0');
+          assert.equal(lock.packages['node_modules/astro'].version,'7.4.14');
+          for(const [k,v] of Object.entries(lock.packages)) {
+            if(/(^|\/)@astrojs\/internal-helpers$/.test(k)) assert.ok(!['0.13.0','0.13.1','0.13.2'].includes(v.version),k+' '+v.version);
+            if(/(^|\/)@astrojs\/runtime$/.test(k)) assert.ok(!['0.1.0','0.1.1','0.1.2'].includes(v.version),k+' '+v.version);
+          }
+          const undici=Object.entries(lock.packages).filter(([k])=>/(^|\/)undici$/.test(k));
+          assert.ok(undici.length>0);
+          for(const [k,v] of undici){assert.ok(['7.30.4','8.14.1'].includes(v.version),k+' '+v.version);assert.ok(v.integrity,k+' missing integrity');}
+          console.log(undici.map(([k,v])=>k+' '+v.version).join('\n'));
+          const minimatch=Object.entries(lock.packages).filter(([k,v])=>k.endsWith('/minimatch')&&v.version.startsWith('11.'));
+          assert.ok(minimatch.length>0);
+          for(const [k,v] of minimatch){assert.equal(v.version,'11.0.10',k);assert.ok(v.integrity,k);}
+          NODE
+          git rev-parse HEAD > danini-lock-base.txt
+          git diff -- package.json package-lock.json > danini-lock.patch
+          git diff --stat -- package.json package-lock.json
+          echo DANINI_PATCH_START
+          git -c color.ui=false diff -- package.json package-lock.json
+          echo DANINI_PATCH_END
+          git diff -- package.json
+          node -e "const l=require('./package-lock.json');console.log(JSON.stringify(Object.entries(l.packages).filter(([k])=>/(mysql2|undici|astro|internal-helpers|runtime)$/.test(k)).map(([k,v])=>[k,v.version])))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: danini-dependency-lock-patch
+          path: |
+            danini-lock-base.txt
+            danini-lock.patch
+            package.json
+            package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Verify installed resolution from each dependency
+        run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict'),{createRequire}=require('node:module');
+          for(const [parent,expected] of [['miniflare','7.30.4'],['unifont','8.14.1']]){
+            const from=createRequire(require.resolve(parent+'/package.json'));
+            const installed=from('undici/package.json').version;
+            assert.equal(installed,expected,parent);
+            console.log(parent+' => undici '+installed);
+          }
+          NODE
+          npm ls mysql2 astro undici minimatch @astrojs/internal-helpers @astrojs/runtime --all
+      - name: Full dependency audit
+        run: npm audit --audit-level=low

@@ -42,6 +42,27 @@ function request(port,host,url,method='GET',body){
    }
    const r=await request(port,'daninihub.com','/'+locale+'/');assert.equal(r.status,200);assert.equal(r.headers['x-robots-tag'],undefined);
   }
+  for(const locale of ['de','sr']){
+   const slug=locale==='de'?'ueber-danini':'o-danini';
+   const page=await request(port,'daninihub.com','/'+locale+'/'+slug+'/');
+   assert.equal(page.status,200,slug);
+   assert.match(page.body,/manifesto-toc/);
+   assert.match(page.body,/id="faq"/);
+   assert.match(page.body,/id="ref-nist"/);
+   assert.match(page.body,/application\/ld\+json/);
+   assert.match(page.body,/property="og:type" content="article"/);
+   assert.ok(page.body.includes(locale==='de'?'KI-GESTÜTZT':'AI KORIŠĆEN'));
+   assert.equal((page.body.match(/<h1(?:\s|>)/g)||[]).length,1);
+   const ids=new Set([...page.body.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
+   for(const id of ['origin','method-idea','ai-tool','process','learning','applications','positioning','transparency','value','limits','mission','faq','sources']) {
+    assert.ok(ids.has(id),slug+' missing '+id);
+    assert.ok(page.body.includes('href="#'+id+'"'),slug+' missing TOC link '+id);
+   }
+   for(const route of ['akademija/','business/','auto-check/','wissen/','ai-transparenz/']){
+    assert.equal((await request(port,'daninihub.com','/'+locale+'/'+route)).status,200,route);
+   }
+   assert.equal((await request(port,'daninihub.com','/images/danini-method-'+locale+'.svg')).status,200);
+  }
   for(const route of ['/api/academy/ai/status','/api/academy/assistant/status','/api/assistant/status']){
    const r=await request(port,'daninihub.com',route);assert.equal(r.status,200,route);assert.equal(JSON.parse(r.body).enabled,false);
    assert.equal((await request(port,staging,route)).status,404,route);

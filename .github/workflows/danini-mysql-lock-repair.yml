@@ -29,7 +29,7 @@ jobs:
           p.dependencies.mysql2='3.26.0';
           p.devDependencies.astro='7.4.14';
           p.devDependencies.wrangler='4.161.0';
-          p.overrides={...p.overrides,wrangler:{undici:'7.30.4',miniflare:{undici:'7.30.4'}},miniflare:{undici:'7.30.4'},unifont:{undici:'8.14.1'},glob:{minimatch:'11.0.10'}};
+          p.overrides={...p.overrides,miniflare:{undici:'7.30.4'},unifont:{undici:'8.14.1'},glob:{minimatch:'11.0.10'}};
           fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
           // Force npm to resolve the vulnerable nested packages instead of reusing stale lock entries.
           const l=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
@@ -39,6 +39,23 @@ jobs:
           fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n');
           NODE
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node <<'NODE'
+          const fs=require('node:fs'),{execFileSync}=require('node:child_process'),assert=require('node:assert/strict');
+          const l=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          for(const [k,v] of Object.entries(l.packages)){
+            if(!k.endsWith('/undici'))continue;
+            const target=v.version.startsWith('7.')?'7.30.4':v.version.startsWith('8.')?'8.14.1':null;
+            assert.ok(target,'Unexpected Undici major: '+v.version);
+            if(v.version===target)continue;
+            const m=JSON.parse(execFileSync('npm',['view','undici@'+target,'--json'],{encoding:'utf8'}));
+            assert.equal(m.version,target);
+            assert.ok(m.dist?.integrity?.startsWith('sha512-'));
+            assert.equal(m.dist.tarball,'https://registry.npmjs.org/undici/-/undici-'+target+'.tgz');
+            for(const field of ['dependencies','optionalDependencies','peerDependencies','bin','os','cpu'])assert.deepEqual(m[field]??{},v[field]??{},field+' differs; stop');
+            l.packages[k]={...v,version:target,resolved:m.dist.tarball,integrity:m.dist.integrity,engines:m.engines,license:m.license};
+          }
+          fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n');
+          NODE
           echo DANINI_CANDIDATE_PATCH_START
           git -c color.ui=false diff -- package.json package-lock.json
           echo DANINI_CANDIDATE_PATCH_END
@@ -75,6 +92,18 @@ jobs:
             danini-lock.patch
             package.json
             package-lock.json
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - name: Verify installed resolution from each dependency
+        run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict'),{createRequire}=require('node:module');
+          for(const [parent,expected] of [['miniflare','7.30.4'],['unifont','8.14.1']]){
+            const from=createRequire(require.resolve(parent));
+            const installed=from('undici/package.json').version;
+            assert.equal(installed,expected,parent);
+            console.log(parent+' => undici '+installed);
+          }
+          NODE
+          npm ls mysql2 astro undici minimatch @astrojs/internal-helpers @astrojs/runtime --all
       - name: Full dependency audit
         run: npm audit --audit-level=low

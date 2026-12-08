@@ -3,28 +3,30 @@ import type { Locale } from "../lib/content";
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 const de = locale === "de";
+const sections = [{"id":"origin","de":"Warum DANINI entstanden ist","sr":"Zašto je DANINI nastao"},{"id":"method-idea","de":"Die Idee hinter „Frag KI. KI fragt zurück.“","sr":"Ideja iza metode „Pitaj AI. AI pita tebe.“"},{"id":"ai-tool","de":"KI als Werkzeug, nicht als Autorität","sr":"AI kao alat, a ne autoritet"},{"id":"process","de":"Unsere Methode: von der Frage zum konkreten Schritt","sr":"Naša metoda: od pitanja do konkretnog koraka"},{"id":"learning","de":"Für Menschen, die noch nicht alles können","sr":"Za ljude koji ne znaju već sve"},{"id":"applications","de":"Wo aus der Idee praktischer Nutzen wird","sr":"Gde se ideja pretvara u praktičnu vrednost"},{"id":"positioning","de":"Was DANINI unterscheidbar machen soll","sr":"Šta nas treba razlikovati"},{"id":"transparency","de":"Transparenz ist kein Dekor","sr":"Transparentnost nije ukras"},{"id":"value","de":"Wie DANINI nachhaltigen Wert schafft","sr":"Kako DANINI stvara održivu vrednost"},{"id":"limits","de":"Was wir versprechen — und was nicht","sr":"Šta obećavamo — i šta ne obećavamo"},{"id":"mission","de":"Unsere Mission","sr":"Naša misija"},{"id":"sources","de":"Quellen und weiterführende Informationen","sr":"Izvori i dalje čitanje"}];
 ---
-<section class="section white danini-manifesto">
+<section class="section danini-manifesto">
  <div class="wrap">
-  <header class="manifesto-hero">
+  <div class="manifesto-hero">
    <span class="eyebrow">{de ? "DANINI · HALTUNG, METHODE UND ZUKUNFT" : "DANINI · STAV, METODA I BUDUĆNOST"}</span>
-   <h1>{de ? "KI soll Menschen stärken. Nicht ersetzen." : "AI treba da osnaži čoveka. Ne da ga zameni."}</h1>
+   <h1>{de ? "DANINI: Mission, Methode und verantwortungsvoller KI-Einsatz" : "DANINI: misija, metoda rada i odgovorna primena AI"}</h1>
    <p class="manifesto-lead">{de ? "Wir verbinden Wissen, gute Fragen und verantwortungsvoll eingesetzte Technologie, damit Menschen aus einer Idee einen konkreten nächsten Schritt machen können." : "Povezujemo znanje, dobra pitanja i odgovorno korišćenu tehnologiju kako bi ljudi svoje ideje pretvorili u konkretne korake."}</p>
-   <img class="ai-badge" src={de ? "/images/danini-ki-mit-menschen.svg" : "/images/danini-ai-uz-coveka.svg"} alt={de ? "KI, die Menschen stärkt — offen, prüfbar und verantwortungsvoll" : "AI uz čoveka — otvoreno, proverljivo i odgovorno"} loading="lazy" />
-  </header>
-  {de ? <article class="manifesto-copy"><h2>Warum DANINI entstanden ist</h2>
+   <div class="article-meta"><span>DANINI · {de ? "Unternehmensprofil" : "Profil preduzeća"}</span><span>{de ? "Stand: 8. Dezember 2026" : "Ažurirano: 8. decembra 2026."}</span><a class="article-disclosure" href={`/${locale}/ai-transparenz/`}>{de ? "KI-GESTÜTZT" : "AI KORIŠĆEN"}</a></div>
+  </div>
+  <div class="manifesto-grid"><nav class="manifesto-toc" aria-label={de ? "Inhaltsverzeichnis" : "Sadržaj članka"}><p>{de ? "Inhaltsverzeichnis" : "Sadržaj"}</p><ol>{sections.map(s => <li><a href={"#"+s.id}>{de ? s.de : s.sr}</a></li>)}</ol></nav>
+  {de ? <article class="manifesto-copy"><h2 id="origin">Warum DANINI entstanden ist</h2>
 <p>DANINI entstand aus einer einfachen, aber wichtigen Frage: Warum sollte eine gute Idee nur deshalb eine Idee bleiben, weil jemand nicht weiß, wo er anfangen soll, welche Informationen wichtig sind oder wie der erste Schritt aussieht? Menschen haben Erfahrung, Motivation und konkrete Anliegen, aber nicht immer Zugang zu Fachleuten, ausreichend Zeit, passenden Werkzeugen oder einem klaren Vorgehen. Zwischen einer Frage und einer guten Entscheidung liegen oft Recherche, Unterlagen, Vergleiche, Rückfragen und Abstimmung.</p>
 <p>DANINI wurde aus einer unternehmerischen Perspektive heraus gegründet: Technologie ist erst dann sinnvoll, wenn sie ein reales Problem löst. Unser Ziel ist nicht, noch einen digitalen Gesprächspartner zu bauen, der lediglich Text erzeugt. Wir wollen Wissen, digitale Werkzeuge und praktische Unterstützung in einem nachvollziehbaren Prozess verbinden, der Menschen hilft, eine Situation zu verstehen, Möglichkeiten abzuwägen und den nächsten Schritt umzusetzen.</p>
 <p>Unser Blick verbindet den DACH-Raum und den Balkan. Das sind nicht nur zwei geografische Märkte, sondern auch ein Raum, in dem unterschiedliche Sprachen, Geschäftsgewohnheiten, Dokumente, Erwartungen und Verwaltungsabläufe aufeinandertreffen. Deshalb sind verständliche Sprache, zweisprachige Unterstützung, sorgfältige Recherche und die klare Trennung zwischen geprüften Informationen und offenen Fragen für uns wichtig.</p>
-<h2>Die Idee hinter „Frag KI. KI fragt zurück.“</h2>
+<h2 id="method-idea">Die Idee hinter „Frag KI. KI fragt zurück.“</h2>
 <p>Viele digitale Assistenten versuchen, möglichst schnell eine Antwort zu liefern. Doch eine schnelle Antwort ist nicht automatisch eine gute Antwort. Wenn die Ausgangsfrage unklar ist, wichtige Angaben fehlen oder eine Annahme falsch ist, kann eine überzeugend formulierte Antwort in die falsche Richtung führen. Deshalb entwickelt DANINI ein anderes Gesprächsprinzip: Der Mensch stellt eine Frage, das System stellt gezielte Rückfragen, bevor es eine Lösung vorschlägt.</p>
 <p>Rückfragen sind kein Hindernis. Sie sind ein Werkzeug für besseres Denken. Was möchten Sie tatsächlich erreichen? Welche Bedingungen gelten? Was wissen Sie bereits? Was wurde noch nicht geprüft? Welche Informationen fehlen? Welche Folgen hätte eine falsche Entscheidung? Solche Fragen machen aus einem vagen Wunsch eine verständliche Aufgabe. Anschließend lassen sich Fakten, Annahmen, offene Punkte und Risiken voneinander trennen. Erst dann ist es sinnvoll, Möglichkeiten zu vergleichen und einen nächsten Schritt zu wählen.</p>
 <p>Unsere Methode ist nicht an einen einzelnen Chatbot, ein Modell oder eine Anwendung gebunden. KI ist eine Technologie, die sich verändert; ein guter Prozess muss auch dann nützlich bleiben, wenn sich die Werkzeuge ändern. Im Mittelpunkt stehen deshalb: Zielklärung, gute Fragen, Quellenprüfung, verständliche Erklärung, Abwägung, menschliche Entscheidung und dokumentierte Umsetzung.</p>
-<h2>KI als Werkzeug, nicht als Autorität</h2>
+<h2 id="ai-tool">KI als Werkzeug, nicht als Autorität</h2>
 <p>Wir verbergen nicht, dass wir künstliche Intelligenz einsetzen. KI unterstützt DANINI bei Recherche, Strukturierung von Informationen, Entwürfen, Übersetzungen, Analysen, Softwareentwicklung, Gestaltung, Wissensaufbereitung und der Entwicklung digitaler Produkte. Sie kann große Informationsmengen schneller ordnen, andere Perspektiven vorschlagen, Muster sichtbar machen und aus einem ersten Gedanken eine überprüfbare Arbeitsgrundlage entwickeln.</p>
 <p>Aber KI ist kein Wahrheitsautomat. Sie kann Fehler machen, veraltete Informationen verwenden, Quellen falsch interpretieren oder Lücken mit plausibel klingendem Text füllen. Deshalb unterscheiden wir zwischen belegten Fakten, Einschätzungen und Unbekanntem. Wo es wichtig ist, prüfen wir Quellen und Aktualität. Wenn wir etwas nicht wissen oder nicht verifizieren können, sagen wir es. Eine KI-Antwort ist ein Ausgangspunkt für die Prüfung — kein Ersatz für Belege, Fachkenntnis oder Verantwortung.</p>
 <p>Unser Grundsatz ist einfach: Technologie darf unterstützen, aber Verantwortung nicht unsichtbar machen. Menschen setzen Ziele, beurteilen den Kontext, prüfen wesentliche Ergebnisse und treffen Entscheidungen. Rechtliche, medizinische, steuerliche, sicherheitskritische und andere regulierte Fragen gehören in die Hände entsprechend qualifizierter Fachleute. DANINI wird keine Zertifizierung, behördliche Bestätigung oder fachliche Zulassung suggerieren, die tatsächlich nicht vorliegt.</p>
-<h2>Unsere Methode: von der Frage zum konkreten Schritt</h2>
+<h2 id="process">Unsere Methode: von der Frage zum konkreten Schritt</h2>
 <ol>
 <li><strong>Verstehen:</strong> Wir klären Ziel, Situation und gewünschtes Ergebnis, statt vorschnell eine Lösung anzubieten.</li>
 <li><strong>Nachfragen:</strong> Gezielte Fragen machen fehlende Informationen und Voraussetzungen sichtbar.</li>
@@ -35,47 +37,47 @@ const de = locale === "de";
 <li><strong>Umsetzen und lernen:</strong> Vereinbarte Schritte werden im freigegebenen Umfang vorbereitet oder ausgeführt; Ergebnisse und offene Punkte werden dokumentiert.</li>
 </ol>
 <p>Dieser Prozess soll für Einsteiger verständlich und zugleich für den geschäftlichen Einsatz diszipliniert genug sein. Wir wollen keine endlosen Gespräche, unnötig komplizierte Formulare oder nur scheinbare Automatisierung. Wir wollen, dass jedes Gespräch zu mehr Klarheit, einer Entscheidung oder einer konkreten Aufgabe führt.</p>
-<h2>Für Menschen, die noch nicht alles können</h2>
+<h2 id="learning">Für Menschen, die noch nicht alles können</h2>
 <p>Wir glauben, dass fehlende Erfahrung kein Grund sein sollte, eine Idee sofort aufzugeben. Man muss kein Entwickler sein, um ein digitales Problem zu beschreiben. Man muss kein Marketingprofi sein, um eine Zielgruppe besser zu verstehen. Man muss kein Analyst sein, um Daten zu ordnen und die richtigen Fragen zu stellen. Und man muss nicht alle Fachbegriffe kennen, um ein Vorhaben zu beginnen.</p>
 <p>Das bedeutet nicht, dass Fachwissen unwichtig wäre. Im Gegenteil: Gute Werkzeuge helfen zu erkennen, wann Fachwissen gebraucht wird und welche Fragen man einer Fachperson stellen sollte. Wir wollen Einstiegshürden senken, nicht Qualifikationen entwerten. Menschen sollen selbstständiger recherchieren, kritisch denken, Ergebnisse hinterfragen und ihre Ideen Schritt für Schritt in die Realität bringen können.</p>
 <p>Unser Ziel ist nicht, Nutzer von DANINI oder irgendeinem KI-System abhängig zu machen. Ein gutes Ergebnis liegt vor, wenn jemand nach dem Gespräch das Problem besser versteht, weiß, was noch geprüft werden muss, und selbstständiger weiterarbeiten kann. KI soll menschliche Möglichkeiten erweitern, nicht menschliches Urteilsvermögen ersetzen.</p>
-<h2>Wo aus der Idee praktischer Nutzen wird</h2>
+<h2 id="applications">Wo aus der Idee praktischer Nutzen wird</h2>
 <p><strong>AutoDanini</strong> richtet sich an Menschen, die einen Gebrauchtwagen erwägen, insbesondere bei einem Kauf aus der Ferne oder über Ländergrenzen hinweg. Das Angebot hilft, Informationen aus Inserat, Fahrzeugdaten, Unterlagen und Verkäuferkommunikation vor einer Reise, Anzahlung oder einem Kauf zu ordnen. Der Wert liegt nicht im Versprechen, jedes Problem erkennen zu können, sondern darin, dass Nutzer wissen, was geprüft wurde, was fehlt, welche Fragen noch zu stellen sind und wann ein unabhängiger Fachmann hinzugezogen werden sollte. Ein Bericht oder digitaler Leitfaden ersetzt weder eine physische Fahrzeugprüfung noch die Prüfung von Originaldokumenten oder eine offizielle Bestätigung durch zuständige Stellen.</p>
 <p><strong>DANINI Business</strong> richtet sich an kleine Unternehmen, Selbstständige und grenzüberschreitende Geschäftsvorhaben. Es unterstützt bei der Strukturierung von Anfragen, der Recherche von Geschäftsinformationen, der Vorbereitung von Unterlagen, zweisprachiger Kommunikation und der Organisation administrativer Abläufe. Wir verkaufen kein unbestimmtes „KI für alles“. Wir beginnen mit einer konkreten Aufgabe, klären den Bedarf, definieren den Umfang und schlagen erst dann einen passenden Arbeitsweg vor.</p>
 <p><strong>DANINI Wissen &amp; Ratgeber</strong> soll Recherche und Erfahrung in dauerhaft zugängliches Wissen übersetzen: Evergreen-Artikel, praktische Leitfäden, Checklisten, Erklärungen und Beispiele. <strong>DANINI Academy</strong> kann diesen Ansatz mit Demonstrationen, Videolektionen, Webinaren und Podcasts erweitern. Digitale Produkte und Analysen sollen Menschen helfen, etwas Konkretes zu prüfen, zu verstehen oder vorzubereiten — nicht nur einen weiteren allgemeinen Text zu erhalten.</p>
-<h2>Was DANINI unterscheidbar machen soll</h2>
+<h2 id="positioning">Was DANINI unterscheidbar machen soll</h2>
 <p>Wir behaupten nicht, die Einzigen zu sein, die KI einsetzen, ein einzigartiges Modell zu besitzen oder als Einzige Rückfragen zu stellen. Solche Aussagen wären nicht seriös. Wir wollen uns durch die Kombination aus fünf Elementen unterscheiden: praktischer Problemorientierung, zweisprachigem DACH-Balkan-Zugang, strukturierten Fragen und Prüfungen, transparent dargestellten Grenzen und einer konsequenten Ausrichtung auf den nächsten Schritt.</p>
 <p>Wir wollen nicht mit der Menge generierter Inhalte oder den lautesten Versprechen konkurrieren. Wir wollen Qualität durch klare Beispiele, nützliche Materialien, Demonstrationen, dokumentierte Abläufe und echtes Feedback zeigen. Wenn ein Ergebnis messbar ist, nennen wir, was unter welchen Bedingungen gemessen wurde. Wenn ein Beleg fehlt, stellen wir eine Annahme nicht als Tatsache dar.</p>
-<h2>Transparenz ist kein Dekor</h2>
+<h2 id="transparency">Transparenz ist kein Dekor</h2>
 <p>Unser KI-Hinweis bedeutet, dass künstliche Intelligenz an der Erstellung oder Bearbeitung eines Inhalts beteiligt war. Das bedeutet nicht, dass jedes Wort, Bild oder Ergebnis vollständig von KI stammt. Je nach Material kann KI recherchiert, strukturiert, übersetzt, vorgeschlagen, bearbeitet oder bei der Qualitätskontrolle unterstützt haben. Der Hinweis beschreibt die Beteiligung von KI, nicht eine erfundene vollständige Automatisierung.</p>
 <p>Bei realistisch wirkenden synthetischen Medien und überall dort, wo Gesetz oder Plattform eine besondere Kennzeichnung verlangen, verwenden wir zusätzlich die jeweils erforderliche Kennzeichnung. Das DANINI-Badge ist unser Markensignal für Transparenz; es ist selbst weder eine rechtliche Bestätigung noch ein technisches Metadatum oder Ersatz für eine vorgeschriebene Plattformkennzeichnung. Wir unterscheiden außerdem klar zwischen KI-unterstützten Inhalten und Inhalten, die mit KI generiert oder wesentlich verändert wurden.</p>
-<h2>Wie DANINI nachhaltigen Wert schafft</h2>
+<h2 id="value">Wie DANINI nachhaltigen Wert schafft</h2>
 <p>Unser Modell soll verständlich und fair sein. Kostenlose Inhalte und Orientierungsmaterialien helfen Menschen, ein Problem zu erkennen und den ersten Schritt zu machen. Bezahlte Leitfäden, Analysen und digitale Produkte bieten strukturiertere Unterstützung für eine konkrete Aufgabe. Geschäftsdienstleistungen und Automatisierung sind sinnvoll, wenn ein klar definierter Prozess, ein vereinbarter Umfang, ein messbares Ziel und angemessene menschliche Kontrolle vorhanden sind.</p>
 <p>Wir berechnen nicht einfach dafür, dass KI eingesetzt wurde. Wert entsteht durch Recherche, Struktur, Prüfung, spezifisches Wissen, die Qualität der Lieferung und die Zeit, die wir unseren Kunden ersparen. Wenn wir nicht erklären können, was der Kunde erhält, warum es nützlich ist und wo die Grenzen der Leistung liegen, müssen wir das Angebot vor dem Verkauf verbessern.</p>
-<h2>Was wir versprechen — und was nicht</h2>
+<h2 id="limits">Was wir versprechen — und was nicht</h2>
 <p>Wir versprechen klare Kommunikation, einen nachvollziehbaren Prozess, sichtbare Grenzen und den ernsthaften Versuch, aus einer unübersichtlichen Frage einen brauchbaren nächsten Schritt zu machen. Wir wollen aus Fehlern lernen, Inhalte aktualisieren und unsere Werkzeuge anhand realer Aufgaben verbessern. Wenn etwas geprüft wurde, sollten wir die Grundlage zeigen; wenn nicht, sagen wir es offen.</p>
 <p>Wir versprechen keine fehlerfreie KI, keine garantierten Geschäftsergebnisse, keine sichere Rendite, keine automatische rechtliche Konformität und keine Abkürzung, die Prüfung überflüssig macht. Nicht jede Aufgabe lässt sich automatisieren. Nicht jede Idee ist wirtschaftlich sinnvoll. Manchmal ist die beste Hilfe, ein Risiko zu erkennen, eine falsche Annahme zu korrigieren oder von einem Schritt abzuraten.</p>
-<h2>Unsere Mission</h2>
+<h2 id="mission">Unsere Mission</h2>
 <p>Wir wollen, dass Menschen KI weder blind folgen noch sich vor ihr fürchten. Sie sollen lernen, bewusst Fragen zu stellen, zu erkennen, wenn einer Antwort Belege fehlen, eigene Ideen weiterzuentwickeln und mit mehr Klarheit zu entscheiden. Menschen ohne spezialisiertes Vorwissen sollen einen zugänglichen Einstieg finden — und anschließend einen Weg, Wissen aufzubauen, bei Bedarf fachliche Unterstützung zu finden und ihre Ideen umzusetzen.</p>
 <p>DANINI ist keine Geschichte darüber, dass eine Maschine zum Menschen wird. Es geht darum, wie Menschen neue Technologie besser nutzen können — mit Neugier, kritischem Denken, Verantwortung und dem Mut, etwas auszuprobieren.</p>
 <p><strong>DANINI — Frag KI. KI fragt zurück. Der Mensch denkt, prüft und entscheidet. Dann wird aus einer Idee ein konkreter Schritt.</strong></p>
-<h2>Quellen und weiterführende Informationen</h2>
+<h2 id="sources">Quellen und weiterführende Informationen</h2>
 <ul>
 <li><a href="https://digital-strategy.ec.europa.eu/en/policies/guidelines-ai-transparency-obligations" target="_blank" rel="noopener noreferrer">Europäische Kommission: Leitlinien zu Transparenzpflichten für KI-Systeme und Inhalte</a>.</li>
 <li><a href="https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en.html" target="_blank" rel="noopener noreferrer">OECD: Digital Education Outlook 2026</a>.</li>
-</ul></article> : <article class="manifesto-copy"><h2>Zašto je DANINI nastao</h2>
+</ul></article> : <article class="manifesto-copy"><h2 id="origin">Zašto je DANINI nastao</h2>
 <p>DANINI je nastao iz jednostavnog, ali važnog pitanja: zašto bi dobra ideja morala da ostane samo ideja zato što neko ne zna odakle da počne, koje informacije su važne ili kako da napravi prvi korak? Ljudi imaju iskustvo, motivaciju i stvarne potrebe, ali nemaju uvek pristup stručnjacima, dovoljno vremena, odgovarajućim alatima ili jasnom postupku. Između pitanja i dobre odluke često stoje istraživanje, dokumentacija, poređenja, dodatna pitanja i koordinacija.</p>
 <p>DANINI je pokrenut iz preduzetničke perspektive osnivača koji veruje da tehnologija ima smisla tek kada rešava stvaran problem. Nije cilj da napravimo još jedan digitalni sagovornik koji samo proizvodi tekst. Cilj je da znanje, digitalne alate i praktičnu podršku povežemo u postupak koji čoveku pomaže da razume situaciju, proceni mogućnosti i sprovede sledeći korak.</p>
 <p>Naš pogled povezuje DACH region i Balkan. To nisu samo dva geografska tržišta, već i prostor u kojem se svakodnevno susreću različiti jezici, poslovne navike, dokumenti, očekivanja i administrativni postupci. Zato su nam važni razumljiv jezik, dvojezična podrška, pažljivo istraživanje i jasno razdvajanje onoga što je provereno od onoga što tek treba proveriti.</p>
-<h2>Ideja iza metode „Pitaj AI. AI pita tebe.“</h2>
+<h2 id="method-idea">Ideja iza metode „Pitaj AI. AI pita tebe.“</h2>
 <p>Većina digitalnih asistenata pokušava da što pre isporuči odgovor. Međutim, brz odgovor nije automatski i dobar odgovor. Ako je početno pitanje nejasno, ako nedostaju bitni podaci ili je neka pretpostavka pogrešna, uverljivo sročen odgovor može da odvede u pogrešnom smeru. Zato DANINI razvija drugačiji princip razgovora: čovek postavlja pitanje, a sistem postavlja ciljana potpitanja pre nego što predloži rešenje.</p>
 <p>Potpitanja nisu prepreka. Ona su alat za bolje razmišljanje. Šta zaista želiš da postigneš? Koji uslovi važe? Šta već znaš? Šta još nije provereno? Koje informacije nedostaju? Kakve bi posledice imala pogrešna odluka? Takva pitanja pretvaraju neodređenu želju u razumljiv zadatak. Zatim možemo da razdvojimo činjenice, pretpostavke, otvorena pitanja i rizike. Tek tada ima smisla uporediti mogućnosti i izabrati sledeći korak.</p>
 <p>Naša metoda nije vezana za jedan chatbot, jedan model ili jednu aplikaciju. AI je promenljiva tehnologija; kvalitetan postupak mora da ostane koristan i kada se alati promene. Zato je težište na načinu rada: razumevanje cilja, dobra pitanja, provera izvora, objašnjenje, poređenje mogućnosti, ljudska odluka i dokumentovana primena.</p>
-<h2>AI kao alat, a ne autoritet</h2>
+<h2 id="ai-tool">AI kao alat, a ne autoritet</h2>
 <p>Ne krijemo da koristimo veštačku inteligenciju. AI podržava DANINI u istraživanju, strukturiranju informacija, pisanju nacrta, prevođenju, analizi, razvoju softvera, dizajnu, pripremi znanja i izradi digitalnih proizvoda. Može brže da razvrsta velike količine informacija, predloži drugačije perspektive, uoči obrasce i pretvori početnu ideju u radnu osnovu koja može da se proveri.</p>
 <p>Ali AI nije mašina za istinu. Može da pogreši, koristi zastarele informacije, pogrešno protumači izvor ili popuni praznine tekstom koji zvuči uverljivo. Zato razlikujemo proverene činjenice, procene i nepoznanice. Kada je važno, proveravamo izvore i njihovu aktuelnost. Kada nešto ne znamo ili ne možemo da potvrdimo, to jasno kažemo. AI odgovor je početna tačka za proveru — nije zamena za dokaz, stručno znanje ili odgovornost.</p>
 <p>Naše pravilo je jednostavno: tehnologija može da pomogne, ali ne sme da sakrije odgovornost. Čovek postavlja cilj, procenjuje kontekst, proverava važne rezultate i donosi odluke. Pravna, medicinska, poreska, bezbednosno kritična i druga regulisana pitanja pripadaju odgovarajuće kvalifikovanim stručnjacima. DANINI neće predstavljati uslugu kao sertifikaciju, službenu potvrdu ili stručnu licencu koju zaista nema.</p>
-<h2>Naša metoda: od pitanja do konkretnog koraka</h2>
+<h2 id="process">Naša metoda: od pitanja do konkretnog koraka</h2>
 <ol>
 <li><strong>Razumevanje:</strong> razjašnjavamo cilj, okolnosti i očekivani rezultat, umesto da unapred nudimo rešenje.</li>
 <li><strong>Potpitanja:</strong> ciljanim pitanjima otkrivamo nedostajuće informacije i uslove koje treba ispuniti.</li>
@@ -86,49 +88,63 @@ const de = locale === "de";
 <li><strong>Primena i učenje:</strong> dogovorene korake pripremamo ili izvršavamo u odobrenom obimu, a rezultate i otvorena pitanja dokumentujemo.</li>
 </ol>
 <p>Ovaj postupak treba da bude dovoljno jednostavan da ga razume početnik, ali dovoljno disciplinovan da bude koristan i u poslovnom okruženju. Ne želimo beskrajne razgovore, komplikovane formulare ni prividnu automatizaciju. Želimo da svaki razgovor vodi ka jasnijem razumevanju, odluci ili konkretnom zadatku.</p>
-<h2>Za ljude koji ne znaju već sve</h2>
+<h2 id="learning">Za ljude koji ne znaju već sve</h2>
 <p>Verujemo da nedostatak iskustva ne treba da bude razlog da neko odmah odustane od ideje. Ne moraš biti programer da bi opisao digitalni problem. Ne moraš biti marketinški stručnjak da bi bolje razumeo ciljnu grupu. Ne moraš biti analitičar da bi sredio podatke i postavio prava pitanja. I ne moraš poznavati sve stručne izraze da bi započeo nešto novo.</p>
 <p>To ne znači da je stručno znanje nevažno. Naprotiv: dobri alati pomažu da prepoznamo kada nam je stručnjak potreban i koja pitanja treba da mu postavimo. Želimo da snizimo prepreku za početak, a ne da obezvredimo kvalifikacije. Ljudi treba da nauče da samostalnije istražuju, kritički razmišljaju, preispituju rezultate i postepeno pretvaraju ideje u stvarnost.</p>
 <p>Naš cilj nije da korisnik postane zavisan od DANINI-ja ili bilo kog AI sistema. Dobar rezultat je kada osoba posle razgovora bolje razume problem, zna šta još mora da proveri i može samostalnije da nastavi. AI treba da proširi ljudske mogućnosti, a ne da preuzme ljudsko rasuđivanje.</p>
-<h2>Gde se ideja pretvara u praktičnu vrednost</h2>
+<h2 id="applications">Gde se ideja pretvara u praktičnu vrednost</h2>
 <p><strong>AutoDanini</strong> je namenjen ljudima koji razmatraju kupovinu polovnog vozila, naročito kada kupuju na daljinu ili preko granice. Pomaže da se informacije iz oglasa, podaci o vozilu, dokumentacija i komunikacija sa prodavcem organizuju pre puta, kapare ili kupovine. Vrednost nije u obećanju da možemo otkriti baš svaki problem, već u tome da korisnik zna šta je provereno, šta nedostaje, koja pitanja treba postaviti i kada treba uključiti nezavisnog stručnjaka. Izveštaj ili digitalni vodič ne zamenjuje fizički pregled vozila, proveru originalnih dokumenata niti zvaničnu potvrdu nadležnog izvora.</p>
 <p><strong>DANINI Business</strong> je usmeren na male firme, samostalne preduzetnike i prekogranične poslovne aktivnosti. Pomaže u strukturiranju upita, istraživanju poslovnih informacija, pripremi dokumentacije, dvojezičnoj komunikaciji i organizaciji administrativnih procesa. Ne prodajemo neodređeno „AI rešenje za sve“. Polazimo od konkretnog zadatka, utvrđujemo šta je potrebno, definišemo obim i tek onda predlažemo odgovarajući način rada.</p>
 <p><strong>DANINI Wissen &amp; Ratgeber</strong> treba da pretvori iskustvo i istraživanje u trajno dostupno znanje: evergreen članke, praktične vodiče, kontrolne liste, objašnjenja i primere. <strong>DANINI Academy</strong> može da proširi taj pristup kroz demonstracije, video-lekcije, vebinare i podkaste. Digitalni proizvodi i analize treba da pomognu korisniku da nešto konkretno proveri, razume ili pripremi — ne samo da dobije još jedan generički tekst.</p>
-<h2>Šta nas treba razlikovati</h2>
+<h2 id="positioning">Šta nas treba razlikovati</h2>
 <p>Ne tvrdimo da smo jedini koji koriste AI, da imamo jedinstven model ili da niko drugi ne postavlja potpitanja. Takve tvrdnje ne bi bile ozbiljne. Naša namera je da se razlikujemo kombinacijom pet elemenata: praktičnim fokusom na problem, dvojezičnim pristupom DACH–Balkan, strukturiranim pitanjima i proverama, transparentnim prikazom ograničenja i usmeravanjem ka sledećem koraku.</p>
 <p>Ne želimo da se takmičimo količinom generisanog sadržaja ili najglasnijim obećanjima. Želimo da pokažemo kvalitet rada kroz jasne primere, korisne materijale, demonstracije, dokumentovane postupke i stvarne povratne informacije. Kada rezultat može da se izmeri, treba da navedemo šta je mereno i pod kojim uslovima. Kada dokaz ne postoji, ne predstavljamo pretpostavku kao činjenicu.</p>
-<h2>Transparentnost nije ukras</h2>
+<h2 id="transparency">Transparentnost nije ukras</h2>
 <p>Naša oznaka AI korišćenja znači da je veštačka inteligencija učestvovala u stvaranju ili obradi sadržaja. To ne znači da je svaka reč, slika ili rezultat u potpunosti nastao pomoću AI-ja. U zavisnosti od materijala, AI je mogao da istražuje, strukturira, prevodi, predlaže, obrađuje ili pomaže u kontroli kvaliteta. Oznaka opisuje učešće AI-ja, a ne izmišljenu potpunu automatizaciju.</p>
 <p>Kod realističnih sintetičkih medija i u slučajevima kada zakon ili platforma zahtevaju posebnu oznaku, primenjujemo i odgovarajuće dodatno označavanje. DANINI bedž je naš brendovski signal transparentnosti; on sam po sebi nije pravna potvrda, tehnički metapodatak niti zamena za obaveznu oznaku platforme. Takođe ćemo jasno reći kada je sadržaj samo AI-potpomognut, a kada je generisan ili značajno izmenjen pomoću AI-ja.</p>
-<h2>Kako DANINI stvara održivu vrednost</h2>
+<h2 id="value">Kako DANINI stvara održivu vrednost</h2>
 <p>Naš model treba da bude razumljiv i pošten. Besplatni sadržaji i orijentacioni materijali pomažu ljudima da prepoznaju problem i naprave prvi korak. Plaćeni vodiči, analize i digitalni proizvodi nude strukturisaniju pomoć za konkretan zadatak. Poslovne usluge i automatizacija imaju smisla kada postoji jasno definisan proces, dogovoren obim, merljiv cilj i odgovarajuća ljudska kontrola.</p>
 <p>Ne naplaćujemo samo činjenicu da je korišćen AI. Vrednost nastaje iz istraživanja, strukture, provere, specifičnog znanja, kvaliteta isporuke i vremena koje korisniku štedimo. Ako ne možemo da objasnimo šta korisnik dobija, zašto mu to koristi i gde su granice usluge, ponudu treba poboljšati pre prodaje.</p>
-<h2>Šta obećavamo — i šta ne obećavamo</h2>
+<h2 id="limits">Šta obećavamo — i šta ne obećavamo</h2>
 <p>Obećavamo jasnu komunikaciju, razumljiv postupak, vidljiva ograničenja i ozbiljan pokušaj da od nejasnog pitanja napravimo koristan sledeći korak. Želimo da učimo iz grešaka, ažuriramo sadržaj i unapređujemo alate na osnovu stvarnih zadataka. Kada je nešto provereno, treba da pokažemo osnovu; kada nije, treba to otvoreno da kažemo.</p>
 <p>Ne obećavamo AI bez greške, garantovane poslovne rezultate, sigurnu zaradu, automatsku pravnu usklađenost niti prečicu koja ukida potrebu za proverom. Ne može se svaki posao automatizovati. Nije svaka ideja ekonomski opravdana. Ponekad je najbolja pomoć da se rizik prepozna, pogrešna pretpostavka ispravi ili da se od određenog koraka odustane.</p>
-<h2>Naša misija</h2>
+<h2 id="mission">Naša misija</h2>
 <p>Želimo da ljudi ne slede AI slepo, ali da ga se ni ne plaše. Želimo da nauče da ga svesno pitaju, da prepoznaju kada odgovor nema dovoljno dokaza, da razvijaju sopstvene ideje i donose odluke sa više jasnoće. Želimo da osoba bez specijalističkog predznanja dobije pristupačan početak, a zatim i put da stekne znanje, pronađe stručnu pomoć kada je potrebna i sprovede svoju ideju u delo.</p>
 <p>DANINI nije priča o tome da mašina postaje čovek. To je priča o tome kako čovek može bolje da koristi novu tehnologiju — uz radoznalost, kritičko mišljenje, odgovornost i hrabrost da pokuša.</p>
 <p><strong>DANINI — Pitaj AI. AI pita tebe. Čovek razmišlja, proverava i odlučuje. Zatim ideja postaje konkretan korak.</strong></p>
-<h2>Izvori i dalje čitanje</h2>
+<h2 id="sources">Izvori i dalje čitanje</h2>
 <ul>
 <li><a href="https://digital-strategy.ec.europa.eu/en/policies/guidelines-ai-transparency-obligations" target="_blank" rel="noopener noreferrer">Evropska komisija: smernice o transparentnosti AI sistema i sadržaja</a>.</li>
 <li><a href="https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en.html" target="_blank" rel="noopener noreferrer">OECD: Digital Education Outlook 2026</a>.</li>
 </ul></article>}
  </div>
+ <aside class="manifesto-related"><h2>{de ? "Weiterführende DANINI-Angebote" : "Povezane DANINI oblasti"}</h2><ul><li><a href={`/${locale}/akademija/`}>{de ? "DANINI Academy" : "DANINI Akademija"}</a></li><li><a href={`/${locale}/business/`}>DANINI Business</a></li><li><a href={`/${locale}/auto-check/`}>AutoDanini</a></li><li><a href={`/${locale}/${de ? "danini-methode" : "danini-metoda"}/`}>{de ? "DANINI-Methode" : "DANINI metoda"}</a></li></ul></aside>
+ </div>
 </section>
 <style>
-.danini-manifesto{color:#172235}
-.manifesto-hero{max-width:940px;margin:0 auto 54px;text-align:center}
-.manifesto-hero h1{font-size:clamp(2rem,4.5vw,3.7rem);line-height:1.1;letter-spacing:-.04em;margin:16px 0}
-.manifesto-lead{font-size:1.2rem;line-height:1.75;color:#526174;max-width:790px;margin:0 auto 24px}
-.ai-badge{display:block;width:min(100%,560px);height:auto;margin:26px auto}
-.manifesto-copy{max-width:860px;margin:0 auto;font-size:1.06rem;line-height:1.85;color:#354256}
-.manifesto-copy h2{font-size:1.7rem;line-height:1.25;color:#101b2c;margin:2.35em 0 .65em;letter-spacing:-.02em}
+section.danini-manifesto{background:#f8fafc;color:#172235;--danini-muted:#475569;color-scheme:light}
+.manifesto-hero{max-width:980px;margin:0 auto 36px;text-align:left;background:transparent}
+.manifesto-hero .eyebrow{color:#334155}
+.manifesto-hero h1{color:#101b2c;font-size:clamp(2rem,4vw,3rem);line-height:1.15;letter-spacing:-.03em;margin:14px 0}
+.manifesto-lead{font-size:1.17rem;line-height:1.7;color:#334155;max-width:850px;margin:0 0 20px}
+.article-meta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;color:#475569;font-size:.88rem;border-block:1px solid #cbd5e1;padding:12px 0}
+.article-disclosure{background:#0b1525;color:#fff;border:1px solid #c9a45b;border-radius:4px;padding:5px 9px;font-weight:700;text-decoration:none}
+.manifesto-grid{display:grid;grid-template-columns:minmax(210px,260px) minmax(0,760px);gap:clamp(24px,4vw,56px);max-width:1080px;margin:auto;align-items:start}
+.manifesto-toc{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:18px;position:sticky;top:24px;min-width:0}
+.manifesto-toc p{font-weight:750;color:#172235;margin:0 0 12px}
+.manifesto-toc ol{padding-left:1.3rem;margin:0;font-size:.88rem;line-height:1.55}
+.manifesto-toc li{margin:.5em 0}
+.manifesto-copy{min-width:0;font-size:1.06rem;line-height:1.8;color:#334155;overflow-wrap:anywhere}
+.manifesto-copy :is(p,li){color:#334155}
+.manifesto-copy h2{font-size:clamp(1.4rem,2.4vw,1.8rem);line-height:1.25;color:#101b2c;margin:1.8em 0 .65em;letter-spacing:-.02em;border-bottom:1px solid #cbd5e1;padding-bottom:8px;scroll-margin-top:100px}
+.manifesto-copy h2:first-child{margin-top:0}
 .manifesto-copy p{margin:0 0 1.15em}
 .manifesto-copy ol,.manifesto-copy ul{padding-left:1.4em}
 .manifesto-copy li{padding-left:.3em;margin:.55em 0}
 .manifesto-copy strong{color:#15233a}
-.manifesto-copy a{color:#145c91;text-decoration:underline;text-underline-offset:3px}
-@media(max-width:640px){.manifesto-copy{font-size:1rem}.manifesto-copy h2{font-size:1.45rem}.manifesto-lead{font-size:1.05rem}}
+.manifesto-copy a,.manifesto-toc a,.manifesto-related a{color:#145c91;text-decoration:underline;text-underline-offset:3px}
+.manifesto-related{max-width:1080px;margin:40px auto 0;border-top:1px solid #cbd5e1;padding-top:20px}
+.manifesto-related h2{color:#101b2c;font-size:1.4rem}
+.manifesto-related ul{display:flex;gap:12px 24px;flex-wrap:wrap;padding-left:1.2em}
+@media(max-width:800px){.manifesto-grid{grid-template-columns:minmax(0,1fr)}.manifesto-toc{position:static}.manifesto-copy{font-size:1rem}.manifesto-lead{font-size:1.05rem}}
 </style>

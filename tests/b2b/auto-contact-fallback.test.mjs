@@ -23,5 +23,6 @@ test("Normal secured AutoDanini lead flow and transparent acknowledgement remain
  assert.match(source,/response\.status!==202/);
  assert.match(source,/data\.accepted!==true/);
  assert.match(source,/!data\.reference/);
- assert.match(source,/getResponse\(widget\)/);
+ assert.match(source,/callback:\(token: string\)=>\{verificationToken=token/);
+ assert.match(source,/const token=verificationToken;/);
 });

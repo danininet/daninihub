@@ -14,11 +14,8 @@ const legalLinks = [
   <div class="wrap">
     <div>
       <b>DANINI</b>
-      <a class="footer-ai-badge" href={isDe ? "/de/ueber-danini/" : "/sr/o-danini/"} aria-label={isDe ? "DANINI KI-Transparenz und Mission" : "DANINI AI transparentnost i misija"}>
-        <img src={isDe ? "/images/danini-ki-mit-menschen.svg" : "/images/danini-ai-uz-coveka.svg"} alt={isDe ? "KI mit Menschen — offen und verantwortungsvoll" : "AI uz čoveka — transparentno i odgovorno"} loading="lazy" />
-      </a>
       <div class="footer-ai-disclosure">
-        <a class="ai-disclosure-label" href={`/${locale}/ai-transparenz/`}>{isDe ? "KI-GESTÜTZT" : "AI KORIŠĆEN"}</a>
+        <a class="ai-disclosure-label" href={`/${locale}/ai-transparenz/`}><span class="ai-mark" aria-hidden="true">AI</span><span>{isDe ? "KI-GESTÜTZT" : "AI KORIŠĆEN"}</span></a>
         <p class="micro">{isDe ? "KI unterstützt die Erstellung und Bearbeitung von DANINI-Inhalten. Der Hinweis ist keine Aussage über eine vollständig automatisierte Dienstleistung." : "AI podržava izradu i obradu DANINI sadržaja. Oznaka ne znači da je usluga potpuno automatizovana."}</p>
       </div>
       <p class="micro">{isDe ? "© 2026 DANINI. Alle Rechte vorbehalten." : "© 2026 DANINI. Sva prava zadržana."}</p>
@@ -30,10 +27,9 @@ const legalLinks = [
   </div>
 </footer>
 <style>
-.footer-ai-badge{display:block;width:min(100%,310px);margin:14px 0}
-.footer-ai-badge img{display:block;width:100%;height:auto}
 .footer-ai-disclosure{max-width:310px;margin:12px 0}
-.ai-disclosure-label{display:inline-block;background:#0b1525;color:#fff;border:2px solid #e7c77f;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:800;line-height:1.4;letter-spacing:.04em;text-decoration:none}
+.ai-disclosure-label{display:inline-flex;align-items:center;gap:8px;background:#0b1525;color:#fff;border:1px solid #e7c77f;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:750;line-height:1.4;letter-spacing:.03em;text-decoration:none}
 .ai-disclosure-label:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-.footer-ai-disclosure p{margin:6px 0 0}
+.ai-mark{display:grid;place-items:center;background:#e7c77f;color:#0b1525;border-radius:5px;width:28px;height:28px;font-size:12px;font-weight:850}
+.footer-ai-disclosure p{margin:8px 0 0;color:#d1dbe8;line-height:1.5}
 </style>

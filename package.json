@@ -55,23 +55,30 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "mysql2": "^3.23.1",
+    "jose": "^6.2.17",
+    "mysql2": "^3.26.0",
     "openai": "^6.35.0",
     "pdfkit": "^0.18.0",
-    "stripe": "^22.1.0",
-    "jose": "^6.2.17"
+    "stripe": "^22.1.0"
   },
   "overrides": {
     "body-parser": "2.4.0",
     "proxy-addr": "2.0.8",
-    "qs": "6.17.1"
+    "qs": "6.17.1",
+    "unifont": {
+      "undici": "^8.14.1"
+    },
+    "glob": {
+      "minimatch": "^11.0.10"
+    },
+    "undici@7": "7.30.4"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@cloudflare/workers-types": "^5.20261113.1",
     "@fontsource-variable/inter": "^5.3.0",
     "@playwright/test": "^1.65.0",
-    "astro": "^7.4.11",
+    "astro": "^7.4.14",
     "cookie": "^2.0.2",
     "esbuild": "0.28.2",
     "lighthouse": "^13.6.0",
@@ -79,6 +86,6 @@
     "prettier-plugin-astro": "^1.1.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "wrangler": "^4.161.0"
+    "wrangler": "^4.171.1"
   }
 }

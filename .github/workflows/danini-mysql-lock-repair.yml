@@ -28,7 +28,7 @@ jobs:
           const p=JSON.parse(fs.readFileSync('package.json','utf8'));
           p.dependencies.mysql2='3.26.0';
           p.devDependencies.astro='7.4.14';
-          p.overrides={...p.overrides,miniflare:{...(typeof p.overrides?.miniflare==='object'?p.overrides.miniflare:{}),undici:'7.30.4'},unifont:{...(typeof p.overrides?.unifont==='object'?p.overrides.unifont:{}),undici:'8.14.1'}};
+          p.overrides={...p.overrides,'undici@7.30.1':'7.30.4','undici@8.12.4':'8.14.1',miniflare:{...(typeof p.overrides?.miniflare==='object'?p.overrides.miniflare:{}),undici:'7.30.4'},unifont:{...(typeof p.overrides?.unifont==='object'?p.overrides.unifont:{}),undici:'8.14.1'}};
           fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
           // Force npm to resolve the vulnerable nested packages instead of reusing stale lock entries.
           const l=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
@@ -38,6 +38,11 @@ jobs:
           fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n');
           NODE
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          # If npm still reuses a stale transitive dependency, resolve from a clean lock.
+          if node -e "process.exit(Object.entries(require('./package-lock.json').packages).some(([k,v])=>k.endsWith('/undici')&&['7.30.1','8.12.4'].includes(v.version))?0:1)"; then
+            rm package-lock.json
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
           node <<'NODE'
           const assert=require('node:assert/strict');
           const lock=require('./package-lock.json');
@@ -54,6 +59,9 @@ jobs:
           NODE
           git rev-parse HEAD > danini-lock-base.txt
           git diff -- package.json package-lock.json > danini-lock.patch
+          git diff --stat -- package.json package-lock.json
+          git diff -- package.json
+          node -e "const l=require('./package-lock.json');console.log(JSON.stringify(Object.entries(l.packages).filter(([k])=>/(mysql2|undici|astro|internal-helpers|runtime)$/.test(k)).map(([k,v])=>[k,v.version])))"
       - uses: actions/upload-artifact@v4
         with:
           name: danini-dependency-lock-patch

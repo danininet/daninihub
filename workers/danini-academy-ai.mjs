@@ -63,9 +63,11 @@ export async function quota(env,ip){
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip));
   const hash=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
   const now=Math.floor(Date.now()/1000),date=new Date().toISOString().slice(0,10),expiry=now+90000;
-  // Global reservation first; one atomic UPSERT is used per bucket.
-  // A rejected per-IP request can consume a global slot; never enables overrun.
-  for(const [key,limit] of [['academy-ai-global:'+date,LIMIT_GLOBAL_DAY],['academy-ai-ip:'+date+':'+hash,LIMIT_PER_IP_DAY]]){
+  const globalBucket=['academy-ai-global:'+date,LIMIT_GLOBAL_DAY];
+  const visitorBucket=['academy-ai-ip:'+date+':'+hash,LIMIT_PER_IP_DAY];
+  // Reject limited Hostinger visitors before they can exhaust shared slots.
+  const buckets=env.HOSTINGER_VISITOR_RATE_KEY?[visitorBucket,globalBucket]:[globalBucket,visitorBucket];
+  for(const [key,limit] of buckets){
    const row=await env.DANINI_DB.prepare(
     'INSERT INTO rate_buckets(key,count,expires_at) VALUES (?,1,?) '+
     'ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires_at<? THEN 1 ELSE count+1 END, '+
@@ -107,7 +109,7 @@ export async function academyAiRoute(request,env={}){
  catch{return json({error:'invalid_json'},400)}
  const data=validate(payload);if(!data)return json({error:'invalid_fields'},400);
  if(!await verifyHuman(request,env,data.token))return json({error:'human_verification_failed'},403);
- const budget=await quota(env,request.headers.get('cf-connecting-ip')||env.HOSTINGER_SHARED_RATE_KEY);
+ const budget=await quota(env,env.HOSTINGER_VISITOR_RATE_KEY||request.headers.get('cf-connecting-ip')||env.HOSTINGER_SHARED_RATE_KEY);
  if(budget==='limited')return json({error:'academy_ai_daily_limit'},429);
  if(budget!=='ok')return json({error:'academy_ai_quota_unavailable'},503);
  let value;

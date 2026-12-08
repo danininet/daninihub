@@ -1,5 +1,6 @@
 'use strict';
 // Native Academy AI and site assistant, sharing the existing Academy workspace.
+const {createHmac,randomBytes,timingSafeEqual}=require('node:crypto');
 const {academyContext}=require('./hostinger-academy.cjs');
 const {publicDomainEnabled}=require('./hostinger-assets.cjs');
 const {createImportOSStore}=require('./importos-store.js');
@@ -35,6 +36,18 @@ function aiContext(env,host){
   // Never use a client-supplied address for quotas or Turnstile remoteip.
   HOSTINGER_VEHICLE_ENABLED:enabled&&!staging&&env.HOSTINGER_VEHICLE_ANALYSIS_ENABLED==='true'?'true':'false',
   HOSTINGER_SHARED_RATE_KEY:staging?'hostinger-shared-test':'hostinger-shared-public'};
+}
+const VISITOR_COOKIE='__Host-danini_ai_visitor';
+function visitorQuota(cookieHeader,secret){
+ const sign=id=>createHmac('sha256',secret).update('danini-ai-visitor:'+id).digest('hex');
+ const token=String(cookieHeader||'').split(';').map(value=>value.trim())
+  .find(value=>value.startsWith(VISITOR_COOKIE+'='))?.slice(VISITOR_COOKIE.length+1);
+ if(/^[a-f0-9]{32}\.[a-f0-9]{64}$/.test(token||'')){
+  const [id,signature]=token.split('.');
+  if(timingSafeEqual(Buffer.from(signature,'hex'),Buffer.from(sign(id),'hex')))return {key:'visitor:'+id};
+ }
+ const id=randomBytes(16).toString('hex');
+ return {key:'visitor:'+id,cookie:VISITOR_COOKIE+'='+id+'.'+sign(id)+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=86400'};
 }
 function mountHostingerAI(app,express,env=process.env,deps={}){
  const {connectionOptions}=createImportOSStore({env});
@@ -88,9 +101,23 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
      try{await authenticate(request,{...context,DANINI_DB:db});}
      catch(e){return res.status(e.status===401?401:503).json({error:e.status===401?'login_required':'test_auth_unavailable'});}
     }
+    let identity;
+    if(!staging&&kind!=='vehicle'&&method==='POST'){
+     const cookie=headers.get('cookie');
+     const {authenticate,COOKIE}=await import('./src/academy/auth.mjs');
+     if(cookie?.split(';').some(value=>value.trim().startsWith(COOKIE+'='))){
+      try{
+       const actor=await authenticate(request,{...context,DANINI_DB:db});
+       const digest=createHmac('sha256',context.DANINI_TURNSTILE_SECRET).update('danini-ai-account:'+actor.userId).digest('hex');
+       identity={key:'account:'+digest.slice(0,48)};
+      }catch(e){if(e.status!==401)throw e;}
+     }
+     identity??=visitorQuota(cookie,context.DANINI_TURNSTILE_SECRET);
+    }
     const handler=kind==='vehicle'?(await import('./workers/danini-vehicle-analysis.mjs')).handleVehicleAnalysis:kind==='academy'?(await import('./workers/danini-academy-ai.mjs')).academyAiRoute:(await import('./workers/danini-site-assistant.mjs')).siteAssistantRoute;
-    const response=await handler(request,{...context,DANINI_DB:db,AI:kind==='vehicle'?vehicleAI:ai,...(kind==='vehicle'?{PARTNERS:vehicleCounters}: {})});
+    const response=await handler(request,{...context,DANINI_DB:db,HOSTINGER_VISITOR_RATE_KEY:identity?.key,AI:kind==='vehicle'?vehicleAI:ai,...(kind==='vehicle'?{PARTNERS:vehicleCounters}: {})});
     res.set(Object.fromEntries(response.headers));
+    if(identity?.cookie)res.append('Set-Cookie',identity.cookie);
     return res.status(response.status).send(await response.text());
    }catch{return res.status(503).json({error:'ai_service_unavailable'});}
   };
@@ -98,4 +125,4 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
   return send();
  });
 }
-module.exports={aiContext,mountHostingerAI,ROUTES};
+module.exports={aiContext,mountHostingerAI,ROUTES,visitorQuota};

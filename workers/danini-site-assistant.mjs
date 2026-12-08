@@ -153,7 +153,7 @@ export async function siteAssistantRoute(request,env={}){
   if(linked.error)return json({error:linked.error},linked.status);
  }
  if(!await verifyHuman(request,env,data.turnstileToken,'danini-assistant'))return json({error:'human_verification_failed'},403);
- const ip=request.headers.get('cf-connecting-ip')||env.HOSTINGER_SHARED_RATE_KEY;const budget=await quota(env,ip);
+ const ip=env.HOSTINGER_VISITOR_RATE_KEY||request.headers.get('cf-connecting-ip')||env.HOSTINGER_SHARED_RATE_KEY;const budget=await quota(env,ip);
  if(budget==='limited')return json({error:'assistant_daily_limit'},429);
  if(budget!=='ok')return json({error:'assistant_quota_unavailable'},503);
  const lang=data.language,quality=env.HOSTINGER_AI_TEST_CONTEXT===true;let ai;

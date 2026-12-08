@@ -6,10 +6,10 @@ interface Props { locale: Locale; kind: "about" | "method" }
 const { locale, kind } = Astro.props;
 const de = locale === "de";
 const slug = kind === "about" ? (de ? "ueber-danini" : "o-danini") : (de ? "danini-methode" : "danini-metoda");
-const title = kind === "about" ? (de ? "Über DANINI — unsere Mission, KI-Haltung und Arbeitsweise" : "O DANINI — naša misija, AI stav i način rada") : (de ? "Die DANINI-Methode — Frag KI, KI fragt zurück" : "DANINI metoda — Pitaj AI, AI pita tebe");
+const title = kind === "about" ? (de ? "Über DANINI: KI, Methode und Akademie" : "O DANINI: AI, metoda rada i Akademija") : (de ? "Die DANINI-Methode — Frag KI, KI fragt zurück" : "DANINI metoda — Pitaj AI, AI pita tebe");
 const intro = kind === "about" ? (de
-  ? "DANINI entwickelt eine menschzentrierte Arbeitsweise mit KI: transparent, kritisch und auf konkrete nächste Schritte ausgerichtet."
-  : "DANINI razvija način rada uz AI u kojem je čovek u centru: transparentno, kritički i usmereno ka konkretnim koracima.")
+  ? "DANINI erklärt verantwortungsvollen KI-Einsatz, gezielte Rückfragen, Quellenprüfung und praktische Bildung für Menschen und Unternehmen im DACH-Balkan-Raum."
+  : "DANINI objašnjava odgovornu primenu AI, ciljana potpitanja, proveru izvora i praktičnu edukaciju za ljude i firme na tržištima DACH i Balkana.")
   : (de
   ? "Nicht jede schnelle Antwort ist die richtige Entscheidung. Wir fragen gezielt nach, überprüfen Annahmen und dokumentieren die nächsten Schritte."
   : "Nije svaki brz odgovor i dobra odluka. Postavljamo ciljna potpitanja, proveravamo pretpostavke i dokumentujemo sledeće korake.");
@@ -29,7 +29,7 @@ const steps = de ? [
   ["06", "Izvršenje", "Izvršiti dogovoreno i dokumentovati rezultat."]
 ];
 ---
-<Base locale={locale} slug={slug} title={title} description={intro}>
+<Base locale={locale} slug={slug} title={title} description={intro} article={kind === "about"}>
   {kind === "about" ? <AboutManifesto locale={locale} /> : <>
     <section class="section master-intro">
       <div class="wrap">

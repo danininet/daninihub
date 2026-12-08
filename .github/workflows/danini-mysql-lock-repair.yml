@@ -1,20 +1,55 @@
-name: DANINI MySQL dependency lock repair (read-only)
+name: DANINI dependency lock repair (read-only)
 on:
   push:
     branches: [fix/patch-vulnerabilities-c501b3bc-1796036645]
+    paths: ['.github/workflows/danini-mysql-lock-repair.yml']
+  pull_request:
+    branches: [hostinger/runtime-gateway-20261125]
     paths: ['.github/workflows/danini-mysql-lock-repair.yml']
 permissions:
   contents: read
 jobs:
   lock:
+    if: github.event_name == 'push' || github.head_ref == 'fix/patch-vulnerabilities-c501b3bc-1796036645'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: hostinger/runtime-gateway-20261125
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
-          npm install mysql2@3.25.0 --save-exact --package-lock-only --ignore-scripts --no-audit --no-fund
-          node -e "const l=require('./package-lock.json');if(l.packages['node_modules/mysql2'].version!=='3.25.0')process.exit(1)"
-          git diff -- package.json package-lock.json
+      - name: Generate targeted lock update from current Hostinger base
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const p=JSON.parse(fs.readFileSync('package.json','utf8'));
+          p.dependencies.mysql2='3.26.0';
+          p.overrides={...p.overrides,miniflare:{...(typeof p.overrides?.miniflare==='object'?p.overrides.miniflare:{}),undici:'7.30.4'},unifont:{...(typeof p.overrides?.unifont==='object'?p.overrides.unifont:{}),undici:'8.14.1'}};
+          fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          NODE
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const lock=require('./package-lock.json');
+          assert.equal(lock.packages['node_modules/mysql2'].version,'3.26.0');
+          const undici=Object.entries(lock.packages).filter(([k])=>/(^|\/)undici$/.test(k));
+          assert.ok(undici.length>0);
+          for(const [k,v] of undici){assert.ok(['7.30.4','8.14.1'].includes(v.version),k+' '+v.version);assert.ok(v.integrity,k+' missing integrity');}
+          console.log(undici.map(([k,v])=>k+' '+v.version).join('\n'));
+          NODE
+          git rev-parse HEAD > danini-lock-base.txt
+          git diff -- package.json package-lock.json > danini-lock.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: danini-dependency-lock-patch
+          path: |
+            danini-lock-base.txt
+            danini-lock.patch
+            package.json
+            package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Full dependency audit
+        run: npm audit --audit-level=high

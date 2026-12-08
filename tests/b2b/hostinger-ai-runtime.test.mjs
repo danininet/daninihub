@@ -183,3 +183,33 @@ test('assistant accepts bounded structured provider formats and rejects invalid 
  const ai=provider.createWorkersAI({token:'fake',reserve:async()=>true,fetcher:async()=>assert.fail('quality model must not run without staging scope')});
  await assert.rejects(ai.run(provider.QUALITY_TEXT,{messages:[{role:'system',content:'test'},{role:'user',content:'test'}],max_tokens:420}));
 });
+
+test('production visitor identity persists, stays distinct and rejects tampering',()=>{
+ const first=runtime.visitorQuota('', 'test-key');
+ const second=runtime.visitorQuota('', 'test-key');
+ const token=first.cookie.split(';')[0];
+ assert.notEqual(first.key,second.key);
+ assert.match(first.cookie,/Path=\/; HttpOnly; Secure; SameSite=Strict/);
+ assert.deepEqual(runtime.visitorQuota(token,'test-key'),{key:first.key});
+ const forged=token.slice(0,-1)+(token.endsWith('0')?'1':'0');
+ assert.notEqual(runtime.visitorQuota(forged,'test-key').key,first.key);
+ assert.notEqual(runtime.visitorQuota(token,'different-key').key,first.key);
+});
+
+test('limited production visitor cannot consume a shared AI slot',async()=>{
+ const {quota}=await import('../../workers/danini-academy-ai.mjs');
+ const counts=new Map();
+ const env={HOSTINGER_VISITOR_RATE_KEY:'visitor-one',DANINI_DB:{
+  prepare:()=>({bind:key=>({first:async()=>{
+   const count=(counts.get(key)||0)+1;
+   counts.set(key,count);
+   return {count};
+  }})})
+ }};
+ assert.equal(await quota(env,'visitor-one'),'ok');
+ assert.equal(await quota(env,'visitor-one'),'ok');
+ assert.equal(await quota(env,'visitor-one'),'limited');
+ assert.equal(await quota(env,'visitor-two'),'ok');
+ const global=[...counts.entries()].find(([key])=>key.startsWith('academy-ai-global:'));
+ assert.equal(global[1],3);
+});

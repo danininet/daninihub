@@ -28,7 +28,8 @@ jobs:
           const p=JSON.parse(fs.readFileSync('package.json','utf8'));
           p.dependencies.mysql2='3.26.0';
           p.devDependencies.astro='7.4.14';
-          p.overrides={...p.overrides,'undici@>=7.0.0 <7.30.4':'7.30.4','undici@>=8.0.0 <8.14.1':'8.14.1','minimatch@>=11.0.0 <11.0.10':'11.0.10'};
+          p.devDependencies.wrangler='4.161.0';
+          p.overrides={...p.overrides,wrangler:{undici:'7.30.4',miniflare:{undici:'7.30.4'}},miniflare:{undici:'7.30.4'},unifont:{undici:'8.14.1'},glob:{minimatch:'11.0.10'}};
           fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
           // Force npm to resolve the vulnerable nested packages instead of reusing stale lock entries.
           const l=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
@@ -38,11 +39,9 @@ jobs:
           fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n');
           NODE
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          # If npm still reuses a stale transitive dependency, resolve from a clean lock.
-          if node -e "process.exit(Object.entries(require('./package-lock.json').packages).some(([k,v])=>k.endsWith('/undici')&&!['7.30.4','8.14.1'].includes(v.version))?0:1)"; then
-            rm package-lock.json
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          fi
+          echo DANINI_CANDIDATE_PATCH_START
+          git -c color.ui=false diff -- package.json package-lock.json
+          echo DANINI_CANDIDATE_PATCH_END
           node <<'NODE'
           const assert=require('node:assert/strict');
           const lock=require('./package-lock.json');

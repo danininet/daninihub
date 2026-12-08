@@ -1,0 +1,20 @@
+name: DANINI MySQL dependency lock repair (read-only)
+on:
+  push:
+    branches: [fix/patch-vulnerabilities-c501b3bc-1796036645]
+    paths: ['.github/workflows/danini-mysql-lock-repair.yml']
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install mysql2@3.25.0 --save-exact --package-lock-only --ignore-scripts --no-audit --no-fund
+          node -e "const l=require('./package-lock.json');if(l.packages['node_modules/mysql2'].version!=='3.25.0')process.exit(1)"
+          git diff -- package.json package-lock.json

@@ -90,10 +90,12 @@ const de = locale === "de";
     } catch { /* malformed/blocked storage must not affect contact form */ }
     let widget: string | null = null;
     let verified = false;
+    let verificationToken = "";
     let busy = false;
     let emailFallback = false;
     const verificationPrompt = de?"Bitte die Sicherheitsprüfung abschließen.":"Završite bezbednosnu proveru.";
     const disabled = () => {
+      verificationToken = "";
       verified = false;
       emailFallback = true;
       submit.disabled = false;
@@ -101,8 +103,9 @@ const de = locale === "de";
       status.textContent = de ? "Online-Versand nicht verfügbar. Diese Schaltfläche öffnet nur einen E-Mail-Entwurf. Bitte selbst absenden." : "Automatsko slanje nije dostupno. Dugme otvara samo nacrt e-maila koji sami morate poslati.";
     };
     const reset = () => {
+      verificationToken = "";
       verified = false; submit.disabled = true;
-      try { if (widget) captchaApi()?.reset(widget); } catch { disabled(); }
+      try { if (widget !== null) captchaApi()?.reset(widget); } catch { disabled(); }
     };
     const init = async () => {
       try {
@@ -120,7 +123,8 @@ const de = locale === "de";
               sitekey:config.turnstileSiteKey,
               action:"business-contact",
               language:de?"de":"sr",
-              callback:()=>{verified=true;if(!busy)submit.disabled=false;if(status.textContent===verificationPrompt)status.textContent="";},
+              callback:(token: string)=>{verificationToken=token;verified=Boolean(token);if(!busy)submit.disabled=!verified;if(status.textContent===verificationPrompt)status.textContent="";},
+              "timeout-callback":reset,
               "expired-callback":reset,
               "error-callback":disabled
             });
@@ -142,11 +146,11 @@ const de = locale === "de";
         status.textContent = de ? "E-Mail-Entwurf geöffnet, sofern ein E-Mail-Programm vorhanden ist. Versand nicht bestätigt." : "Nacrt je otvoren ako postoji e-mail program. Slanje nije potvrđeno.";
         return;
       }
-      if (!verified || !widget) {
+      if (!verified || widget === null) {
         status.textContent = de ? "Bitte die Sicherheitsprüfung abschließen." : "Najpre završite bezbednosnu proveru.";
         return;
       }
-      const token=captchaApi()?.getResponse(widget);
+      const token=verificationToken;
       if(!token){reset();return;}
       const values=new FormData(form);
       const intent=String(values.get("intent")||"");

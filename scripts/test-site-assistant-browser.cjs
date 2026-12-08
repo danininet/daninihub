@@ -4,7 +4,14 @@ const {chromium}=require('@playwright/test');
 const BASE=process.env.SITE_ASSISTANT_TEST_ORIGIN||'http://127.0.0.1:4321';
 async function scenario(browser,locale,section,width){
  const context=await browser.newContext({viewport:{width,height:width<650?820:950}});
- await context.addInitScript(()=>{window.turnstile={render:()=>7,getResponse:()=>'mock-site-helper-turnstile',reset:()=>{}}});
+ await context.addInitScript(()=>{
+  let options;
+  window.turnstile={
+   render:(_target,config)=>{options=config;queueMicrotask(()=>config.callback?.('mock-site-helper-turnstile'));return 0;},
+   getResponse:()=>'',
+   reset:()=>{if(options)queueMicrotask(()=>options.callback?.('mock-site-helper-turnstile'));}
+  };
+ });
  const page=await context.newPage();
  const calls=[],errs=[];page.on('pageerror',e=>errs.push(e.message));
  await page.route('**/api/academy/assistant/**',async route=>{
@@ -60,7 +67,14 @@ async function scenario(browser,locale,section,width){
 }
 async function statusRecovery(browser,locale){
  const context=await browser.newContext({viewport:{width:390,height:844}});
- await context.addInitScript(()=>{window.turnstile={render:()=>7,getResponse:()=>'mock-site-helper-turnstile',reset:()=>{}}});
+ await context.addInitScript(()=>{
+  let options;
+  window.turnstile={
+   render:(_target,config)=>{options=config;queueMicrotask(()=>config.callback?.('mock-site-helper-turnstile'));return 0;},
+   getResponse:()=>'',
+   reset:()=>{if(options)queueMicrotask(()=>options.callback?.('mock-site-helper-turnstile'));}
+  };
+ });
  const page=await context.newPage();let online=false;
  await page.route('**/api/academy/assistant/status',route=>route.fulfill({status:200,contentType:'application/json',
   body:JSON.stringify({enabled:online,siteKey:online?'0x000000000000TEST':null})}));

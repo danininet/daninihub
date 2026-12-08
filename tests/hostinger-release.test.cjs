@@ -41,7 +41,9 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.equal(page.status, 200);
     assert.match(page.headers.get('content-security-policy'), /form-action 'self'/);
     assert.match(page.headers.get('content-security-policy'), /https:\/\/challenges\.cloudflare\.com/);
-    assert.match(await page.text(), /data-business-submit/);
+    const html = await page.text();
+    assert.match(html, /data-business-submit/);
+    assert.ok(html.includes(lang === 'de' ? 'KI-GESTÜTZT' : 'AI KORIŠĆEN'), 'explicit AI disclosure');
   }
   for (const route of ['/api/health', '/portal/', '/operator/sandbox-checkout/', '/auto/admin.html', '/downloads/private.pdf', '/hostinger-preview.cjs']) {
     assert.equal((await fetch(base + route)).status, 404, route);
@@ -75,7 +77,7 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
   for (const route of ['/de/business/', '/sr/business/', '/auto/']) {
     assert.equal((await onHost(primary, route)).status, 200, route);
   }
-  for (const route of ['/portal/', '/owner/', '/operator/sandbox-checkout/', '/hostinger-b2b-recovery.cjs']) {
+  for (const route of ['/admin.html', '/nalog.html', '/portal/', '/owner/', '/operator/sandbox-checkout/', '/hostinger-b2b-recovery.cjs']) {
     const privateRoute = await onHost(primary, route);
     assert.equal(privateRoute.status, 404, route);
     assert.match(privateRoute.headers['x-robots-tag'], /noindex/);

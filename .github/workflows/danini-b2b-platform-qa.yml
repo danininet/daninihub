@@ -72,7 +72,7 @@ jobs:
         run: |
           node --test tests/hostinger-release.test.cjs tests/b2b/hostinger-production-host-guards.test.mjs
           node --test tests/academy/activation-config.test.mjs tests/academy/customer-auth.test.mjs tests/academy/workspace.test.mjs
-          node --test tests/b2b/business-contact.test.mjs tests/b2b/vehicle-analysis.test.mjs tests/b2b/ai-intake.test.mjs tests/b2b/gmail-intake.test.mjs
+          node --import tsx --test tests/b2b/business-contact.test.mjs tests/b2b/vehicle-analysis.test.mjs tests/b2b/ai-intake.test.mjs tests/b2b/gmail-intake.test.mjs
       - run: node --test tests/hostinger-layout.test.cjs tests/hostinger-staging-health.test.cjs tests/hostinger-native-gmail.test.cjs tests/hostinger-gmail-job.test.cjs
 
   builder-browser:

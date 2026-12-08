@@ -1,6 +1,7 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import DaniniIcon from "../../../components/DaniniIcon.astro";
+import AutoOntologyExercise from "../../../components/AutoOntologyExercise.astro";
 export function getStaticPaths(){return ["de","sr"].map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale as "de" | "sr";
 const de=locale==="de";
@@ -59,6 +60,7 @@ const prompts=de?[
  <li>01 · {de?"Nische":"Niša"}</li><li>02 · {de?"Markt":"Tržište"}</li><li>03 · {de?"Angebot":"Ponuda"}</li><li>04 · {de?"Online-Auftritt":"Online prisustvo"}</li><li>05 · {de?"Abläufe":"Operacije"}</li><li>06 · {de?"Validierung":"Validacija"}</li>
  </ol>
 </div></section>
+<AutoOntologyExercise locale={locale} />
 <section class="ed-map" aria-labelledby="ed-map-heading"><div class="wrap">
  <div class="ed-map-head"><p class="ed-kicker">{de?"DREI SCHRITTE · EIN ERGEBNIS":"TRI KORAKA · JEDAN REZULTAT"}</p>
  <h2 id="ed-map-heading">{de?"Aus einer Idee wird ein prüfbares Angebot.":"Od ideje do ponude koju možeš da proveriš."}</h2>

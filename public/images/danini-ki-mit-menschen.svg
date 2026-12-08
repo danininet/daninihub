@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 150" role="img" aria-labelledby="title desc">
-<title id="title">DANINI — KI mit Menschen</title><desc id="desc">Wir nutzen KI offen und verantwortungsvoll. Menschen setzen Ziele, prüfen und entscheiden.</desc>
-<defs><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe7a0"/><stop offset=".48" stop-color="#d6a94e"/><stop offset="1" stop-color="#9d7028"/></linearGradient></defs>
-<rect x="2" y="2" width="636" height="146" rx="28" fill="#0b1525" stroke="url(#gold)" stroke-width="4"/>
-<circle cx="76" cy="75" r="55" fill="#102b49" stroke="url(#gold)" stroke-width="3"/>
-<path d="M43 91c9-22 20-30 33-30s25 8 34 30M57 51c0-12 8-20 19-20s19 8 19 20-8 20-19 20-19-8-19-20Z" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-<path d="M76 31V21m-22 16-8-8m52 8 8-8M40 77H29m94 0h-11" stroke="#e4bd70" stroke-width="3" stroke-linecap="round"/>
-<path d="M64 96q12-9 24 0v15q-12-9-24 0Z" fill="none" stroke="#e4bd70" stroke-width="3"/>
-<text x="150" y="67" font-family="Arial,sans-serif" font-size="39" font-weight="800" fill="#fff">KI MIT MENSCHEN</text>
-<text x="152" y="105" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="2" fill="#e7c77f">OFFEN UND VERANTWORTUNGSVOLL</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 164" role="img" aria-labelledby="title desc">
+<title id="title">DANINI — KI, die Menschen stärkt</title><desc id="desc">KI im Dienst des Menschen. Offen, nachvollziehbar und verantwortungsvoll.</desc>
+<defs><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe7a0"/><stop offset=".5" stop-color="#d6a94e"/><stop offset="1" stop-color="#9d7028"/></linearGradient></defs>
+<rect x="2" y="2" width="716" height="160" rx="28" fill="#0b1525" stroke="url(#gold)" stroke-width="4"/>
+<circle cx="82" cy="82" r="59" fill="#102b49" stroke="url(#gold)" stroke-width="3"/>
+<path d="M47 98c9-22 21-31 35-31s26 9 35 31M62 54c0-12 8-21 20-21s20 9 20 21-8 21-20 21-20-9-20-21Z" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<path d="M82 32V22m-23 16-8-8m54 8 8-8M43 81H31m102 0h-12" stroke="#e4bd70" stroke-width="3" stroke-linecap="round"/>
+<path d="M69 105q13-9 26 0v15q-13-9-26 0Z" fill="none" stroke="#e4bd70" stroke-width="3"/>
+<text x="164" y="72" font-family="Arial,sans-serif" font-size="37" font-weight="800" fill="#fff">KI, DIE MENSCHEN STÄRKT</text>
+<text x="166" y="112" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="2" fill="#e7c77f">OFFEN · NACHVOLLZIEHBAR · VERANTWORTUNGSVOLL</text>
 </svg>

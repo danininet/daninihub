@@ -42,7 +42,8 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.match(page.headers.get('content-security-policy'), /form-action 'self'/);
     assert.match(page.headers.get('content-security-policy'), /https:\/\/challenges\.cloudflare\.com/);
     const html = await page.text();
-    assert.match(html, /data-business-submit/);
+    assert.doesNotMatch(html, /data-business-submit/);
+    assert.match(html, /mailto:info@daninihub\.com\?subject=DANINI%20-%20Pilotphase/);
     assert.ok(html.includes(lang === 'de' ? 'KI-GESTÜTZT' : 'AI KORIŠĆEN'), 'explicit AI disclosure');
   }
   for (const route of ['/api/health', '/portal/', '/operator/sandbox-checkout/', '/auto/admin.html', '/downloads/private.pdf', '/hostinger-preview.cjs']) {

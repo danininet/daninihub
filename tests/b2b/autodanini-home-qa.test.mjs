@@ -29,10 +29,13 @@ test('Balkan-first copy and sample deliverables are labeled fictional in DE/SR',
  assert.doesNotMatch(home,/KI-Berater und Fahrzeugprüfung/);
 });
 
-test('AutoDanini DE/SR inquiry integrates existing protected lead API and preserves fallback',()=>{
+test('AutoDanini pilot exposes feedback and keeps protected inquiry code available for a later release',()=>{
  const contact=readFileSync('src/components/AutoContact.astro','utf8');
- assert.match(home,/import AutoContact from "\.\/AutoContact\.astro"/);
- assert.match(home,/<AutoContact locale=\{locale\}/);
+ assert.doesNotMatch(home,/<AutoContact\b/);
+ assert.match(home,/id="contact"/);
+ assert.match(home,/mailto:info@daninihub\.com\?subject=DANINI%20-%20Pilotphase/);
+ assert.match(home,/keine Aufträge für kostenpflichtige Dienstleistungen/);
+ assert.match(home,/ne prihvatamo narudžbine za plaćene usluge/);
  assert.match(contact,/id="contact"/);
  assert.match(contact,/data-auto-enquiry data-locale=\{locale\}/);
  assert.match(contact,/fetch\("\/api\/lead\/status"/);

@@ -1,7 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
 import DaniniIcon from "./DaniniIcon.astro";
-import BusinessContact from "./BusinessContact.astro";
 import TenderQuickAudit from "./TenderQuickAudit.astro";
 import type { Locale } from "../lib/content";
 const { locale } = Astro.props as { locale: Locale };
@@ -65,7 +64,7 @@ const offerings = de ? [
         <p class="b-eyebrow">{de ? "BEISPIEL EINES ERGEBNISSES · FIKTIVER FALL" : "PRIMER REZULTATA · IZMIŠLJEN SLUČAJ"}</p>
         <h2 id="business-demo-title">{de ? "Was bekommt ein Unternehmen konkret?" : "Šta firma konkretno dobija?"}</h2>
         <p>{de ? "Beispiel: Ein Produktionsbetrieb vom Balkan möchte einem deutschen Einkäufer antworten. Vor einem Angebot fehlen Menge, Zeichnungsversion und Liefertermin. DANINI bereitet eine prüfbare Rückfrage und einen nächsten Schritt vor." : "Primer: proizvođač sa Balkana dobio je upit nemačkog kupca. Pre izrade ponude nedostaju količina, verzija tehničkog crteža i rok isporuke. DANINI priprema pregled nedostataka i nacrt odgovora na nemačkom."}</p>
-        <a class="b-btn" href="#anfrage">{de ? "Eigenen Geschäftsfall schildern" : "Opiši svoj poslovni slučaj"}</a>
+        <a class="b-btn" href="#anfrage">{de ? "Frage zum Beispiel stellen" : "Postavi pitanje o primeru"}</a>
       </div>
       <div class="b-demo-document">
         <p class="b-demo-stamp">{de ? "DEMO · KEIN KUNDENPROJEKT" : "DEMO · NIJE STVARNI KLIJENT"}</p>
@@ -86,7 +85,7 @@ const offerings = de ? [
         <h2>{de ? "Geschäftsvorbereitung zwischen DACH und Balkan." : "Priprema poslovne saradnje između DACH regiona i Balkana."}</h2>
         <p>{de ? "Lernbeispiele zeigen die strukturierte Vorbereitung von Lieferanten-/RFQ-Unterlagen sowie CBAM- und Nachunternehmer-Dokumentation. Fachliche und rechtliche Prüfungen bleiben bei qualifizierten Stellen." : "Edukativni primeri prikazuju pripremu podataka o dobavljačima, RFQ zahteva, CBAM i dokumentacije podizvođača. Stručne i pravne procene ostaju u nadležnosti kvalifikovanih lica."}</p>
       </div>
-      <div class="b-extra-actions"><a class="b-extra-link" href="#anfrage">{de ? "Anforderungen und Unterlagen zur Vorprüfung beschreiben" : "Opišite zahteve i dostupnu dokumentaciju"} →</a><small class="b-extra-limits">{de ? "Wir bereiten eine erste Anforderungs- und Lieferantenabstimmung vor; keine Garantie für Vermittlung, Vertragspartner oder Geschäftserfolg. Kontaktaufnahme zu Dritten nur nach Freigabe." : "Pomažemo da pripremite specifikaciju i poslovni upit; ne garantujemo pronalazak partnera, ugovor ili posao. Kontaktiranje trećih lica isključivo uz odobrenje."}</small></div>
+      <div class="b-extra-actions"><a class="b-extra-link" href="#anfrage">{de ? "Frage zu den Lernmaterialien stellen" : "Postavite pitanje o edukativnim materijalima"} →</a><small class="b-extra-limits">{de ? "Wir bereiten eine erste Anforderungs- und Lieferantenabstimmung vor; keine Garantie für Vermittlung, Vertragspartner oder Geschäftserfolg. Kontaktaufnahme zu Dritten nur nach Freigabe." : "Pomažemo da pripremite specifikaciju i poslovni upit; ne garantujemo pronalazak partnera, ugovor ili posao. Kontaktiranje trećih lica isključivo uz odobrenje."}</small></div>
     </div>
   </section>
   <TenderQuickAudit locale={locale} />
@@ -103,7 +102,13 @@ const offerings = de ? [
     </div>
   </section>
   <section class="b-section b-extra" aria-labelledby="business-guides-heading"><div class="wrap"><h2 id="business-guides-heading">{de?"Wissen für Ihre Büroprozesse":"Vodiči za poslovne procese"}</h2><p>{de?"Ausführliche Praxisartikel zur strukturierten Anfragebearbeitung, Angebotsvorbereitung und Datenschutz.":"Praktični vodiči za rad sa upitima i administracijom."}</p><ul><li><a href={de?"/de/wissen/anfragemanagement-kleine-unternehmen/":"/sr/wissen/upravljanje-upitima-malih-firmi/"}>{de?"Kundenanfragen strukturiert bearbeiten":"Organizacija poslovnih upita"}</a></li><li><a href={de?"/de/wissen/ki-angebotsvorbereitung/":"/sr/wissen/ai-priprema-poslovne-ponude/"}>{de?"KI-gestützte Angebotsvorbereitung":"E-mail, formular i CRM"}</a></li><li><a href={de?"/de/wissen/dsgvo-kundenanfragen-ki/":"/sr/wissen/gdpr-ai-obrada-upita-klijenata/"}>{de?"DSGVO bei Kundenanfragen und KI":"AI u kancelariji i ljudska kontrola"}</a></li></ul><a class="b-extra-link" href={`/${locale}/wissen/`}>{de?"Alle DANINI Ratgeber":"Svi DANINI vodiči"}</a></div></section>
-  <BusinessContact locale={locale} />
+  <section id="anfrage" class="section white">
+  <div class="wrap">
+    <h2>{de ? "Fragen und Feedback zum Pilotbetrieb" : "Pitanja i utisci o pilot fazi"}</h2>
+    <p>{de ? "Schreiben Sie uns bei Fragen zu den kostenlosen Lernmaterialien und Demos. Derzeit nehmen wir keine Aufträge für kostenpflichtige Dienstleistungen an. Bitte senden Sie keine vertraulichen Unterlagen oder personenbezogenen Daten Dritter." : "Pišite nam ako imate pitanja o besplatnim edukativnim materijalima i demonstracijama. Trenutno ne prihvatamo narudžbine za plaćene usluge. Molimo vas da ne šaljete poverljiva dokumenta ni lične podatke drugih osoba."}</p>
+    <a class="button" href="mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase">{de ? "Frage oder Feedback per E-Mail senden" : "Pošalji pitanje ili utisak mejlom"}</a>
+  </div>
+</section>
 </Base>
 <style>
 /* Business-only clipping of non-content overflow on narrow viewports.

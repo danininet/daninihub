@@ -51,25 +51,20 @@ const fs = require("node:fs");
       assert.match(summary,locale==="de"?/Nicht bestätigt/:/Nije potvrđeno/);
       assert.match(summary,/Zulassungsbescheinigung|Ist das Fahrzeug|Welche|Können Sie|Wartungsrechnungen/);
       const service=await page.locator("#problem-guide-result a").first().getAttribute("href");
-      assert.equal(service,"/"+locale+"/auto-check/#contact","individual enquiry must link to existing protected intake");
+      assert.equal(service,"/"+locale+"/auto-check/#contact","pilot feedback must link to the public contact section");
       await page.locator("#problem-guide-question button").last().click(); // reset
       assert.equal(await page.locator("#problem-guide-history li").count(),0);
       assert.equal(await page.locator("#problem-guide-result").innerText(),"");
       completed++;
     }
-    // Opt-in offer handoff preserves only the fixed answers; no automatic send.
+    // Pilot feedback navigation does not transfer answers or expose an intake form.
     await page.locator("#problem-guide-options button").first().click();
     for(let n=0;n<3;n++)await page.locator("#problem-guide-question .advisor-answer-buttons button").nth(n%3).click();
     await page.locator("#problem-guide-result a").first().click();
     await page.waitForURL("**/"+locale+"/auto-check/#contact");
-    const offerText=await page.locator("form[data-auto-enquiry] textarea[name=source]").inputValue();
-    assert.match(offerText,locale==="de"?/Anfrage zur individuellen Vorprüfung/:/Upit za individualnu predproveru/);
-    assert.match(offerText,locale==="de"?/keine Fahrzeugdaten bestätigt/:/podaci nisu nezavisno potvrđeni/);
-    assert.match(offerText,locale==="de"?/Antworten/:/Odgovori/);
-    assert.equal(await page.locator("form[data-auto-enquiry] select[name=intent]").inputValue(),"documents");
-    assert.equal(await page.locator("form[data-auto-enquiry] input[name=email]").inputValue(),"");
-    assert.equal(await page.locator("form[data-auto-enquiry] button[data-auto-submit]").isDisabled(),false,"fallback is usable when lead API is off");
-    assert.equal(await page.locator("form[data-auto-enquiry]").evaluate(el=>el.checkValidity()),false,"mandatory contact details still protect the handoff");
+    assert.equal(await page.locator("form[data-auto-enquiry]").count(),0);
+    assert.equal(await page.locator('#contact a[href^="mailto:info@daninihub.com"]').count(),1);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem("danini-auto-enquiry-handoff-v1")),null);
     await page.goto(url,{waitUntil:"domcontentloaded"});
     await page.locator("#problem-guide-question button").last().click(); // restart after saved session
     // The short free-form problem stays local, no email, no API submission.
@@ -87,7 +82,7 @@ const fs = require("node:fs");
     await page.locator("#problem-guide-result a[href='#listing']").click();
     assert.ok(await page.locator(".advisor-advanced").evaluate(el=>el.open),"listing analyzer opens on request");
     assert.equal(await page.locator("#listing").count(),1);
-    assert.equal(await page.locator("#advisor-cta").isDisabled(),true,"no unverified lead submission");
+    assert.equal(await page.locator("#advisor-cta").count(),0,"no private inquiry form in the pilot");
     assert.deepEqual(postCalls,[],"free guide must not POST data to backend");
     assert.deepEqual(jsErrors,[],"dialog browser JavaScript exception");
     if(width===320||width===1440){

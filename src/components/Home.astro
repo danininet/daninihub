@@ -1,6 +1,5 @@
 ---
 import Base from "../layouts/Base.astro";
-import AutoContact from "./AutoContact.astro";
 import type { Locale } from "../lib/content";
 const { locale = "de", slug = "" } = Astro.props as { locale: Locale; slug?: string };
 const de = locale === "de";
@@ -80,7 +79,7 @@ const de = locale === "de";
           <p id="universal-risk-summary"></p>
           <ul id="universal-risk-list"></ul>
           <p class="micro">{de ? "Dies ist eine vorsorgliche Checkliste, keine KI-Analyse, Betrugserkennung oder Prüfung des Verkäufers." : "Ovo je preventivna kontrolna lista, ne AI analiza, otkrivanje prevare niti provera prodavca."}</p>
-          <a class="button secondary" href="#contact">{de ? "Persönliche Prüfung anfragen" : "Zatraži ličnu proveru"}</a>
+          <a class="button secondary" href="#contact">{de ? "Frage zur Demo stellen" : "Postavi pitanje o demonstraciji"}</a>
         </div>
         <p class="micro">{de ? "Der nächste Schritt prüft die Quelle und zeigt offene Fragen. Fahrzeugangaben werden nur ausgewertet, wenn der tatsächliche Inseratstext verfügbar ist. Geschützte Portale werden nicht umgangen." : "Naredni korak prepoznaje izvor oglasa i prikazuje šta još treba proveriti. Podaci o vozilu analiziraju se samo kada je sadržaj dostupan; zaštita oglasnika se ne zaobilazi."}</p>
       </div>
@@ -145,7 +144,7 @@ const de = locale === "de";
         <article><b>02</b><h3>{de ? "Verkäufer & Dokumente" : "Prodavac i dokumenta"}</h3><p>{de ? "Fragen zu Fahrzeugpapieren, Servicebelegen und möglicher unabhängiger Prüfung." : "Pitanja o dokumentima, servisu i eventualnom nezavisnom pregledu."}</p></article>
         <article><b>03</b><h3>{de ? "Klare Empfehlung zum nächsten Schritt" : "Jasan sledeći korak"}</h3><p>{de ? "Was belegt ist, was fehlt und was vor einer Anzahlung zu klären ist." : "Šta je potvrđeno, šta nedostaje i šta razjasniti pre kapare."}</p></article>
       </div>
-      <a class="button" href="mailto:info@daninihub.com?subject=AutoDanini%20-%20Vorabpruefung%20eines%20Inserats">{de ? "Inserat zur persönlichen Vorprüfung senden" : "Pošalji oglas za ličnu proveru"}</a>
+      <a class="button" href="#contact">{de ? "Feedback zum Pilot senden" : "Pošalji utisak o pilot fazi"}</a>
       <p class="micro">{de ? "Der Bereich dient der kostenlosen Orientierung. Keine technische Fahrzeuguntersuchung." : "Ova oblast služi besplatnoj orijentaciji. Ovo nije mehanički pregled vozila."}</p>
     </div>
   </section>
@@ -170,10 +169,16 @@ const de = locale === "de";
       <details><summary>{de ? "Kann ein Inseratslink automatisch alle Fahrzeugdaten liefern?" : "Da li sam link oglasa potvrđuje podatke o automobilu?"}</summary><p>{de ? "Nein. Nicht jeder Anbieter gestattet den automatisierten Abruf. Wenn Angaben fehlen, können Sie Text oder einen selbst angefertigten Screenshot für die vorhandene Analyse bereitstellen. Angaben des Verkäufers bleiben unbestätigt." : "Ne. Pristup oglasima zavisi od izvora i dozvola. Kada podaci nedostaju, možete dostaviti tekst ili sopstveni screenshot kroz postojeći alat. Tvrdnje iz oglasa ostaju nepotvrđene dok se nezavisno ne provere."}</p></details>
       <details><summary>{de ? "Was bekomme ich als Ergebnis?" : "Šta dobijam kao rezultat?"}</summary><p>{de ? "Eine strukturierte Übersicht der angegebenen Fakten, fehlenden Nachweise, Fragen an den Verkäufer und nächsten Prüfschritte. Die Lernhilfe ist keine individuelle Beauftragung." : "Strukturisan pregled navedenih podataka, dokaza koji nedostaju, pitanja prodavcu i sledećih provera. Edukativna pomoć ne predstavlja naručivanje individualne usluge."}</p></details>
       <details><summary>{de ? "Ist das Anfrageformular bereits eine Bestellung?" : "Da li slanje formulara znači naručivanje i plaćanje?"}</summary><p>{de ? "Nein. Eine Anfrage verpflichtet nicht zum Kauf. Das vorhandene geschützte Formular sendet erst nach erfolgreicher Sicherheitsprüfung; falls es nicht verfügbar ist, nutzen Sie die angegebene E-Mail-Adresse." : "Ne. Upit nije narudžbina ni plaćanje. Postojeći zaštićeni formular šalje zahtev tek nakon bezbednosne provere; ako nije dostupan, koristite navedeni e-mail."}</p></details>
-      <p><a class="button" href="#contact">{de ? "Fahrzeuganfrage stellen" : "Pošaljite upit za vozilo"}</a></p>
+      <p><a class="button" href="#contact">{de ? "Frage zum Pilotbetrieb stellen" : "Postavite pitanje o pilot fazi"}</a></p>
     </div>
   </section>
-  <AutoContact locale={locale} />
+  <section id="contact" class="section white">
+  <div class="wrap">
+    <h2>{de ? "Fragen und Feedback zum Pilotbetrieb" : "Pitanja i utisci o pilot fazi"}</h2>
+    <p>{de ? "Schreiben Sie uns bei Fragen zu den kostenlosen Lernmaterialien und Demos. Derzeit nehmen wir keine Aufträge für kostenpflichtige Dienstleistungen an. Bitte senden Sie keine vertraulichen Unterlagen oder personenbezogenen Daten Dritter." : "Pišite nam ako imate pitanja o besplatnim edukativnim materijalima i demonstracijama. Trenutno ne prihvatamo narudžbine za plaćene usluge. Molimo vas da ne šaljete poverljiva dokumenta ni lične podatke drugih osoba."}</p>
+    <a class="button" href="mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase">{de ? "Frage oder Feedback per E-Mail senden" : "Pošalji pitanje ili utisak mejlom"}</a>
+  </div>
+</section>
 
   <section class="auto-storage" aria-labelledby="storage-title">
     <div class="wrap">

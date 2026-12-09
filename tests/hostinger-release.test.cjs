@@ -42,7 +42,8 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.match(page.headers.get('content-security-policy'), /form-action 'self'/);
     assert.match(page.headers.get('content-security-policy'), /https:\/\/challenges\.cloudflare\.com/);
     const html = await page.text();
-    assert.match(html, /data-business-submit/);
+    assert.doesNotMatch(html, /data-business-submit/);
+    assert.match(html, /mailto:info@daninihub\.com\?subject=DANINI%20-%20Pilotphase/);
     assert.ok(html.includes(lang === 'de' ? 'KI-GESTÜTZT' : 'AI KORIŠĆEN'), 'explicit AI disclosure');
   }
   for (const route of ['/api/health', '/portal/', '/operator/sandbox-checkout/', '/auto/admin.html', '/downloads/private.pdf', '/hostinger-preview.cjs']) {
@@ -76,6 +77,33 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
   assert.doesNotMatch(sitemap.text, /<loc>[^<]+\/(?:portal|operator|owner)\b/);
   for (const route of ['/de/business/', '/sr/business/', '/auto/']) {
     assert.equal((await onHost(primary, route)).status, 200, route);
+  }
+  // DEMO: verify the packaged first-party materials and public entry points.
+  for (const lang of ['de', 'sr']) {
+    const prefix = '/' + lang + '/';
+    const material = lang === 'de' ? '/de/materialien/7-fragen-vor-der-anzahlung.txt' : '/sr/materiali/7-pitanja-pre-kapare.txt';
+    const disclosure = lang === 'de' ? 'KI-GESTÜTZT' : 'AI KORIŠĆEN';
+    const handout = await onHost(primary, material);
+    assert.equal(handout.status, 200, material);
+    assert.match(handout.headers['content-type'], /^text\/plain/i);
+    assert.equal((handout.text.match(/^[1-7]\. /gm) || []).length, 7);
+    assert.ok(handout.text.includes(disclosure), 'handout AI disclosure');
+    for (const slug of ['auto-check/', 'wissen/produkte/']) {
+      const page = await onHost(primary, prefix + slug);
+      assert.equal(page.status, 200);
+      assert.ok(page.text.includes(material), 'first-party download link');
+      assert.doesNotMatch(page.text, /danininet\.gumroad\.com/i);
+    }
+    const checklist = await onHost(primary, prefix + 'wissen/checkliste/');
+    assert.equal(checklist.status, 200);
+    assert.match(checklist.text, /class="cl-ai-note"/);
+    assert.ok(checklist.text.includes(disclosure));
+    const home = await onHost(primary, prefix);
+    assert.equal(home.status, 200);
+    assert.ok(home.text.includes(lang === 'de' ? 'derzeit keine kostenpflichtigen Leistungen' : 'trenutno ne nudimo usluge uz naplatu'));
+    for (const slug of ['impressum/', 'datenschutz/', 'agb/', 'ai-transparenz/']) {
+      assert.equal((await onHost(primary, prefix + slug)).status, 200, prefix + slug);
+    }
   }
   for (const route of ['/admin.html', '/nalog.html', '/portal/', '/owner/', '/operator/sandbox-checkout/', '/hostinger-b2b-recovery.cjs']) {
     const privateRoute = await onHost(primary, route);

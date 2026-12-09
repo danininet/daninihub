@@ -37,7 +37,19 @@ try {
     const freeButton=page.locator('#auto-digital-products .button.secondary');
     assert.equal(await freeButton.count(),1);
     assert.ok(await freeButton.isVisible());
-    assert.match(await freeButton.getAttribute('href'),locale==='de'?/\/l\/cfgios\?/:/\/l\/fgydjg\?/);
+    const material=locale==='de'?'/de/materialien/7-fragen-vor-der-anzahlung.txt':'/sr/materiali/7-pitanja-pre-kapare.txt';
+    assert.equal(await freeButton.getAttribute('href'),material);
+    const downloadPromise=page.waitForEvent('download');
+    await freeButton.click();
+    const download=await downloadPromise;
+    assert.equal(download.suggestedFilename(),material.split('/').pop());
+    assert.equal(await download.failure(),null);
+    const file=await context.request.get(base+material);
+    assert.equal(file.status(),200);
+    const contents=await file.text();
+    assert.equal((contents.match(/^[1-7]\. /gm)||[]).length,7);
+    assert.ok(contents.includes(locale==='de'?'KI-GESTÜTZT':'AI KORIŠĆEN'));
+    assert.equal(await page.locator('#auto-digital-products a[href*="gumroad.com"]').count(),0);
     const contrast=()=>freeButton.evaluate(el=>{
       const css=getComputedStyle(el);
       const rgb=s=>s.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number);
@@ -79,17 +91,18 @@ try {
     assert.equal(await page.locator('#listing').inputValue(),example.value,'source handoff lost data');
     const nextLinks=page.locator('#advisor-next-steps a[data-next]');
     assert.equal(await nextLinks.count(),3);
-    const expected=locale==='de'?['cfgios','odlmmn']:['fgydjg','xhiyye'];
+    const expected=[material,'/'+locale+'/wissen/checkliste/'];
     for(let i=0;i<2;i++){
       const link=nextLinks.nth(i);
       assert.ok(await link.isVisible());
-      const url=new URL(await link.getAttribute('href'));
-      assert.equal(url.hostname,'danininet.gumroad.com');
-      assert.equal(url.pathname,'/l/'+expected[i]);
+      const url=new URL(await link.getAttribute('href'),base);
+      assert.equal(url.origin,base);
+      assert.equal(url.pathname,expected[i]);
       assert.equal(url.searchParams.get('utm_medium'),'advisor');
       assert.equal(url.searchParams.get('utm_campaign'),'auto_next_'+locale);
     }
-    assert.equal(await nextLinks.nth(2).getAttribute('href'),'/'+locale+'/auto-check/#contact');
+    assert.equal(await nextLinks.nth(2).getAttribute('href'),'/'+locale+'/auto-check/');
+    assert.equal(await page.locator('#advisor-next-steps a[href*="gumroad.com"]').count(),0);
     for(let i=0;i<3;i++){
       const link=nextLinks.nth(i);
       const ratio=()=>link.evaluate(el=>{

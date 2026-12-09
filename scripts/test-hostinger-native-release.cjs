@@ -42,6 +42,31 @@ function request(port,host,url,method='GET',body){
    }
    const r=await request(port,'daninihub.com','/'+locale+'/');assert.equal(r.status,200);assert.equal(r.headers['x-robots-tag'],undefined);
   }
+  // Exercise actual HTTP delivery using the packaged release and no service credentials.
+  for(const locale of ['de','sr']){
+   const prefix='/'+locale+'/';
+   const material=locale==='de'?'/de/materialien/7-fragen-vor-der-anzahlung.txt':'/sr/materiali/7-pitanja-pre-kapare.txt';
+   const disclosure=locale==='de'?'KI-GESTÜTZT':'AI KORIŠĆEN';
+   const file=await request(port,'daninihub.com',material);
+   assert.equal(file.status,200,material);
+   assert.match(file.headers['content-type'],/^text\/plain/i);
+   assert.equal((file.body.match(/^[1-7]\. /gm)||[]).length,7);
+   assert.ok(file.body.includes(disclosure),material+' AI disclosure missing');
+   for(const slug of ['auto-check/','wissen/produkte/','wissen/auto-praxisfall-anzahlung/']){
+    const page=await request(port,'daninihub.com',prefix+slug);
+    assert.equal(page.status,200,prefix+slug);
+    assert.ok(page.body.includes(material),'Missing free material link '+prefix+slug);
+    assert.doesNotMatch(page.body,/danininet\.gumroad\.com/i);
+   }
+   const checklist=await request(port,'daninihub.com',prefix+'wissen/checkliste/');
+   assert.equal(checklist.status,200);
+   assert.match(checklist.body,/class="cl-ai-note"/);
+   assert.ok(checklist.body.includes(disclosure));
+   for(const slug of ['impressum/','datenschutz/','agb/','ai-transparenz/']){
+    assert.equal((await request(port,'daninihub.com',prefix+slug)).status,200,prefix+slug);
+   }
+  }
+  console.log('PASS DEMO DE/SR: first-party TXT downloads over HTTP, seven questions, AI disclosure, no Gumroad links, legal routes');
   for(const locale of ['de','sr']){
    const slug=locale==='de'?'ueber-danini':'o-danini';
    const page=await request(port,'daninihub.com','/'+locale+'/'+slug+'/');

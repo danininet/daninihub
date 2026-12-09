@@ -29,10 +29,13 @@ test('Balkan-first copy and sample deliverables are labeled fictional in DE/SR',
  assert.doesNotMatch(home,/KI-Berater und Fahrzeugprüfung/);
 });
 
-test('AutoDanini DE/SR inquiry integrates existing protected lead API and preserves fallback',()=>{
+test('AutoDanini pilot exposes feedback and keeps protected inquiry code available for a later release',()=>{
  const contact=readFileSync('src/components/AutoContact.astro','utf8');
- assert.match(home,/import AutoContact from "\.\/AutoContact\.astro"/);
- assert.match(home,/<AutoContact locale=\{locale\}/);
+ assert.doesNotMatch(home,/<AutoContact\b/);
+ assert.match(home,/id="contact"/);
+ assert.match(home,/mailto:info@daninihub\.com\?subject=DANINI%20-%20Pilotphase/);
+ assert.match(home,/keine Aufträge für kostenpflichtige Dienstleistungen/);
+ assert.match(home,/ne prihvatamo narudžbine za plaćene usluge/);
  assert.match(contact,/id="contact"/);
  assert.match(contact,/data-auto-enquiry data-locale=\{locale\}/);
  assert.match(contact,/fetch\("\/api\/lead\/status"/);
@@ -59,7 +62,7 @@ test('PR207 three questions and risk UI wired in both locales',()=>{
  assert.match(advisor,/data-risk-row=\{i\}/);
  assert.match(advisor,/id="listing"/);
  assert.match(advisor,/id="advisor-contact"/);
- assert.match(advisor,/id="advisor-cta"/);
+ assert.doesNotMatch(advisor,/id="advisor-cta"/);
  assert.match(advisor,/danini-advisor-client\.js/);
  assert.match(client,/fetch\('\/api\/lead\/status'/);
  assert.match(client,/fetch\('\/api\/ai-intake'/);
@@ -79,14 +82,19 @@ test('DANINI navigation keeps both commercial lines and languages',()=>{
  assert.match(route,/slug="auto-check"/);
 });
 
-test('DANINI umbrella homepage prioritizes education and keeps both commercial services accessible',()=>{
+test('DANINI umbrella homepage prioritizes education and keeps both learning areas accessible',()=>{
  const landing=readFileSync('src/components/DaniniLanding.astro','utf8');
  assert.match(landing,/Besser entscheiden\. Digital arbeiten\. KI verstehen\./);
  assert.match(landing,/Bolje odlučuj\. Posluj digitalno\. Razumi AI\./);
  assert.match(landing,/<a class="d-btn primary" href=\{academy\}/);
  assert.match(landing,/<a class="d-btn outline" href="#arbeitsbereiche"/);
- assert.match(landing,/href=\{auto\+"#ai-savetnik"\}/);
- assert.match(landing,/href=\{business\+"#anfrage"\}/);
+ assert.match(landing,/href="#pilot-auto-beispiel"/);
+  assert.match(landing,/id="pilot-auto-beispiel"/);
+  assert.match(landing,/href="#pilot-business-beispiel"/);
+  assert.match(landing,/id="pilot-business-beispiel"/);
+ assert.match(landing,/href=\{business\}/);
+ assert.match(landing,/derzeit keine kostenpflichtigen Leistungen/);
+ assert.match(landing,/trenutno ne nudimo usluge uz naplatu/);
  assert.match(landing,/class="d-card d-card-auto"/);
  assert.match(landing,/class="d-card d-card-business"/);
  assert.match(landing,/data-home-demo="auto"/);
@@ -97,14 +105,16 @@ test('DANINI umbrella homepage prioritizes education and keeps both commercial s
  assert.doesNotMatch(landing,/HAUPTPRODUKT|GLAVNI PROIZVOD/);
 });
 
-test('AutoDanini digital products preserve locale, price and external checkout',()=>{
+test('AutoDanini free resources preserve locale without external checkout',()=>{
  const section=home.split('id="auto-digital-products"')[1].split('</section>')[0];
- assert.match(section,/19,90 € · PDF \+ EXCEL/);
- assert.match(section,/9,90 € · PDF \+ EXCEL/);
- for(const [id,locale,kind] of [['cfgios','de','free'],['fgydjg','sr','free'],['odlmmn','de','paid'],['xhiyye','sr','paid']]){
-  assert.ok(section.includes('https://danininet.gumroad.com/l/'+id+'?utm_source=daninihub&utm_medium=website&utm_campaign=auto_digital_'+locale+'&utm_content='+kind),id);
+ for(const file of ['/de/materialien/7-fragen-vor-der-anzahlung.txt','/sr/materiali/7-pitanja-pre-kapare.txt']){
+  assert.ok(section.includes(file),file);
+  const text=readFileSync('public'+file,'utf8');
+  assert.equal((text.match(/^[1-7]\. /gm)||[]).length,7);
+  assert.match(text,/KI-GESTÜTZT|AI KORIŠĆEN/);
  }
- assert.equal((section.match(/https:\/\/danininet\.gumroad\.com\/l\//g)||[]).length,4);
- assert.doesNotMatch(section,/<form|<script|\/api\//);
+ assert.match(section,/wissen\/checkliste\//);
+ assert.match(section,/download href=/);
+ assert.doesNotMatch(section,/gumroad\.com|19,90 €|9,90 €|<form|<script|\/api\//);
  assert.match(home,/slug === "auto-check"/);
 });

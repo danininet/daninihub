@@ -1,7 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
 import DaniniIcon from "./DaniniIcon.astro";
-import BusinessContact from "./BusinessContact.astro";
 import TenderQuickAudit from "./TenderQuickAudit.astro";
 import type { Locale } from "../lib/content";
 const { locale } = Astro.props as { locale: Locale };
@@ -9,11 +8,11 @@ const de = locale === "de";
 const offerings = de ? [
   {title:"DANINI Business Check",desc:"Eine bestehende Anfrage- oder Verwaltungsroutine durchgehen, Datenlücken sichtbar machen und die nächsten Verbesserungen schriftlich festhalten.",output:"Ergebnis: strukturierte Analyse und konkrete Handlungsschritte."},
   {title:"DANINI Anfragebüro",desc:"Einen klar abgegrenzten Ablauf für Anfrage, Qualifizierung, CRM-Erfassung und Antwortentwurf entwerfen und nach Freigabe umsetzen.",output:"Ergebnis: ein überprüfbarer Workflow mit menschlicher Freigabe."},
-  {title:"DANINI Office Betreuung",desc:"Bestehende digitale Abläufe im vereinbarten Umfang betreuen, überwachen und bei Bedarf verbessern. Laufende Betreuung nach individueller Vereinbarung.",output:"Ergebnis: kontrollierte Wartung und dokumentierte Verbesserungen."}
+  {title:"DANINI Office Betreuung",desc:"Bestehende digitale Abläufe im vereinbarten Umfang betreuen, überwachen und bei Bedarf verbessern. Lernbeispiel, keine laufende Beauftragung.",output:"Ergebnis: kontrollierte Wartung und dokumentierte Verbesserungen."}
 ] : [
   {title:"DANINI — poslovna dijagnostika",desc:"Pregled jednog postojećeg postupka za obradu upita ili administracije, identifikacija nedostataka i pisani predlog poboljšanja.",output:"Rezultat: strukturisana analiza i konkretni sledeći koraci."},
   {title:"DANINI — obrada poslovnih upita",desc:"Priprema i, nakon odobrenja, uvođenje jednog procesa: upit, kvalifikacija, CRM evidencija i nacrt odgovora.",output:"Rezultat: proverljiv tok sa ljudskim odobravanjem."},
-  {title:"DANINI — administrativna podrška",desc:"Praćenje, održavanje i unapređenje postojećih digitalnih procesa u dogovorenom obimu. Kontinuirana podrška prema individualnom dogovoru.",output:"Rezultat: kontrolisano održavanje i dokumentovana poboljšanja."}
+  {title:"DANINI — administrativna podrška",desc:"Praćenje, održavanje i unapređenje postojećih digitalnih procesa u dogovorenom obimu. Edukativni primer, bez ugovaranja stalne podrške.",output:"Rezultat: kontrolisano održavanje i dokumentovana poboljšanja."}
 ];
 ---
 <Base locale={locale} slug="business" ogImage="/images/DANINI_Kartica_06_B2B_Sourcing_I_Preuzimanje.jpg"
@@ -26,10 +25,10 @@ const offerings = de ? [
         <h1>{de ? "Geschäfte mit Deutschland vorbereiten. Anfragen, Unterlagen und Antworten im Griff." : "Poslujete ili želite saradnju sa Nemačkom? Sredimo upite i dokumentaciju."}</h1>
         <p class="b-intro">{de ? "Sie sind ein Unternehmen in Deutschland und suchen einen Lieferanten auf dem Balkan – oder Sie möchten vom Balkan aus deutsche Einkäufer und Geschäftspartner ansprechen? DANINI unterstützt beide Richtungen: Anforderungen klären, Unterlagen strukturieren und deutschsprachige Anfragen oder Antwortentwürfe vorbereiten. Jede Kontaktaufnahme erfolgt erst nach Ihrer Freigabe. Keine Vermittlungs- oder Abschlussgarantie." : "Tražite kupca ili partnera u Nemačkoj, ili kao nemačka firma želite da razmotrite dobavljača na Balkanu? DANINI pomaže u oba smera: definišemo zahteve, sređujemo dokumentaciju i pripremamo dvojezične poslovne upite i nacrte odgovora. Kontaktiranje trećih lica tek uz vaše odobrenje; ne garantujemo pronalazak partnera ili ugovor."}</p>
         <div class="b-actions">
-          <a class="b-btn" href="#anfrage">{de ? "Geschäftsanfrage für Deutschland stellen" : "Pošalji poslovni zahtev za Nemačku"}</a>
+          <a class="b-btn" href="#anfrage">{de ? "Frage oder Feedback senden" : "Pošalji pitanje ili utisak"}</a>
           <a class="b-secondary" href={de ? "/de/danini-methode/" : "/sr/danini-metoda/"}>{de ? "Unsere Methode" : "Naša metoda"} →</a>
         </div>
-        <p class="b-note">{de ? "Eine Anfrage ist keine Bestellung. Umfang, Verfügbarkeit und Preis klären wir vorab schriftlich." : "Slanje upita nije narudžbina. Obim, dostupnost i cenu potvrđujemo pisanim putem pre angažovanja."}</p>
+        <p class="b-note">{de ? "Kostenlose Lern- und Demonstrationsangebote. Eine Nachricht ist keine Bestellung." : "Besplatni edukativni i demonstracioni sadržaji. Poruka nije narudžbina."}</p>
       </div>
       <aside class="b-side">
         <span class="b-side-label">{de ? "BEISPIEL EINES ANFRAGEPROZESSES" : "PRIMER OBRADE POSLOVNOG UPITA"}</span>
@@ -45,7 +44,7 @@ const offerings = de ? [
   </section>
   <section class="b-section">
     <div class="wrap">
-      <p class="b-eyebrow">{de ? "KLARE LEISTUNGEN" : "JASNO DEFINISANE USLUGE"}</p>
+      <p class="b-eyebrow">{de ? "KOSTENLOSE LERNBEISPIELE" : "BESPLATNI EDUKATIVNI PRIMERI"}</p>
       <h2>{de ? "Nicht nur übersetzen: Anforderungen klären, Unterlagen ordnen, Entscheidungen vorbereiten." : "Ne nudimo samo prevod: sređujemo zahtev, dokumenta i naredne korake saradnje."}</h2>
       <div class="b-cards">
         {offerings.map((offer,i)=>(
@@ -65,7 +64,7 @@ const offerings = de ? [
         <p class="b-eyebrow">{de ? "BEISPIEL EINES ERGEBNISSES · FIKTIVER FALL" : "PRIMER REZULTATA · IZMIŠLJEN SLUČAJ"}</p>
         <h2 id="business-demo-title">{de ? "Was bekommt ein Unternehmen konkret?" : "Šta firma konkretno dobija?"}</h2>
         <p>{de ? "Beispiel: Ein Produktionsbetrieb vom Balkan möchte einem deutschen Einkäufer antworten. Vor einem Angebot fehlen Menge, Zeichnungsversion und Liefertermin. DANINI bereitet eine prüfbare Rückfrage und einen nächsten Schritt vor." : "Primer: proizvođač sa Balkana dobio je upit nemačkog kupca. Pre izrade ponude nedostaju količina, verzija tehničkog crteža i rok isporuke. DANINI priprema pregled nedostataka i nacrt odgovora na nemačkom."}</p>
-        <a class="b-btn" href="#anfrage">{de ? "Eigenen Geschäftsfall schildern" : "Opiši svoj poslovni slučaj"}</a>
+        <a class="b-btn" href="#anfrage">{de ? "Frage zum Beispiel stellen" : "Postavi pitanje o primeru"}</a>
       </div>
       <div class="b-demo-document">
         <p class="b-demo-stamp">{de ? "DEMO · KEIN KUNDENPROJEKT" : "DEMO · NIJE STVARNI KLIJENT"}</p>
@@ -84,9 +83,9 @@ const offerings = de ? [
       <div>
         <p class="b-eyebrow">{de ? "ERGÄNZENDE B2B-UNTERSTÜTZUNG" : "DODATNA B2B PODRŠKA"}</p>
         <h2>{de ? "Geschäftsvorbereitung zwischen DACH und Balkan." : "Priprema poslovne saradnje između DACH regiona i Balkana."}</h2>
-        <p>{de ? "Auf konkrete Anfrage unterstützen wir die strukturierte Vorbereitung von Lieferanten-/RFQ-Unterlagen sowie begrenzte CBAM- und Nachunternehmer-Dokumentation. Fachliche und rechtliche Prüfungen bleiben bei qualifizierten Stellen." : "Na konkretan zahtev pomažemo da se srede podaci o dobavljačima, RFQ zahtevi i ograničena priprema CBAM ili dokumentacije podizvođača. Stručne i pravne procene ostaju u nadležnosti kvalifikovanih lica."}</p>
+        <p>{de ? "Lernbeispiele zeigen die strukturierte Vorbereitung von Lieferanten-/RFQ-Unterlagen sowie CBAM- und Nachunternehmer-Dokumentation. Fachliche und rechtliche Prüfungen bleiben bei qualifizierten Stellen." : "Edukativni primeri prikazuju pripremu podataka o dobavljačima, RFQ zahteva, CBAM i dokumentacije podizvođača. Stručne i pravne procene ostaju u nadležnosti kvalifikovanih lica."}</p>
       </div>
-      <div class="b-extra-actions"><a class="b-extra-link" href="#anfrage">{de ? "Anforderungen und Unterlagen zur Vorprüfung beschreiben" : "Opišite zahteve i dostupnu dokumentaciju"} →</a><small class="b-extra-limits">{de ? "Wir bereiten eine erste Anforderungs- und Lieferantenabstimmung vor; keine Garantie für Vermittlung, Vertragspartner oder Geschäftserfolg. Kontaktaufnahme zu Dritten nur nach Freigabe." : "Pomažemo da pripremite specifikaciju i poslovni upit; ne garantujemo pronalazak partnera, ugovor ili posao. Kontaktiranje trećih lica isključivo uz odobrenje."}</small></div>
+      <div class="b-extra-actions"><a class="b-extra-link" href="#anfrage">{de ? "Frage zu den Lernmaterialien stellen" : "Postavite pitanje o edukativnim materijalima"} →</a><small class="b-extra-limits">{de ? "Die Lernbeispiele zeigen, wie Sie Anforderungen und Rückfragen für eine Lieferantenanfrage vorbereiten können." : "Edukativni primeri pokazuju kako možete da pripremite zahteve i dodatna pitanja za dobavljače."}</small></div>
     </div>
   </section>
   <TenderQuickAudit locale={locale} />
@@ -96,14 +95,20 @@ const offerings = de ? [
       <h2 id="tender-demo-title">{de?"Öffentliche Aufträge in Deutschland: Vorbereitung verstehen":"Javne nabavke u Nemačkoj: razumite pripremu ponude"}</h2>
       <p>{de?"Unser frei zugänglicher Leitfaden und der achtseitige Demo-Bericht zeigen anhand eines fiktiven Beispiels, wie Anforderungen, Nachweise und Risiken strukturiert werden. Der Leitfaden und Bericht sind auf Serbisch.":"Besplatan vodič i osmostranični Demo PDF na simuliranom primeru prikazuju kako se strukturiraju zahtevi, dokazi i rizici tendera."}</p>
       <ul><li><a hreflang="sr" href="/sr/wissen/javne-nabavke-nemacka-balkan-vodic/">{de?"Leitfaden (Serbisch) lesen":"Pročitaj vodič"} →</a></li><li><a hreflang="sr" href="/sr/wissen/javne-nabavke-nemacka-balkan-vodic/demo.pdf">{de?"Demo PDF (Serbisch) herunterladen":"Preuzmi Demo PDF bez registracije"} →</a></li></ul>
-      <p>{de?"Die Pilotangebote für individuelle Analysen und Benachrichtigungen werden vorbereitet. Sie können Ihr Interesse unverbindlich schildern; es entsteht weder ein Auftrag noch eine Abonnementpflicht. Verfügbarkeit und Umfang werden separat bestätigt.":"Pilot ponude za individualne analize i obaveštenja su u pripremi. Možete poslati neobavezujući upit o interesovanju; to nije narudžbina niti pretplata. Dostupnost i obim potvrđujemo posebno."}</p>
-      <a class="b-extra-link" href="#anfrage">{de?"Interesse an einer Tender-Analyse mitteilen":"Pošalji neobavezujući upit za tender analizu"} →</a>
+      <p>{de?"Individuelle Analysen und Benachrichtigungen sind derzeit nicht im Verkauf. Freiwilliges Feedback hilft uns, die Lernmaterialien zu verbessern.":"Individualne analize i obaveštenja trenutno nisu u prodaji. Dobrovoljne povratne informacije pomažu unapređenju edukativnih materijala."}</p>
+      <a class="b-extra-link" href="#anfrage">{de?"Feedback zu den Lernmaterialien senden":"Pošalji utisak o edukativnim materijalima"} →</a>
       </div>
       <figure class="tender-demo-visual"><img src="/images/DANINI_Kartica_06_B2B_Sourcing_I_Preuzimanje.jpg" alt={de?"Illustration zur grenzüberschreitenden Geschäftsvorbereitung":"Ilustracija pripreme prekograničnog poslovanja"} width="960" height="560" loading="lazy" decoding="async"/><figcaption>{de?"Symbolbild, keine Kundenreferenz.":"Ilustracija, nije referenca klijenta."}</figcaption></figure>
     </div>
   </section>
   <section class="b-section b-extra" aria-labelledby="business-guides-heading"><div class="wrap"><h2 id="business-guides-heading">{de?"Wissen für Ihre Büroprozesse":"Vodiči za poslovne procese"}</h2><p>{de?"Ausführliche Praxisartikel zur strukturierten Anfragebearbeitung, Angebotsvorbereitung und Datenschutz.":"Praktični vodiči za rad sa upitima i administracijom."}</p><ul><li><a href={de?"/de/wissen/anfragemanagement-kleine-unternehmen/":"/sr/wissen/upravljanje-upitima-malih-firmi/"}>{de?"Kundenanfragen strukturiert bearbeiten":"Organizacija poslovnih upita"}</a></li><li><a href={de?"/de/wissen/ki-angebotsvorbereitung/":"/sr/wissen/ai-priprema-poslovne-ponude/"}>{de?"KI-gestützte Angebotsvorbereitung":"E-mail, formular i CRM"}</a></li><li><a href={de?"/de/wissen/dsgvo-kundenanfragen-ki/":"/sr/wissen/gdpr-ai-obrada-upita-klijenata/"}>{de?"DSGVO bei Kundenanfragen und KI":"AI u kancelariji i ljudska kontrola"}</a></li></ul><a class="b-extra-link" href={`/${locale}/wissen/`}>{de?"Alle DANINI Ratgeber":"Svi DANINI vodiči"}</a></div></section>
-  <BusinessContact locale={locale} />
+  <section id="anfrage" class="section white">
+  <div class="wrap">
+    <h2>{de ? "Fragen und Feedback zum Pilotbetrieb" : "Pitanja i utisci o pilot fazi"}</h2>
+    <p>{de ? "Schreiben Sie uns bei Fragen zu den kostenlosen Lernmaterialien und Demos. Derzeit nehmen wir keine Aufträge für kostenpflichtige Dienstleistungen an. Bitte senden Sie keine vertraulichen Unterlagen oder personenbezogenen Daten Dritter." : "Pišite nam ako imate pitanja o besplatnim edukativnim materijalima i demonstracijama. Trenutno ne prihvatamo narudžbine za plaćene usluge. Molimo vas da ne šaljete poverljiva dokumenta ni lične podatke drugih osoba."}</p>
+    <a class="button" href="mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase">{de ? "Frage oder Feedback per E-Mail senden" : "Pošalji pitanje ili utisak mejlom"}</a>
+  </div>
+</section>
 </Base>
 <style>
 /* Business-only clipping of non-content overflow on narrow viewports.

@@ -10,13 +10,13 @@
     const status = root.querySelector("[data-tqa-status]");
     const gaps = root.querySelector("[data-tqa-gaps]");
     const notice = root.querySelector("[data-tqa-notice]");
-    if (!evaluate || !reset || !transfer || !panel || !score || !status || !gaps || !notice || groups.length !== 5) continue;
+    if (!evaluate || !reset || !panel || !score || !status || !gaps || !notice || groups.length !== 5) continue;
     let summary = "";
     const responses = () => groups.map(g => g.querySelector("input:checked")?.value || "");
     const invalidate = () => {
       summary = "";
       panel.hidden = true;
-      transfer.disabled = true;
+      if (transfer) transfer.disabled = true;
       notice.textContent = "";
       evaluate.disabled = responses().some(a => a === "");
     };
@@ -55,10 +55,10 @@
       summary = ["DACH Tender Quick Audit – " + score.textContent, status.textContent,
         de?"Selbstauskunft, Eignung ungeprüft.":"Samoprocena, podobnost nije potvrđena.", ...missing].join("\n");
       panel.hidden = false;
-      transfer.disabled = false;
+      if (transfer) transfer.disabled = false;
       notice.textContent = de ? "Auswertung erstellt." : "Samoprocena je izračunata.";
     });
-    transfer.addEventListener("click", () => {
+    transfer?.addEventListener("click", () => {
       if (!summary) return;
       const contact = document.querySelector("form[data-business-enquiry]");
       const message = contact?.querySelector("textarea[name=message]");

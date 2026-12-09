@@ -32,7 +32,7 @@
   const el = id => root.querySelector('#' + id);
   const form = el('advisor-contact');
   // Keep native submission disabled without an inline handler forbidden by CSP.
-  form.addEventListener('submit', event => event.preventDefault());
+  form?.addEventListener('submit', event => event.preventDefault());
   const cta = el('advisor-cta');
   const status = el('advisor-status');
   const input = el('listing');
@@ -211,9 +211,6 @@
         if(data.sourcePlatform==='mobile.de'&&data.providerStatus==='not_configured')
           line(lang==='de'?'Mobile.de API':'Mobile.de API',lang==='de'?'Noch kein lizenzierter Datenzugang eingerichtet':'Licencirani pristup podacima još nije podešen');
         const open=document.createElement('a');open.href=data.sourceUrl;open.target='_blank';open.rel='noopener noreferrer';open.textContent=lang==='de'?'Originalinserat beim Anbieter öffnen':'Otvori originalni oglas';analysisOutput.append(open);
-        const screenshots=document.createElement('a');
-        screenshots.href='mailto:auto@daninihub.com?subject='+encodeURIComponent('AutoDanini – Screenshots zum Inserat')+'&body='+encodeURIComponent((lang==='de'?'Bitte fügen Sie Screenshots manuell als Anhang hinzu. Inserat: ':'Dodajte screenshotove kao prilog e-mailu. Oglas: ')+data.sourceUrl);
-        screenshots.textContent=lang==='de'?'Screenshots per E-Mail zur manuellen Prüfung senden':'Pošalji screenshotove za ručnu proveru mejlom';screenshots.className='advisor-email-fallback';analysisOutput.append(screenshots);
       }
       if(data.sourceType==='listing_url'&&!data.listingFetched){
         const note=document.createElement('p');note.className='advisor-source-fallback';
@@ -253,7 +250,7 @@
       analysisOutput.append(ul);
       const next=document.createElement('a');
       next.href='#advisor-contact';
-      next.textContent=lang==='de'?'Detailliertes Fahrzeugdossier anfragen':'Zatraži detaljan dosije vozila';
+      next.textContent=lang==='de'?'Feedback zum Pilot senden':'Pošalji utisak o pilot fazi';
       next.className='advisor-email-fallback';
       analysisOutput.append(next);
     }catch{analysisOutput.textContent=lang==='de'?'Verbindung fehlgeschlagen. Bitte erneut versuchen.':'Veza nije uspela. Pokušajte ponovo.';}
@@ -265,7 +262,7 @@
   const stateRows = [...root.querySelectorAll('[data-risk-row]')];
   const update = () => {
     const done = answers.every(a => a !== null);
-    cta.disabled = !done || busy;
+    if (cta) cta.disabled = !done || busy;
     phase = busy ? 'submitting' : done ? 'complete' : 'missing_data';
     status.textContent = done ? messages.ready : messages.missing;
     stateRows.forEach((row, i) => {
@@ -324,6 +321,7 @@
       return u.protocol === 'https:' && !!u.hostname && !u.username && !u.password && v.length <= 6000;
     } catch { return false; }
   };
+  if (!form || !cta) return;
   const feedback = el('advisor-feedback');
   const show = message => { feedback.textContent = message; };
   function loadTurnstile(sitekey) {

@@ -28,9 +28,10 @@ async function scenario(browser,locale,section,width){
   const route=section==='academy'?'akademija/builder/':section==='auto'?'auto-check/':'business/';
   const res=await page.goto(BASE+'/'+locale+'/'+route,{waitUntil:'domcontentloaded'});
   assert.equal(res.status(),200);
-  const active=section==='academy'?'#demo-title':section==='auto'?'#vehicle-source':'[data-business-enquiry] textarea[name="message"]';
+  const active=section==='academy'?'#demo-title':section==='auto'?'#vehicle-source':null;
   if(section==='academy')await page.locator('#demo').waitFor({state:'visible'});
-  await page.locator(active).fill('PRIVATNA_PROBNA_VREDNOST_NIKADA_NE_SLANJE_SE_AUTOMATSKI');
+  if(active)await page.locator(active).fill('PRIVATNA_PROBNA_VREDNOST_NIKADA_NE_SLANJE_SE_AUTOMATSKI');
+  else assert.equal(await page.locator('[data-business-enquiry]').count(),0,'Business pilot keeps individual intake closed');
   await page.locator('#danini-assistant-toggle').click();
   await page.locator('#danini-assistant-panel').waitFor({state:'visible'});
   await page.locator('#danini-assistant-local').click();

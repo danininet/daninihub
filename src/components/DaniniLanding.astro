@@ -21,13 +21,14 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
         <p class="d-lead">{de ? "Praktische Unterstützung beim Fahrzeugkauf und im Geschäftsalltag. In der kostenlosen DANINI Akademie lernen Sie, wie Sie mit KI Schritt für Schritt ein eigenes Online-Business entwickeln." : "Praktična podrška pri kupovini vozila i svakodnevnom poslovanju. U besplatnoj DANINI Akademiji učiš kako da uz AI korak po korak razviješ sopstveno online poslovanje."}</p>
         <div class="d-actions">
           <a class="d-btn primary" href={academy}>{de ? "Kostenlos KI lernen" : "Uči AI besplatno"}</a>
-          <a class="d-btn outline" href="#arbeitsbereiche">{de ? "Dienstleistungen entdecken" : "Pogledaj usluge"}</a>
+          <a class="d-btn outline" href="#arbeitsbereiche">{de ? "Lernbereiche entdecken" : "Pogledaj edukativne oblasti"}</a>
         </div>
         <p class="d-small">{de ? "Frag KI — KI fragt zurück." : "Pitaj AI — AI pita tebe!"}</p>
+        <p class="d-small"><strong>{de?"KI-GESTÜTZT":"AI KORIŠĆEN"}</strong> · <a href={"/"+locale+"/ai-transparenz/"} style="color:inherit;text-decoration:underline">{de?"KI-Transparenz":"AI transparentnost"}</a></p>
       </div>
       <div class="d-visual" aria-label={de ? "DANINI Geschäftsbereiche" : "DANINI poslovne oblasti"}>
         <div class="d-visual-head"><span>DANINI / AUTO · BUSINESS · AKADEMIE</span><span>DACH ↔ BALKAN</span></div>
-        <div class="d-visual-title">{de ? "Zwei Dienstleistungen, eine kostenlose Akademie – eine Methode." : "Dve usluge, besplatna Akademija – jedan način rada."}</div>
+        <div class="d-visual-title">{de ? "Drei kostenlose Lernbereiche – eine gemeinsame Methode." : "Tri besplatne edukativne oblasti – jedan način rada."}</div>
         <a class="d-visual-service" href={auto}>
           <span class="d-visual-icon"><DaniniIcon name="car" size={23} /></span>
           <span><strong>AUTODANINI</strong><small>{de ? "Inserat → Nachweise → Prüffragen" : "Oglas → dokumenta → pitanja"}</small></span>
@@ -50,7 +51,7 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
 
   <section id="arbeitsbereiche" class="d-section d-light">
     <div class="wrap">
-      <p class="d-eyebrow">{de ? "UNSERE LEISTUNGEN" : "NAŠE USLUGE"}</p>
+      <p class="d-eyebrow">{de ? "DANINI IM PILOTBETRIEB" : "DANINI U PILOT FAZI"}</p>
       <h2>{de ? "Fahrzeugprüfung vor der Reise und digitale Unterstützung für Unternehmen." : "Provera oglasa pre puta i digitalna podrška poslovnim upitima."}</h2>
       <div class="d-cards">
         <article class="d-card d-card-auto">
@@ -60,14 +61,14 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
           </div>
           <span class="d-tag">01 / AUTODANINI</span>
           <h3>{de ? "Fahrzeugangebote vor Reise und Anzahlung prüfen." : "Proveri oglas pre putovanja i kapare."}</h3>
-          <p>{de ? "Prüffragen, fehlende Nachweise und bekannte Kosten übersichtlich erfassen. Bei Bedarf eine unabhängige Prüfung anfragen." : "Pregled oglasnih podataka, nedostajućih dokaza i poznatih troškova. Po potrebi zahtev za nezavisni pregled."}</p>
-          <div class="d-example" data-home-demo="auto">
+          <p>{de ? "Prüffragen, fehlende Nachweise und bekannte Kosten übersichtlich erfassen. Bei Bedarf eine unabhängige Fachprüfung organisieren." : "Pregled oglasnih podataka, nedostajućih dokaza i poznatih troškova. Po potrebi organizuj nezavisan stručni pregled."}</p>
+          <div id="pilot-auto-beispiel" class="d-example" data-home-demo="auto">
             <strong>{de?"Demo · Beispielergebnis":"Demo · primer rezultata"}</strong>
             <p>{de?"Fiktives Inserat: Wartungshistorie fehlt, Anzahlung wird vor Besichtigung verlangt.":"Izmišljeni oglas: servisna istorija nedostaje, traži se kapara pre pregleda."}</p>
             <ul><li>{de?"Offen: Wartungsnachweise und Fahrzeugdaten anfordern.":"Otvoreno: zatražiti servisne dokaze i podatke o vozilu."}</li><li>{de?"Nächster Schritt: Besichtigung vereinbaren, vor Klärung nicht anzahlen.":"Sledeći korak: dogovoriti pregled, bez kapare pre razjašnjenja."}</li></ul>
             <small>{de?"Beispiel, keine echte Fahrzeugprüfung.":"Primer, nije stvarna provera vozila."}</small>
           </div>
-          <a href={auto+"#ai-savetnik"} aria-label={de ? "AutoDanini Fahrzeugangebot prüfen" : "AutoDanini provera oglasa"}>{de ? "Fahrzeugangebot jetzt prüfen" : "Proveri oglas vozila"} →</a>
+          <a href="#pilot-auto-beispiel">{de ? "Beispiel einer Fahrzeug-Vorprüfung ansehen" : "Pogledaj primer provere oglasa"} →</a>
         </article>
         <article class="d-card d-card-business">
           <div class="d-card-media d-business-media" aria-hidden="true">
@@ -76,13 +77,13 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
           <span class="d-tag">02 / DANINI BUSINESS</span>
           <h3>{de ? "Kundenanfragen, deutsche Angebote, digitale Bürounterstützung." : "Nemački poslovni upiti, ponude i digitalna podrška."}</h3>
           <p>{de ? "Für kleine Unternehmen vom Balkan: Anfragen und Anforderungen deutscher Geschäftspartner ordnen, fehlende Angaben erkennen und deutschsprachige Antwort- und Angebotsentwürfe mit menschlicher Freigabe vorbereiten." : "Za firme sa Balkana: priprema upita, odgovora i dokumentacije za saradnju sa nemačkim kupcima ili dobavljačima, uz jasne korake i ljudsko odobrenje."}</p>
-          <div class="d-example" data-home-demo="business">
+          <div id="pilot-business-beispiel" class="d-example" data-home-demo="business">
             <strong>{de?"Demo · Beispielergebnis":"Demo · primer rezultata"}</strong>
             <p>{de?"Fiktive Anfrage: Können Sie 100 Stück bis Freitag liefern?":"Izmišljeni upit: možete li isporučiti 100 komada do petka?"}</p>
             <ul><li>{de?"Offen: Artikel, Lieferort und gewünschter Termin.":"Otvoreno: artikal, mesto isporuke i željeni rok."}</li><li>{de?"Antwortentwurf: Bitte nennen Sie uns Artikel und Lieferort. Danach prüfen wir die Verfügbarkeit.":"Nacrt odgovora (DE): Bitte nennen Sie uns Artikel und Lieferort. Danach prüfen wir die Verfügbarkeit."}</li></ul>
             <small>{de?"Beispielentwurf, keine bestätigte Lieferung.":"Primer nacrta, nije potvrđena isporuka."}</small>
           </div>
-          <a href={business+"#anfrage"} aria-label={de ? "DANINI Business Anfrage starten" : "Pokreni DANINI Business upit"}>{de ? "Jetzt Business-Anfrage starten" : "Pokreni Business upit"} →</a>
+          <a href="#pilot-business-beispiel">{de ? "Beispiel eines Anfrageprozesses ansehen" : "Pogledaj primer obrade poslovnog upita"} →</a>
         </article>
       </div>
     </div>
@@ -102,7 +103,7 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
     <div class="wrap">
       <p class="d-eyebrow">{de?"WISSEN & ZUSAMMENARBEIT":"ZNANJE I SARADNJA"}</p>
       <h2 id="free-entry-title">{de?"Ratgeber und Zusammenarbeit":"Vodiči i saradnja"}</h2>
-      <p>{de?"Nutzen Sie unsere frei zugänglichen Orientierungshilfen und Lernmaterialien ohne Kaufpflicht oder automatische Abbuchung. Individuelle Leistungen vereinbaren wir erst nach Klärung von Umfang und Verfügbarkeit.":"Koristi javno dostupne alate za orijentaciju i učenje bez obaveze kupovine ili automatske naplate. Individualne usluge dogovaramo tek nakon provere obima i dostupnosti."}</p>
+      <p>{de?"DANINI ist eine kostenlose Bildungs- und Demonstrationsplattform. Nutzen Sie unsere frei zugänglichen Lernmaterialien und Orientierungshilfen ohne Kaufpflicht. Auf dieser Plattform werden derzeit keine kostenpflichtigen Leistungen angeboten.":"DANINI je besplatna edukativna i demonstraciona platforma. Koristi javno dostupne materijale i alate bez obaveze kupovine. Na ovoj platformi trenutno ne nudimo usluge uz naplatu."}</p>
       <div class="pilot-entry-grid">
         <article><h3>{de?"Wissen & Downloads":"Vodiči i dokumenti"}</h3><p>{de?"Öffentliche Ratgeber und Checklisten.":"Javni vodiči i kontrolne liste."}</p><a href={"/"+locale+"/wissen/"}>{de?"Ratgeber öffnen":"Otvori vodiče"} →</a></article>
         <article><h3>{de?"Zusammenarbeit":"Saradnja"}</h3><p>{de?"Informationen für mögliche Partner.":"Informacije za potencijalne partnere."}</p><a href={"/"+locale+"/wissen/partner/"}>{de?"Unverbindlich informieren":"Informiši se bez obaveze"} →</a></article>
@@ -127,13 +128,13 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
     <div class="wrap d-contact-grid">
       <div>
         <p class="d-eyebrow">{de ? "KONTAKT" : "KONTAKT"}</p>
-        <h2>{de ? "Beschreiben Sie Ihr Anliegen." : "Opišite šta vam je potrebno."}</h2>
-        <p>{de ? "Eine Nachricht ist noch kein Auftrag. Leistungsumfang und Preis werden vor einer Beauftragung individuell geklärt." : "Slanje poruke nije narudžbina. Obim usluge i cena dogovaraju se pre angažovanja."}</p>
+        <h2>{de ? "Fragen zur Plattform und Feedback zum Pilotbetrieb" : "Pitanja o platformi i utisci o pilot fazi"}</h2>
+        <p>{de ? "DANINI befindet sich in der Pilotphase. Sie können unsere kostenlosen Demos, Checklisten und Lernmaterialien nutzen. Nutzen Sie den Kontakt für Fragen zur Plattform und Feedback. Derzeit nehmen wir keine Aufträge für kostenpflichtige Dienstleistungen an." : "DANINI je u pilot fazi. Možete koristiti besplatne demonstracije, kontrolne liste i materijale za učenje. Kontakt služi pitanjima o platformi i povratnim informacijama. Trenutno ne prihvatamo narudžbine za usluge koje se naplaćuju."}</p>
       </div>
       <div class="d-contact-actions">
-        <a class="d-btn primary" href={auto + "#contact"}>{de ? "Fahrzeug-Vorprüfung anfragen" : "Zatraži proveru oglasa"}</a>
-        <a class="d-btn outline" href={business + "#anfrage"}>{de ? "Business-Anfrage senden" : "Pošalji Business upit"}</a>
-        <a class="d-email-link" href="mailto:info@daninihub.com?subject=DANINI%20-%20Anfrage">info@daninihub.com</a>
+        <a class="d-btn primary" href={auto}>{de ? "AutoDanini öffnen" : "Otvori AutoDanini"}</a>
+        <a class="d-btn outline" href={business}>{de ? "Business-Lernbereich öffnen" : "Otvori Business edukaciju"}</a>
+        <a class="d-email-link" href="mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase">info@daninihub.com</a>
       </div>
     </div>
   </section>

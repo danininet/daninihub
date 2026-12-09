@@ -45,22 +45,22 @@ const questions=de?[
    </section>
    <section id="advisor-next-steps" class="advisor-next-steps" aria-labelledby="advisor-next-title">
     <h2 id="advisor-next-title">{de?"Ihr nächster Schritt nach der Orientierung":"Tvoj sledeći korak posle orijentacije"}</h2>
-    <p>{de?"Wählen Sie, wie Sie den Fahrzeugkauf weiter vorbereiten möchten. Der kostenlose Dialog bleibt unabhängig nutzbar.":"Izaberi kako želiš da nastaviš pripremu kupovine. Besplatni razgovor ostaje dostupan nezavisno od kupovine."}</p>
+    <p>{de?"Alle folgenden Lernmaterialien und Werkzeuge sind kostenlos.":"Svi sledeći edukativni materijali i alati su besplatni."}</p>
     <div class="advisor-next-grid">
-     <article><h3>{de?"Kostenlose Checkliste":"Besplatna kontrolna lista"}</h3><p>{de?"Sieben Fragen an den Verkäufer vor einer Anzahlung.":"Sedam pitanja prodavcu pre kapare."}</p>
-      <a class="advisor-next-link" data-next="free" href={de?"https://danininet.gumroad.com/l/cfgios?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_de&utm_content=free":"https://danininet.gumroad.com/l/fgydjg?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_sr&utm_content=free"}>{de?"PDF kostenlos öffnen":"Preuzmi PDF besplatno"}</a>
+     <article><h3>{de?"Sieben Verkäuferfragen":"Sedam pitanja prodavcu"}</h3><p>{de?"Sieben Fragen an den Verkäufer vor einer Anzahlung.":"Sedam pitanja prodavcu pre kapare."}</p>
+      <a class="advisor-next-link" data-next="free" download href={(de?"/de/materialien/7-fragen-vor-der-anzahlung.txt":"/sr/materiali/7-pitanja-pre-kapare.txt")+"?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_"+locale+"&utm_content=free"}>{de?"Textdatei kostenlos herunterladen":"Preuzmi besplatni tekst"}</a>
      </article>
-     <article><h3>{de?"Kaufvorbereitung Kit":"Kompletan paket"}</h3><p>{de?"Vorlagen, Dokumentenübersicht und Excel-Vergleich. Produktpreis 19,90 €.":"Vodič na 26 strana, predlošci poruka, radni PDF i Excel. Cena proizvoda 9,90 €."}</p>
-      <a class="advisor-next-link advisor-next-primary" data-next="paid" href={de?"https://danininet.gumroad.com/l/odlmmn?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_de&utm_content=paid":"https://danininet.gumroad.com/l/xhiyye?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_sr&utm_content=paid"}>{de?"Kit ansehen":"Pogledaj kompletan paket"}</a>
+     <article><h3>{de?"12 Prüfpunkte":"12 kontrolnih tačaka"}</h3><p>{de?"Checkliste zum Lesen, Drucken oder Speichern als PDF.":"Kontrolna lista za čitanje, štampanje ili čuvanje kao PDF."}</p>
+      <a class="advisor-next-link advisor-next-primary" data-next="checklist" href={"/"+locale+"/wissen/checkliste/?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_"+locale+"&utm_content=checklist"}>{de?"Checkliste öffnen":"Otvori kontrolnu listu"}</a>
      </article>
-     <article><h3>{de?"Individuelle Vorprüfung":"Individualna provera"}</h3><p>{de?"Umfang und Preis der Prüfung vor Beauftragung schriftlich vereinbaren.":"Obim i cenu provere dogovaramo pisanim putem pre angažovanja."}</p>
-      <a class="advisor-next-link" data-next="service" href={`/${locale}/auto-check/#contact`}>{de?"Unverbindlich anfragen":"Zatraži ponudu"}</a>
+     <article><h3>{de?"Weitere Lernwerkzeuge":"Dodatni edukativni alati"}</h3><p>{de?"Weitere Informationen zur selbstständigen Kaufvorbereitung.":"Dodatne informacije za samostalnu pripremu kupovine."}</p>
+      <a class="advisor-next-link" data-next="service" href={`/${locale}/auto-check/`}>{de?"AutoDanini öffnen":"Otvori AutoDanini"}</a>
      </article>
     </div>
-    <p class="micro">{de?"Digitale Produkte werden extern über Gumroad verkauft. Keine unabhängige Bestätigung des Fahrzeugzustands oder der Verkäuferangaben.":"Digitalni proizvodi prodaju se preko Gumroada. Ne predstavljaju nezavisnu potvrdu stanja vozila ili navoda prodavca."}</p>
+    <p class="micro">{de?"Keine Bestellung und keine Zahlung. Keine unabhängige Bestätigung des Fahrzeugzustands oder der Verkäuferangaben.":"Bez naručivanja i naplate. Materijali ne predstavljaju nezavisnu potvrdu stanja vozila ili navoda prodavca."}</p>
    </section>
    <details class="advisor-advanced">
-    <summary>{de?"Optional: Inseratanalyse, weitere Prüfpunkte und individuelle Anfrage":"Opciono: analiza oglasa, dodatna kontrolna pitanja i individualni upit"}</summary>
+    <summary>{de?"Optional: Inseratanalyse, weitere Prüfpunkte ":"Opciono: analiza oglasa, dodatna kontrolna pitanja"}</summary>
    <div class="advisor-grid">
     <section class="advisor-panel">
      <h2>01 / {de?"Fahrzeugangaben":"Podaci o vozilu"}</h2>
@@ -115,18 +115,12 @@ const questions=de?[
         <output id="cost-total" aria-live="polite">{de?"Beträge eingeben":"Unesite iznose"}</output>
       </div>
      </details>
-     <form id="advisor-contact" class="advisor-contact">
-      <label for="advisor-name">{de?"Name":"Ime"}</label><input id="advisor-name" required maxlength="90" autocomplete="name" />
-      <label for="advisor-email">E-mail</label><input id="advisor-email" required type="email" maxlength="254" autocomplete="email" />
-      <label class="advisor-check"><input type="checkbox" id="advisor-consent" required /> {de?"Ich stimme der Verarbeitung meiner Angaben zur Beantwortung dieser Anfrage zu.":"Saglasan/saglasna sam sa obradom podataka radi odgovora na upit."}</label>
-      <a href={`/${locale}/datenschutz/`}>{de?"Datenschutz":"Privatnost"}</a>
-     </form>
+     <div id="advisor-contact" class="advisor-contact">
+      <p>{de?"Fragen zur kostenlosen Demo beantworten wir per E-Mail. Derzeit nehmen wir keine Prüfaufträge an.":"Na pitanja o besplatnoj demonstraciji odgovaramo mejlom. Trenutno ne prihvatamo narudžbine za proveru."}</p>
+      <a class="advisor-email-fallback" href="mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase">{de?"Feedback zum Pilot senden":"Pošalji utisak o pilot fazi"}</a>
+     </div>
      <p class="micro advisor-safe-note">{de?"Die Prüfung ist unverbindlich. Wir lesen keine geschützten Portaldaten aus, bestätigen weder Eigentum noch Unfallschäden und ersetzen keine Besichtigung. Missbrauchsschutz: Cloudflare Turnstile. Keine Ausweisfotos oder Zahlungsdaten hochladen.":"Provera je informativna. Ne čitamo zaštićene podatke sa oglasnika, ne potvrđujemo vlasništvo ni istoriju štete i ne zamenjujemo pregled vozila. Zaštita od zloupotrebe: Cloudflare Turnstile. Ne dostavljajte lična dokumenta ni podatke za plaćanje."} <a href={`/${locale}/datenschutz/`}>{de?"Datenschutzhinweise":"Politika privatnosti"}</a></p>
-     <div id="advisor-turnstile"></div>
-     <button id="advisor-cta" class="button" type="button" disabled>{de?"Detailliertes Fahrzeugdossier anfragen":"Zatraži detaljan dosije vozila"}</button>
-     <a class="advisor-email-fallback" href="mailto:info@daninihub.com?subject=AutoDanini%20-%20Fahrzeugpruefung">{de?"Anfrage stattdessen per E-Mail senden":"Pošalji zahtev putem e-maila"}</a>
-     <p id="advisor-feedback" role="status" aria-live="polite"></p>
-     <p class="micro">{de?"Dies ist eine Selbsteinschätzung, kein Nachweis für Eigentum, Zustand oder Betrug. Freigabe und Versand hängen vom konfigurierten Backend ab.":"Ovo je samoprocena, ne dokaz vlasništva, stanja ili prevare. Slanje zavisi od aktivnog i bezbedno konfigurisanog servera."}</p>
+     <p class="micro">{de?"Dies ist eine Selbsteinschätzung, kein Nachweis für Eigentum, Zustand oder Betrug.":"Ovo je samoprocena, ne dokaz vlasništva, stanja ili prevare."}</p>
     </section>
    </div>
    </details>

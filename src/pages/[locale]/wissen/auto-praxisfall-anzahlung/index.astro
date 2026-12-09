@@ -7,7 +7,8 @@ const slug="wissen/auto-praxisfall-anzahlung";
 const root="/"+locale+"/";
 const title=de?"Lkw-Kauf: 7.700 € Anzahlung, keine Übergabe – ein Praxisfall":"Kupovina kamiona: 7.700 € kapare, bez preuzimanja – stvarni slučaj";
 const description=de?"Ein anonymisierter AutoDanini-Praxisfall zeigt, warum FIN, Verkäuferidentität und Zahlungsempfänger vor der Anreise getrennt geprüft werden sollten.":"Anonimizovani AutoDanini slučaj pokazuje zašto VIN, identitet prodavca i primaoca uplate treba proveriti odvojeno pre putovanja.";
-const product=(id:string,kind:string)=>"https://danininet.gumroad.com/l/"+id+"?utm_source=daninihub&utm_medium=article&utm_campaign=case001_"+locale+"&utm_content="+kind;
+const material=de?"/de/materialien/7-fragen-vor-der-anzahlung.txt":"/sr/materiali/7-pitanja-pre-kapare.txt";
+const attribution=(kind:string)=>"?utm_source=daninihub&utm_medium=article&utm_campaign=case001_"+locale+"&utm_content="+kind;
 const checks=de?[
  ["Unternehmen unabhängig kontaktieren","Suchen Sie die offiziellen Kontaktdaten selbst. Fragen Sie, ob das konkrete Inserat tatsächlich von diesem Unternehmen stammt."],
  ["Verkaufsberechtigung klären","Klären Sie, wer das Fahrzeug verkauft, wo es steht und auf welcher Grundlage die Person darüber verfügt."],
@@ -43,12 +44,12 @@ const schema={"@context":"https://schema.org","@type":"Article",headline:title,d
    <section class="case-next" aria-labelledby="case-next-title">
     <h2 id="case-next-title">{de?"Bereiten Sie Ihren nächsten Fahrzeugkauf vor":"Pripremi sledeću kupovinu vozila"}</h2>
     <div class="case-actions">
-     <a class="case-link" data-case="free" href={product(de?"cfgios":"fgydjg","free")}>{de?"Kostenlose Checkliste (0 €)":"Besplatna kontrolna lista (0 €)"}</a>
-     <a class="case-link case-primary" data-case="paid" href={product(de?"odlmmn":"xhiyye","paid")}>{de?"Pkw-Kaufvorbereitung Kit (19,90 €)":"Paket za kupovinu auta (9,90 €)"}</a>
+     <a class="case-link" data-case="free" download href={material+attribution("free")}>{de?"Kostenlose Checkliste (0 €)":"Besplatna kontrolna lista (0 €)"}</a>
+     <a class="case-link case-primary" data-case="checklist" href={root+"wissen/checkliste/"+attribution("checklist")}>{de?"12 Prüfpunkte kostenlos öffnen":"Otvori besplatnu listu od 12 tačaka"}</a>
      <a class="case-link" data-case="advisor" href={root+"ai-savetnik/"}>{de?"Kostenlose Orientierung":"Besplatni savetnik"}</a>
-     <a class="case-link" data-case="service" href={root+"auto-check/#contact"}>{de?"Individuelle Prüfung anfragen":"Zatraži individualnu proveru"}</a>
+     <a class="case-link" data-case="service" href={root+"auto-check/"}>{de?"Weitere Lernwerkzeuge":"Dodatni edukativni alati"}</a>
     </div>
-    <p>{de?"Die digitalen Produkte sind für den Pkw-Kauf konzipiert und werden extern über Gumroad verkauft. Für Lkw oder andere Nutzfahrzeuge kann der individuelle Prüfumfang vorab vereinbart werden. Keine technische Begutachtung oder Erfolgsgarantie.":"Digitalni proizvodi namenjeni su kupovini putničkih automobila i prodaju se preko Gumroada. Za kamione i druga komercijalna vozila obim individualne provere dogovara se unapred. Bez tehničkog veštačenja i garancije uspeha."}</p>
+    <p>{de?"Die Lernmaterialien sind kostenlos und dienen der Orientierung. Für Lkw und andere Nutzfahrzeuge können zusätzliche fachliche Prüfungen erforderlich sein. Keine technische Begutachtung oder Erfolgsgarantie.":"Edukativni materijali su besplatni i služe orijentaciji. Za kamione i druga komercijalna vozila mogu biti potrebne dodatne stručne provere. Bez tehničkog veštačenja i garancije uspeha."}</p>
    </section>
    <p class="case-note">{de?"Anonymisierte Schilderung nach Angaben des DANINI-Inhabers. Private Zahlungs- und Polizeidokumente werden nicht veröffentlicht. Keine Feststellung strafrechtlicher Verantwortung.":"Anonimizovan opis prema navodima osnivača DANINI. Privatni bankarski i policijski dokumenti ne objavljuju se. Krivična odgovornost nije utvrđena ovim člankom."}</p>
    <p><a href={root+"wissen/"}>{de?"Weitere Ratgeber":"Ostali vodiči"}</a></p>

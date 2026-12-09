@@ -27,11 +27,12 @@ test("audit is mounted within Business and transfer is draft-only",()=>{
   assert.match(component,/tender-quick-audit-client\.mjs/);
   const ui=readFileSync("src/lib/tender-quick-audit-client.mjs","utf8");
   assert.match(landing,/<TenderQuickAudit locale=\{locale\}/);
-  assert.match(landing,/<BusinessContact locale=\{locale\}/);
+  assert.doesNotMatch(landing,/<BusinessContact\b/);
+  assert.doesNotMatch(component,/data-tqa-transfer/);
   assert.match(ui,/form\[data-business-enquiry\]/);
   assert.match(ui,/message\.value = next/);
   assert.match(ui,/old\.includes\(summary\)/);
   assert.match(ui,/message\.maxLength/);
-  assert.match(ui,/transfer\.addEventListener\("click"/);
+  assert.match(ui,/transfer\?\.addEventListener\("click"/);
   assert.doesNotMatch(ui,/\bfetch\s*\(|\.submit\s*\(|\.requestSubmit\s*\(|localStorage|sessionStorage|sendBeacon/);
 });

@@ -45,19 +45,19 @@ const questions=de?[
    </section>
    <section id="advisor-next-steps" class="advisor-next-steps" aria-labelledby="advisor-next-title">
     <h2 id="advisor-next-title">{de?"Ihr nächster Schritt nach der Orientierung":"Tvoj sledeći korak posle orijentacije"}</h2>
-    <p>{de?"Wählen Sie, wie Sie den Fahrzeugkauf weiter vorbereiten möchten. Der kostenlose Dialog bleibt unabhängig nutzbar.":"Izaberi kako želiš da nastaviš pripremu kupovine. Besplatni razgovor ostaje dostupan nezavisno od kupovine."}</p>
+    <p>{de?"Alle folgenden Lernmaterialien und Werkzeuge sind kostenlos.":"Svi sledeći edukativni materijali i alati su besplatni."}</p>
     <div class="advisor-next-grid">
-     <article><h3>{de?"Kostenlose Checkliste":"Besplatna kontrolna lista"}</h3><p>{de?"Sieben Fragen an den Verkäufer vor einer Anzahlung.":"Sedam pitanja prodavcu pre kapare."}</p>
-      <a class="advisor-next-link" data-next="free" href={de?"https://danininet.gumroad.com/l/cfgios?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_de&utm_content=free":"https://danininet.gumroad.com/l/fgydjg?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_sr&utm_content=free"}>{de?"PDF kostenlos öffnen":"Preuzmi PDF besplatno"}</a>
+     <article><h3>{de?"Sieben Verkäuferfragen":"Sedam pitanja prodavcu"}</h3><p>{de?"Sieben Fragen an den Verkäufer vor einer Anzahlung.":"Sedam pitanja prodavcu pre kapare."}</p>
+      <a class="advisor-next-link" data-next="free" download href={(de?"/de/materialien/7-fragen-vor-der-anzahlung.txt":"/sr/materiali/7-pitanja-pre-kapare.txt")+"?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_"+locale+"&utm_content=free"}>{de?"Textdatei kostenlos herunterladen":"Preuzmi besplatni tekst"}</a>
      </article>
-     <article><h3>{de?"Kaufvorbereitung Kit":"Kompletan paket"}</h3><p>{de?"Vorlagen, Dokumentenübersicht und Excel-Vergleich. Produktpreis 19,90 €.":"Vodič na 26 strana, predlošci poruka, radni PDF i Excel. Cena proizvoda 9,90 €."}</p>
-      <a class="advisor-next-link advisor-next-primary" data-next="paid" href={de?"https://danininet.gumroad.com/l/odlmmn?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_de&utm_content=paid":"https://danininet.gumroad.com/l/xhiyye?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_sr&utm_content=paid"}>{de?"Kit ansehen":"Pogledaj kompletan paket"}</a>
+     <article><h3>{de?"12 Prüfpunkte":"12 kontrolnih tačaka"}</h3><p>{de?"Checkliste zum Lesen, Drucken oder Speichern als PDF.":"Kontrolna lista za čitanje, štampanje ili čuvanje kao PDF."}</p>
+      <a class="advisor-next-link advisor-next-primary" data-next="checklist" href={"/"+locale+"/wissen/checkliste/?utm_source=daninihub&utm_medium=advisor&utm_campaign=auto_next_"+locale+"&utm_content=checklist"}>{de?"Checkliste öffnen":"Otvori kontrolnu listu"}</a>
      </article>
-     <article><h3>{de?"Individuelle Vorprüfung":"Individualna provera"}</h3><p>{de?"Umfang und Preis der Prüfung vor Beauftragung schriftlich vereinbaren.":"Obim i cenu provere dogovaramo pisanim putem pre angažovanja."}</p>
-      <a class="advisor-next-link" data-next="service" href={`/${locale}/auto-check/#contact`}>{de?"Unverbindlich anfragen":"Zatraži ponudu"}</a>
+     <article><h3>{de?"Weitere Lernwerkzeuge":"Dodatni edukativni alati"}</h3><p>{de?"Weitere Informationen zur selbstständigen Kaufvorbereitung.":"Dodatne informacije za samostalnu pripremu kupovine."}</p>
+      <a class="advisor-next-link" data-next="service" href={`/${locale}/auto-check/`}>{de?"AutoDanini öffnen":"Otvori AutoDanini"}</a>
      </article>
     </div>
-    <p class="micro">{de?"Digitale Produkte werden extern über Gumroad verkauft. Keine unabhängige Bestätigung des Fahrzeugzustands oder der Verkäuferangaben.":"Digitalni proizvodi prodaju se preko Gumroada. Ne predstavljaju nezavisnu potvrdu stanja vozila ili navoda prodavca."}</p>
+    <p class="micro">{de?"Keine Bestellung und keine Zahlung. Keine unabhängige Bestätigung des Fahrzeugzustands oder der Verkäuferangaben.":"Bez naručivanja i naplate. Materijali ne predstavljaju nezavisnu potvrdu stanja vozila ili navoda prodavca."}</p>
    </section>
    <details class="advisor-advanced">
     <summary>{de?"Optional: Inseratanalyse, weitere Prüfpunkte und individuelle Anfrage":"Opciono: analiza oglasa, dodatna kontrolna pitanja i individualni upit"}</summary>

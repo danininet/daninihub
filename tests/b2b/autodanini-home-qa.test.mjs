@@ -85,7 +85,10 @@ test('DANINI umbrella homepage prioritizes education and keeps both learning are
  assert.match(landing,/Bolje odlučuj\. Posluj digitalno\. Razumi AI\./);
  assert.match(landing,/<a class="d-btn primary" href=\{academy\}/);
  assert.match(landing,/<a class="d-btn outline" href="#arbeitsbereiche"/);
- assert.match(landing,/href=\{auto\+"#ai-savetnik"\}/);
+ assert.match(landing,/href="#pilot-auto-beispiel"/);
+  assert.match(landing,/id="pilot-auto-beispiel"/);
+  assert.match(landing,/href="#pilot-business-beispiel"/);
+  assert.match(landing,/id="pilot-business-beispiel"/);
  assert.match(landing,/href=\{business\}/);
  assert.match(landing,/derzeit keine kostenpflichtigen Leistungen/);
  assert.match(landing,/trenutno ne nudimo usluge uz naplatu/);

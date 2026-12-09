@@ -62,7 +62,7 @@ test('PR207 three questions and risk UI wired in both locales',()=>{
  assert.match(advisor,/data-risk-row=\{i\}/);
  assert.match(advisor,/id="listing"/);
  assert.match(advisor,/id="advisor-contact"/);
- assert.match(advisor,/id="advisor-cta"/);
+ assert.doesNotMatch(advisor,/id="advisor-cta"/);
  assert.match(advisor,/danini-advisor-client\.js/);
  assert.match(client,/fetch\('\/api\/lead\/status'/);
  assert.match(client,/fetch\('\/api\/ai-intake'/);

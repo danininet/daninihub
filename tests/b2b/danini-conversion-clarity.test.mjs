@@ -78,7 +78,7 @@ test('AutoDanini opens with DE/SR buyer problem; the listing analyzer remains op
  assert.match(advisor,/class="advisor-advanced"/);
  assert.match(guide,/auto-check\/\#contact/);
  assert.match(guide,/sessionStorage/);
- assert.match(guide,/danini-auto-enquiry-handoff-v1/);
+ assert.doesNotMatch(guide,/danini-auto-enquiry-handoff-v1/);
  assert.match(guide,/validateMockAiFollowup/);
  assert.match(guide,/getQuestion/);
  assert.match(guide,/focusQuestion/);

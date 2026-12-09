@@ -79,14 +79,16 @@ test('DANINI navigation keeps both commercial lines and languages',()=>{
  assert.match(route,/slug="auto-check"/);
 });
 
-test('DANINI umbrella homepage prioritizes education and keeps both commercial services accessible',()=>{
+test('DANINI umbrella homepage prioritizes education and keeps both learning areas accessible',()=>{
  const landing=readFileSync('src/components/DaniniLanding.astro','utf8');
  assert.match(landing,/Besser entscheiden\. Digital arbeiten\. KI verstehen\./);
  assert.match(landing,/Bolje odlučuj\. Posluj digitalno\. Razumi AI\./);
  assert.match(landing,/<a class="d-btn primary" href=\{academy\}/);
  assert.match(landing,/<a class="d-btn outline" href="#arbeitsbereiche"/);
  assert.match(landing,/href=\{auto\+"#ai-savetnik"\}/);
- assert.match(landing,/href=\{business\+"#anfrage"\}/);
+ assert.match(landing,/href=\{business\}/);
+ assert.match(landing,/derzeit keine kostenpflichtigen Leistungen/);
+ assert.match(landing,/trenutno ne nudimo usluge uz naplatu/);
  assert.match(landing,/class="d-card d-card-auto"/);
  assert.match(landing,/class="d-card d-card-business"/);
  assert.match(landing,/data-home-demo="auto"/);
@@ -97,14 +99,16 @@ test('DANINI umbrella homepage prioritizes education and keeps both commercial s
  assert.doesNotMatch(landing,/HAUPTPRODUKT|GLAVNI PROIZVOD/);
 });
 
-test('AutoDanini digital products preserve locale, price and external checkout',()=>{
+test('AutoDanini free resources preserve locale without external checkout',()=>{
  const section=home.split('id="auto-digital-products"')[1].split('</section>')[0];
- assert.match(section,/19,90 € · PDF \+ EXCEL/);
- assert.match(section,/9,90 € · PDF \+ EXCEL/);
- for(const [id,locale,kind] of [['cfgios','de','free'],['fgydjg','sr','free'],['odlmmn','de','paid'],['xhiyye','sr','paid']]){
-  assert.ok(section.includes('https://danininet.gumroad.com/l/'+id+'?utm_source=daninihub&utm_medium=website&utm_campaign=auto_digital_'+locale+'&utm_content='+kind),id);
+ for(const file of ['/de/materialien/7-fragen-vor-der-anzahlung.txt','/sr/materiali/7-pitanja-pre-kapare.txt']){
+  assert.ok(section.includes(file),file);
+  const text=readFileSync('public'+file,'utf8');
+  assert.equal((text.match(/^[1-7]\. /gm)||[]).length,7);
+  assert.match(text,/KI-GESTÜTZT|AI KORIŠĆEN/);
  }
- assert.equal((section.match(/https:\/\/danininet\.gumroad\.com\/l\//g)||[]).length,4);
- assert.doesNotMatch(section,/<form|<script|\/api\//);
+ assert.match(section,/wissen\/checkliste\//);
+ assert.match(section,/download href=/);
+ assert.doesNotMatch(section,/gumroad\.com|19,90 €|9,90 €|<form|<script|\/api\//);
  assert.match(home,/slug === "auto-check"/);
 });

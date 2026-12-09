@@ -20,7 +20,7 @@ const de = locale === "de";
         <p class="auto-lead">{de ? "Schicken Sie uns ein Inserat: Wir strukturieren Fahrzeugangaben, klären fehlende Nachweise und können auf Anfrage den Verkäufer auf Deutsch kontaktieren. Sie entscheiden danach, ob sich ein teurer Vor-Ort-Check lohnt." : "Pošalji oglas: pomažemo da razjasniš podatke, dokumentaciju i rizike, a po dogovoru kontaktiramo prodavca na nemačkom. Tako lakše odlučuješ da li se isplati put ili stručni pregled."}</p>
         <div class="actions">
           <a class="button" href="#ai-savetnik">{de ? "Inserat jetzt prüfen" : "Proveri oglas sada"}</a>
-          <a class="button secondary" href="#provera-na-terenu">{de ? "Persönlichen Vorab-Check anfragen" : "Zatraži proveru pre puta"}</a>
+          <a class="button secondary" href="#provera-na-terenu">{de ? "Unabhängige Prüfung verstehen" : "Saznaj o nezavisnom pregledu"}</a>
         </div>
         <p class="micro auto-hero-note">{de ? "Klare Prüffragen statt falscher Versprechen. Ein Inserat allein ist kein Fahrzeugnachweis." : "Jasna pitanja i provere, bez lažnih garancija. Oglas nije dokaz o stanju vozila."}</p>
       </div>
@@ -43,19 +43,19 @@ const de = locale === "de";
         <p>{de ? "Praktische Unterlagen für Ihre Vorbereitung vor der Reise oder Anzahlung." : "Praktični materijali za kupovinu polovnog automobila u Nemačkoj, pre puta ili kapare."}</p>
         <div class="auto-precheck-grid">
           <article>
-            <b>{de ? "KOSTENLOS · PDF" : "BESPLATNO · PDF"}</b>
+            <b>{de ? "KOSTENLOS · TEXTDATEI" : "BESPLATNO · TEKST"}</b>
             <h3>{de ? "7 Fragen vor der Anzahlung" : "7 pitanja pre davanja kapare"}</h3>
             <p>{de ? "Die wichtigsten Rückfragen an den Verkäufer." : "Kontrolna lista na srpskom za razgovor sa prodavcem."}</p>
-            <a class="button secondary" href={de ? "https://danininet.gumroad.com/l/cfgios?utm_source=daninihub&utm_medium=website&utm_campaign=auto_digital_de&utm_content=free" : "https://danininet.gumroad.com/l/fgydjg?utm_source=daninihub&utm_medium=website&utm_campaign=auto_digital_sr&utm_content=free"}>{de ? "Kostenlose Checkliste öffnen" : "Preuzmi besplatnu listu"}</a>
+            <a class="button secondary" download href={de ? "/de/materialien/7-fragen-vor-der-anzahlung.txt" : "/sr/materiali/7-pitanja-pre-kapare.txt"}>{de ? "Kostenlose Checkliste öffnen" : "Preuzmi besplatnu listu"}</a>
           </article>
           <article>
-            <b>{de ? "19,90 € · PDF + EXCEL" : "9,90 € · PDF + EXCEL"}</b>
-            <h3>{de ? "AutoDanini Kaufvorbereitung Kit" : "AutoDanini – priprema kupovine automobila u Nemačkoj"}</h3>
-            <p>{de ? "Verkäufer-Nachrichten, Dokumentenübersicht und Excel-Vorlage zum Vergleich von bis zu drei Fahrzeugen." : "Vodič korak po korak na 26 strana, radni PDF, predlošci poruka na nemačkom i Excel za budžet i poređenje do tri vozila."}</p>
-            <a class="button" href={de ? "https://danininet.gumroad.com/l/odlmmn?utm_source=daninihub&utm_medium=website&utm_campaign=auto_digital_de&utm_content=paid" : "https://danininet.gumroad.com/l/xhiyye?utm_source=daninihub&utm_medium=website&utm_campaign=auto_digital_sr&utm_content=paid"}>{de ? "Kit bei Gumroad ansehen" : "Pogledaj kompletan paket"}</a>
+            <b>{de ? "KOSTENLOSE CHECKLISTE" : "BESPLATNA KONTROLNA LISTA"}</b>
+            <h3>{de ? "12 Prüfpunkte vor Fahrt und Anzahlung" : "12 provera pre puta i kapare"}</h3>
+            <p>{de ? "Praktische Checkliste zum Lesen, Drucken und Speichern als PDF." : "Praktična lista za čitanje, štampanje i čuvanje kao PDF."}</p>
+            <a class="button" href={`/${locale}/wissen/checkliste/`}>{de ? "Checkliste öffnen" : "Otvori kontrolnu listu"}</a>
           </article>
         </div>
-        <p class="micro">{de ? "Bestellung und digitaler Download erfolgen extern über Gumroad. Die Unterlagen ersetzen keine technische Untersuchung oder individuelle Rechtsberatung." : "Naručivanje i digitalno preuzimanje obavljaju se preko Gumroada. Materijali ne zamenjuju tehnički pregled niti individualni pravni savet."}</p>
+        <p class="micro">{de ? "Die Lernmaterialien sind direkt und kostenlos verfügbar. Die Unterlagen ersetzen keine technische Untersuchung oder individuelle Rechtsberatung." : "Materijali su direktno i besplatno dostupni. Materijali ne zamenjuju tehnički pregled niti individualni pravni savet."}</p>
       </div>
     </section>
   )}
@@ -89,15 +89,15 @@ const de = locale === "de";
 
   <section class="section white auto-offer-clarity" aria-labelledby="auto-offer-heading">
     <div class="wrap">
-      <span class="eyebrow">{de ? "KOSTENLOSER EINSTIEG UND PERSÖNLICHER SERVICE" : "BESPLATNO I UZ LIČNU PODRŠKU"}</span>
-      <h2 id="auto-offer-heading">{de ? "Was ist kostenlos – und wofür lohnt sich ein Auftrag?" : "Šta je besplatno, a šta dobijate dodatnom uslugom?"}</h2>
+      <span class="eyebrow">{de ? "KOSTENLOSE LERNWERKZEUGE" : "BESPLATNI EDUKATIVNI ALATI"}</span>
+      <h2 id="auto-offer-heading">{de ? "Wie bereiten Sie eine Kaufentscheidung vor?" : "Kako da pripremiš odluku o kupovini?"}</h2>
       <div class="auto-precheck-grid">
         <article><b>01 / {de ? "KOSTENLOS" : "BESPLATNO"}</b><h3>{de ? "Erste Orientierung" : "Prva orijentacija"}</h3><p>{de ? "Quelle erkennen, verfügbare Angaben ordnen und offene Prüffragen sehen. Das ist keine bestätigte Fahrzeughistorie." : "Prepoznavanje izvora, pregled stvarno dostupnih navoda i pitanja za proveru. Ovo nije potvrđena istorija vozila."}</p></article>
-        <article><b>02 / {de ? "AUF ANFRAGE" : "NA ZAHTEV"}</b><h3>{de ? "Entscheidungsdossier" : "Dosije pre odluke"}</h3><p>{de ? "Individuelle Sichtung zugänglicher Belege, Widerspruchsliste, deutsche Verkäuferfragen und nachvollziehbare nächste Schritte. Umfang und Preis vor Auftrag schriftlich vereinbaren." : "Individualni pregled dostupnih dokaza, lista neslaganja, pitanja prodavcu na nemačkom i preporuka narednih koraka. Obim i cena se potvrđuju pre ugovaranja."}</p></article>
+        <article><b>02 / {de ? "AUF ANFRAGE" : "NA ZAHTEV"}</b><h3>{de ? "Entscheidungsdossier" : "Dosije pre odluke"}</h3><p>{de ? "Individuelle Sichtung zugänglicher Belege, Widerspruchsliste, deutsche Verkäuferfragen und nachvollziehbare nächste Schritte. Lernbeispiel, keine Beauftragung." : "Individualni pregled dostupnih dokaza, lista neslaganja, pitanja prodavcu na nemačkom i preporuka narednih koraka. Edukativni primer, bez naručivanja."}</p></article>
         <article><b>03 / {de ? "OPTIONAL" : "OPCIONO"}</b><h3>{de ? "Verkäuferkontakt und Prüfung" : "Komunikacija i pregled"}</h3><p>{de ? "Deutschsprachige Rückfragen oder Koordination einer unabhängigen technischen Prüfung nur nach Zustimmung, Verfügbarkeit und gesonderter Vereinbarung." : "Pitanja i komunikacija sa prodavcem ili organizacija nezavisnog tehničkog pregleda samo uz odobrenje, dostupnost i poseban dogovor."}</p></article>
       </div>
       <p class="micro">{de ? "Datenschutz: Das Formular übermittelt Angaben nur zur Bearbeitung der Anfrage. Eine Sicherheitsprüfung schützt vor automatisiertem Missbrauch. Keine Zahlung durch das Einfügen eines Links." : "Privatnost: unos se obrađuje radi konkretnog zahteva. Bezbednosna provera štiti formular od zloupotrebe. Sam unos linka ne pokreće naplatu."}</p>
-      <a class="button" href="#contact">{de ? "Unverbindlich den Prüfumfang anfragen" : "Zatraži ponudu za konkretnu proveru"}</a>
+      <a class="button" href={`/${locale}/wissen/checkliste/`}>{de ? "Weitere Prüffragen ansehen" : "Pogledaj dodatna pitanja"}</a>
     </div>
   </section>
 
@@ -146,7 +146,7 @@ const de = locale === "de";
         <article><b>03</b><h3>{de ? "Klare Empfehlung zum nächsten Schritt" : "Jasan sledeći korak"}</h3><p>{de ? "Was belegt ist, was fehlt und was vor einer Anzahlung zu klären ist." : "Šta je potvrđeno, šta nedostaje i šta razjasniti pre kapare."}</p></article>
       </div>
       <a class="button" href="mailto:info@daninihub.com?subject=AutoDanini%20-%20Vorabpruefung%20eines%20Inserats">{de ? "Inserat zur persönlichen Vorprüfung senden" : "Pošalji oglas za ličnu proveru"}</a>
-      <p class="micro">{de ? "Leistungsumfang, Preis und Zeitrahmen erhalten Sie vor einer Beauftragung schriftlich. Keine technische Fahrzeuguntersuchung." : "Obim usluge, cenu i rok dobijate pisano pre angažovanja. Ovo nije mehanički pregled vozila."}</p>
+      <p class="micro">{de ? "Der Bereich dient der kostenlosen Orientierung. Keine technische Fahrzeuguntersuchung." : "Ova oblast služi besplatnoj orijentaciji. Ovo nije mehanički pregled vozila."}</p>
     </div>
   </section>
 
@@ -155,9 +155,9 @@ const de = locale === "de";
       <div>
         <span class="eyebrow">{de ? "SCHRITT 2 · PRÜFUNG VOR ORT" : "KORAK 2 · PROVERA NA TERENU"}</span>
         <h2>{de ? "Ein Inserat ist kein technischer Prüfbericht." : "Oglas nije izveštaj o tehničkom stanju."}</h2>
-        <p>{de ? "Lassen Sie eine Prüfung am Standort anfragen. Umfang, Verfügbarkeit und Kosten werden vor einer Beauftragung persönlich bestätigt." : "Zatražite pregled vozila na lokaciji. Obim usluge, dostupnost i cena potvrđuju se pre angažovanja."}</p>
+        <p>{de ? "Organisieren Sie bei Bedarf selbst eine unabhängige Prüfung am Standort." : "Po potrebi samostalno organizujte nezavisan pregled na lokaciji."}</p>
       </div>
-      <div><a class="button" href="#contact">{de ? "Vor-Ort-Prüfung anfragen" : "Zatraži pregled na terenu"}</a></div>
+      <div><a class="button" href={`/${locale}/wissen/checkliste/`}>{de ? "Checkliste öffnen" : "Otvori kontrolnu listu"}</a></div>
     </div>
   </section>
 
@@ -168,7 +168,7 @@ const de = locale === "de";
       <h2 id="auto-faq-title">{de ? "Häufige Fragen vor Reise und Anzahlung" : "Česta pitanja pre puta i kapare"}</h2>
       <details><summary>{de ? "Prüft AutoDanini das Fahrzeug persönlich?" : "Da li AutoDanini fizički pregleda vozilo?"}</summary><p>{de ? "Wir ordnen die übermittelten Inseratsangaben, Dokumente und offenen Fragen ein. Das ist keine technische Fahrzeuguntersuchung. Eine unabhängige Prüfung vor Ort kann separat angefragt werden." : "Analiziramo dostavljene podatke oglasa, dokumentaciju i otvorena pitanja. To nije tehnički pregled vozila. Nezavisnu proveru na lokaciji moguće je posebno razmotriti."}</p></details>
       <details><summary>{de ? "Kann ein Inseratslink automatisch alle Fahrzeugdaten liefern?" : "Da li sam link oglasa potvrđuje podatke o automobilu?"}</summary><p>{de ? "Nein. Nicht jeder Anbieter gestattet den automatisierten Abruf. Wenn Angaben fehlen, können Sie Text oder einen selbst angefertigten Screenshot für die vorhandene Analyse bereitstellen. Angaben des Verkäufers bleiben unbestätigt." : "Ne. Pristup oglasima zavisi od izvora i dozvola. Kada podaci nedostaju, možete dostaviti tekst ili sopstveni screenshot kroz postojeći alat. Tvrdnje iz oglasa ostaju nepotvrđene dok se nezavisno ne provere."}</p></details>
-      <details><summary>{de ? "Was bekomme ich als Ergebnis?" : "Šta dobijam kao rezultat?"}</summary><p>{de ? "Eine strukturierte Übersicht der angegebenen Fakten, fehlenden Nachweise, Fragen an den Verkäufer und nächsten Prüfschritte. Umfang, Termin und Preis einer persönlichen Leistung werden vor Beauftragung vereinbart." : "Strukturisan pregled navedenih podataka, dokaza koji nedostaju, pitanja prodavcu i sledećih provera. Obim, rok i cena individualne usluge dogovaraju se pre angažovanja."}</p></details>
+      <details><summary>{de ? "Was bekomme ich als Ergebnis?" : "Šta dobijam kao rezultat?"}</summary><p>{de ? "Eine strukturierte Übersicht der angegebenen Fakten, fehlenden Nachweise, Fragen an den Verkäufer und nächsten Prüfschritte. Die Lernhilfe ist keine individuelle Beauftragung." : "Strukturisan pregled navedenih podataka, dokaza koji nedostaju, pitanja prodavcu i sledećih provera. Edukativna pomoć ne predstavlja naručivanje individualne usluge."}</p></details>
       <details><summary>{de ? "Ist das Anfrageformular bereits eine Bestellung?" : "Da li slanje formulara znači naručivanje i plaćanje?"}</summary><p>{de ? "Nein. Eine Anfrage verpflichtet nicht zum Kauf. Das vorhandene geschützte Formular sendet erst nach erfolgreicher Sicherheitsprüfung; falls es nicht verfügbar ist, nutzen Sie die angegebene E-Mail-Adresse." : "Ne. Upit nije narudžbina ni plaćanje. Postojeći zaštićeni formular šalje zahtev tek nakon bezbednosne provere; ako nije dostupan, koristite navedeni e-mail."}</p></details>
       <p><a class="button" href="#contact">{de ? "Fahrzeuganfrage stellen" : "Pošaljite upit za vozilo"}</a></p>
     </div>

@@ -60,7 +60,7 @@ const questions=de?[
     <p class="micro">{de?"Keine Bestellung und keine Zahlung. Keine unabhängige Bestätigung des Fahrzeugzustands oder der Verkäuferangaben.":"Bez naručivanja i naplate. Materijali ne predstavljaju nezavisnu potvrdu stanja vozila ili navoda prodavca."}</p>
    </section>
    <details class="advisor-advanced">
-    <summary>{de?"Optional: Inseratanalyse, weitere Prüfpunkte und individuelle Anfrage":"Opciono: analiza oglasa, dodatna kontrolna pitanja i individualni upit"}</summary>
+    <summary>{de?"Optional: Inseratanalyse, weitere Prüfpunkte ":"Opciono: analiza oglasa, dodatna kontrolna pitanja"}</summary>
    <div class="advisor-grid">
     <section class="advisor-panel">
      <h2>01 / {de?"Fahrzeugangaben":"Podaci o vozilu"}</h2>
@@ -115,12 +115,10 @@ const questions=de?[
         <output id="cost-total" aria-live="polite">{de?"Beträge eingeben":"Unesite iznose"}</output>
       </div>
      </details>
-     <form id="advisor-contact" class="advisor-contact">
-      <label for="advisor-name">{de?"Name":"Ime"}</label><input id="advisor-name" required maxlength="90" autocomplete="name" />
-      <label for="advisor-email">E-mail</label><input id="advisor-email" required type="email" maxlength="254" autocomplete="email" />
-      <label class="advisor-check"><input type="checkbox" id="advisor-consent" required /> {de?"Ich stimme der Verarbeitung meiner Angaben zur Beantwortung dieser Anfrage zu.":"Saglasan/saglasna sam sa obradom podataka radi odgovora na upit."}</label>
-      <a href={`/${locale}/datenschutz/`}>{de?"Datenschutz":"Privatnost"}</a>
-     </form>
+     <div id="advisor-contact" class="advisor-contact">
+      <p>{de?"Fragen zur kostenlosen Demo beantworten wir per E-Mail. Derzeit nehmen wir keine Prüfaufträge an.":"Na pitanja o besplatnoj demonstraciji odgovaramo mejlom. Trenutno ne prihvatamo narudžbine za proveru."}</p>
+      <a class="advisor-email-fallback" href="mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase">{de?"Feedback zum Pilot senden":"Pošalji utisak o pilot fazi"}</a>
+     </div>
      <p class="micro advisor-safe-note">{de?"Die Prüfung ist unverbindlich. Wir lesen keine geschützten Portaldaten aus, bestätigen weder Eigentum noch Unfallschäden und ersetzen keine Besichtigung. Missbrauchsschutz: Cloudflare Turnstile. Keine Ausweisfotos oder Zahlungsdaten hochladen.":"Provera je informativna. Ne čitamo zaštićene podatke sa oglasnika, ne potvrđujemo vlasništvo ni istoriju štete i ne zamenjujemo pregled vozila. Zaštita od zloupotrebe: Cloudflare Turnstile. Ne dostavljajte lična dokumenta ni podatke za plaćanje."} <a href={`/${locale}/datenschutz/`}>{de?"Datenschutzhinweise":"Politika privatnosti"}</a></p>
      <div id="advisor-turnstile"></div>
      <button id="advisor-cta" class="button" type="button" disabled>{de?"Detailliertes Fahrzeugdossier anfragen":"Zatraži detaljan dosije vozila"}</button>

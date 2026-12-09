@@ -342,11 +342,48 @@ async function turnstileFailure(browser,language){
  }finally{await context.close()}
 }
 
+
+async function ontologyExercise(browser,language,width){
+ const context=await browser.newContext({viewport:{width,height:844}});
+ const page=await context.newPage(),errors=[],writes=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('request',r=>{if(r.method()!=='GET'&&r.method()!=='HEAD')writes.push(r.method()+' '+new URL(r.url()).pathname)});
+ await page.route('**/api/**',r=>r.fulfill({status:404,contentType:'application/json',body:'{"error":"test_disabled"}'}));
+ try{
+  const res=await page.goto(BASE+'/'+language+'/akademija/',{waitUntil:'domcontentloaded'});
+  assert.equal(res?.status(),200);
+  const root=page.locator('[data-ontology]');
+  const heading=root.locator('[data-ontology-status]');
+  await page.waitForFunction(()=>document.querySelector('[data-ontology-status]')?.textContent?.startsWith('HOLD'));
+  assert.equal(await root.locator('[data-ontology-questions] li').count(),3);
+  const apply=async()=>{await root.locator('button[type=submit]').click()};
+  for(const key of ['identity','authority','vin','documents','recipient'])await root.locator('select[name="'+key+'"]').selectOption('VERIFIED');
+  await apply();
+  assert.equal(await heading.innerText(),language==='de'?'Besichtigung organisieren':'Organizovati pregled');
+  await root.locator('select[name="vin"]').selectOption('CONFLICT');await apply();
+  assert.match(await heading.innerText(),/^STOP/);
+  await root.locator('select[name="vin"]').selectOption('VERIFIED');
+  await root.locator('input[name="fraud"]').check();await apply();
+  assert.match(await heading.innerText(),/^STOP/);
+  await root.locator('input[name="fraud"]').uncheck();
+  await root.locator('input[name="inspection"]').check();await apply();
+  assert.equal(await heading.innerText(),language==='de'?'Menschliche Prüfung erforderlich':'Potrebna ljudska procena');
+  await root.locator('button[type=reset]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-ontology-status]')?.textContent?.startsWith('HOLD'));
+  assert.equal(await root.locator('[data-ontology-questions] li').count(),3);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'ontology horizontal overflow');
+  assert.deepEqual(errors,[],'ontology JS errors');
+  assert.deepEqual(writes,[],'ontology unexpectedly sent data');
+  console.log('PASS ontology '+language+' '+width+'px: HOLD/VISIT/STOP/HUMAN_REVIEW, reset, no writes');
+ }finally{await context.close()}
+}
+
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH || undefined,args:['--no-sandbox']});
  try{
   for(const lang of ['sr','de'])for(const width of [390,1440])await scenario(browser,lang,width);
   await disabled(browser);
+  for(const lang of ['sr','de'])for(const width of [390,1440])await ontologyExercise(browser,lang,width);
   for(const lang of ['sr','de'])for(const width of [390,1440])await preview(browser,lang,width);
   for(const lang of ['sr','de'])await optionalAi(browser,lang);
   for(const lang of ['sr','de'])await turnstileRacing(browser,lang);

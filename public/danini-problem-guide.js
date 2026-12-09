@@ -17,7 +17,7 @@
       known:'Ihre Angaben (nicht unabhängig geprüft)', missing:'Nicht bestätigt / noch zu klären',
       verified:'Unabhängig bestätigte Fahrzeugdaten: keine.',
       seller:'Fragen an den Verkäufer auf Deutsch',
-      service:'Unverbindliche individuelle Vorprüfung anfragen',
+      service:'Fragen zum Pilotbetrieb stellen',
       listing:'Optional: Inserat oder Text prüfen', noMail:'Kein E-Mail-Konto für diesen Schritt nötig.',
       noFacts:'Nicht bestätigt', claimedYes:'Laut Ihrer Angabe: ja — nicht unabhängig bestätigt.', claimedNo:'Laut Ihrer Angabe: nein — Nachweis fehlt.', unclear:'Auch bejahte Angaben sind ohne unabhängige Belege nicht bestätigt.',
       photo:'Ein Foto eines Dokuments ist noch keine Prüfung des Originals oder der FIN am Fahrzeug.',
@@ -34,7 +34,7 @@
       known:'Tvoji navodi (nisu nezavisno provereni)', missing:'Nije potvrđeno / treba proveriti',
       verified:'Nezavisno potvrđeni podaci o vozilu: nema ih.',
       seller:'Pitanja prodavcu na nemačkom',
-      service:'Zatraži neobavezujuću individualnu predproveru',
+      service:'Postavi pitanje o pilot fazi',
       listing:'Opciono: analiza oglasa ili teksta', noMail:'Za ovaj korak nije potrebna e-mail adresa.',
       noFacts:'Nije potvrđeno', claimedYes:'Prema tvojoj izjavi: da — nije nezavisno potvrđeno.', claimedNo:'Prema tvojoj izjavi: ne — dokaz nedostaje.', unclear:'I potvrdni odgovori ostaju nepotvrđeni bez nezavisnih dokaza.',
       photo:'Fotografija dokumenta ne potvrđuje autentičnost originala niti VIN na samom vozilu.',
@@ -258,12 +258,6 @@
     result.append(seller,el('p',l.noMail));
     const actions=el('div',undefined,'advisor-answer-buttons');
     const service=el('a',l.service);service.href='/'+(de?'de':'sr')+'/auto-check/#contact';
-    service.addEventListener('click',()=>{
-      try {
-        // Explicit opt-in handoff: only topic and fixed-choice answers, never free text or PII.
-        sessionStorage.setItem('danini-auto-enquiry-handoff-v1',JSON.stringify({id:selected.id,values:answers.map(a=>a.value)}));
-      }catch{ /* contact form remains accessible without sessionStorage */ }
-    });
     actions.append(service);
     const listing=el('a',l.listing);listing.href='#listing';listing.addEventListener('click',()=>document.querySelector('.advisor-advanced')?.setAttribute('open',''));actions.append(listing);
     result.append(actions);

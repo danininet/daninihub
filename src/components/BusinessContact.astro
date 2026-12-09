@@ -9,8 +9,8 @@ const de = locale === "de";
       <p class="bc-eyebrow">DANINI BUSINESS · {de ? "PROJEKTANFRAGE" : "POSLOVNI UPIT"}</p>
       <h2>{de ? "Welchen Ablauf möchten Sie verbessern?" : "Koji poslovni postupak želite da unapredite?"}</h2>
       <p>{de
-        ? "Beschreiben Sie kurz Ihre Ausgangslage. Wir prüfen Ihr Anliegen persönlich und klären Umfang und Konditionen vor einer möglichen Beauftragung."
-        : "Ukratko opišite svoju situaciju. Lično proveravamo zahtev, a obim i uslove potvrđujemo pre eventualnog angažovanja."}</p>
+        ? "Beschreiben Sie kurz Ihre Frage zu den Lerninhalten oder geben Sie freiwilliges Feedback. Keine Bestellung kostenpflichtiger Leistungen."
+        : "Ukratko opišite pitanje o edukativnim sadržajima ili ostavite dobrovoljni utisak. Bez naručivanja plaćenih usluga."}</p>
       <p class="bc-fine">{de
         ? "Wir melden uns mit einer persönlichen Einschätzung und den nächsten konkreten Schritten."
         : "Odgovaramo lično, sa procenom zahteva i jasnim sledećim koracima."}</p>
@@ -70,7 +70,7 @@ const de = locale === "de";
       <div class="bc-captcha" data-business-captcha aria-label={de ? "Sicherheitsprüfung" : "Bezbednosna provera"}></div>
       <div class="bc-trust" aria-label={de ? "Schutz und Transparenz" : "Zaštita i transparentnost"}><span>{de ? "Turnstile-Spamschutz" : "Turnstile zaštita od spama"}</span><span>{de ? "Keine automatische Zahlung" : "Bez automatske naplate"}</span><span>{de ? "Freigabe vor Dritt-Kontakt" : "Odobrenje pre kontakta sa trećima"}</span></div>
       <button type="submit" data-business-submit disabled>{de ? "Unverbindliche Anfrage absenden" : "Pošalji neobavezujući upit"}</button>
-      <p class="bc-action-note">{de ? "Nächster Schritt: Wir prüfen die Angaben und klären den Umfang per E-Mail. Es erfolgt keine automatische Bestellung und keine Zahlung." : "Sledeći korak: pregledamo podatke i mejlom preciziramo obim. Slanje nije narudžbina niti pokretanje naplate."}</p>
+      <p class="bc-action-note">{de ? "Die Nachricht dient der Kommunikation zur kostenlosen Plattform. Keine Bestellung und keine Zahlung." : "Poruka služi komunikaciji o besplatnoj platformi. Bez naručivanja i naplate."}</p>
       <p class="bc-status" data-business-status role="status" aria-live="polite">
         {de ? "Sicherheitsprüfung wird vorbereitet …" : "Priprema bezbednosne provere …"}
       </p>

@@ -12,7 +12,7 @@
  let conversation=[]; // kept only in current browser tab; never mixed between selected projects
  const pathname=location.pathname;
  const context=pathname.includes('/akademija/')?'academy':pathname.includes('/auto-check/')?'auto':pathname.includes('/business/')?'business':'general';
- let field='',fieldName='',lastFocus=null,ready=false,busy=false,widget=null,initialized=false,initBusy=false;
+ let field='',fieldName='',lastFocus=null,ready=false,busy=false,widget=null,initialized=false,initBusy=false,verificationToken='';
  const T=lang==='de'?{
   noField:'Klicken Sie zuerst auf ein Formularfeld. Ich erkläre dann, was dort hineingehört.',
   generic:'Wählen Sie ein Feld aus oder stellen Sie eine konkrete Frage zum nächsten Arbeitsschritt.',
@@ -89,7 +89,7 @@
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)shut()});
  local.addEventListener('click',()=>{explain();lastFocus?.focus({preventScroll:true})});
  function unavailable(message){
-  ready=false;ask.hidden=true;status.textContent=message;
+  ready=false;verificationToken='';ask.hidden=true;status.textContent=message;
   retry.hidden=false;
  }
  function appendTurn(role,content){
@@ -145,7 +145,14 @@
    }
    if(!window.turnstile){unavailable(T.aiLoad);return;}
    if(widget!==null){window.turnstile.remove?.(widget);widget=null;}
-   widget=window.turnstile.render(verify,{sitekey:data.siteKey,action:'danini-assistant',language:lang,theme:'auto'});
+   verificationToken='';
+   widget=window.turnstile.render(verify,{
+    sitekey:data.siteKey,action:'danini-assistant',language:lang,theme:'auto',
+    callback:token=>{verificationToken=token;},
+    'expired-callback':()=>{verificationToken='';status.textContent=T.token;},
+    'timeout-callback':()=>{verificationToken='';status.textContent=T.token;},
+    'error-callback':()=>{unavailable(T.aiLoad);}
+   });
    ready=true;ask.hidden=false;retry.hidden=true;status.textContent=T.aiReady;
   }catch{unavailable(T.aiLoad);}
   finally{initBusy=false;}
@@ -154,9 +161,9 @@
   if(!ready||busy)return;
   const prompt=question.value.trim();
   if(prompt.length<8||prompt.length>620){status.textContent=lang==='de'?'Bitte 8–620 Zeichen eingeben.':'Unesi pitanje od 8 do 620 znakova.';return}
-  const token=window.turnstile?.getResponse(widget)||'';
+  const token=verificationToken;
   if(!token){status.textContent=T.token;return}
-  busy=true;ask.disabled=true;status.textContent=T.aiWait;reply.textContent='';
+  verificationToken='';busy=true;ask.disabled=true;status.textContent=T.aiWait;reply.textContent='';
   try{
    const response=await fetch('/api/academy/assistant/ask',{method:'POST',credentials:'same-origin',cache:'no-store',
     headers:{'content-type':'application/json'},body:JSON.stringify({language:lang,context,field,question:prompt,history:conversation.slice(-4),...(project.value?{projectId:project.value}:{}),turnstileToken:token})});

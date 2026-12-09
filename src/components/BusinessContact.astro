@@ -101,9 +101,11 @@ const de = locale === "de";
     let b2b = false;
     let requestId = crypto.randomUUID();
     let active = false;
+    let verificationToken = "";
     let sending = false;
     let fallback = false;
     const unavailable = () => {
+      verificationToken = "";
       active = false;
       fallback = true;
       submit.disabled = false;
@@ -113,9 +115,10 @@ const de = locale === "de";
         : "Automatsko slanje nije dostupno. Dugme otvara samo nacrt e-maila; sami morate potvrditi slanje.";
     };
     const reset = () => {
+      verificationToken = "";
       active = false;
       submit.disabled = true;
-      try { if (widget) getTurnstile()?.reset(widget); } catch { unavailable(); }
+      try { if (widget !== null) getTurnstile()?.reset(widget); } catch { unavailable(); }
     };
     const initialize = async () => {
       try {
@@ -142,11 +145,13 @@ const de = locale === "de";
               sitekey: siteKey,
               action: b2b ? "b2b-intake" : "business-contact",
               language: de ? "de" : "sr",
-              callback: () => {
-                active = true;
-                if (!sending) submit.disabled = false;
+              callback: (token: string) => {
+                verificationToken = token;
+                active = Boolean(token);
+                if (!sending) submit.disabled = !active;
                 status.textContent = "";
               },
+              "timeout-callback":reset,
               "expired-callback": reset,
               "error-callback": unavailable
             });
@@ -172,9 +177,8 @@ const de = locale === "de";
         status.textContent = de ? "E-Mail-Entwurf geöffnet, sofern ein E-Mail-Programm eingerichtet ist. Der Versand ist nicht bestätigt." : "Nacrt je otvoren ako postoji e-mail program. Slanje nije potvrđeno.";
         return;
       }
-      if (!active || !widget) { status.textContent = de ? "Bitte zuerst die Sicherheitsprüfung abschließen." : "Najpre završite bezbednosnu proveru."; return; }
-      const turnstile = getTurnstile();
-      const token = turnstile?.getResponse(widget);
+      if (!active || widget === null) { status.textContent = de ? "Bitte zuerst die Sicherheitsprüfung abschließen." : "Najpre završite bezbednosnu proveru."; return; }
+      const token = verificationToken;
       if (!token) {reset();return;}
       const values = new FormData(form);
       const service = String(values.get("service")||"");

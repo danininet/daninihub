@@ -31,7 +31,7 @@ const env={...process.env,
  VITE_AUTODANINI_AI_ENABLED:'false'
 };
 // Vite is a devDependency. Hostinger can set NODE_ENV=production during build.
-run(['install','--include=dev','--no-audit','--no-fund'],env);
+run(['ci','--include=dev','--include=optional','--no-audit','--no-fund'],env);
 run(['run','build'],env);
 const compiled=path.join(frontend,'dist');
 const absent=pages.filter(name=>!fs.existsSync(path.join(compiled,name+'.html')));

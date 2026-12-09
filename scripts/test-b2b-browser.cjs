@@ -71,7 +71,7 @@ const assert = require("node:assert/strict");
         }));
         await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", route => route.fulfill({
           status:200, contentType:"application/javascript",
-          body:"window.turnstile={render:function(el,o){el.textContent='QA mock';queueMicrotask(function(){o.callback()});return 'qa-only'},getResponse:function(){return 'QA_MOCK_TOKEN_NOT_VALID'},reset:function(){}};"
+          body:"window.turnstile={render:function(el,o){el.textContent='QA mock';queueMicrotask(function(){o.callback('QA_MOCK_TOKEN_NOT_VALID')});return 0},getResponse:function(){return ''},reset:function(){}};"
         }));
         await page.route("**/api/lead", route => {
           submitted=route.request().postDataJSON();

@@ -1,0 +1,18 @@
+name: DANINI dependency security audit
+on:
+  pull_request:
+    paths: ['package.json', 'package-lock.json', '.github/workflows/danini-security-lock-qa.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm audit --audit-level=moderate
+      - run: node -e "require('mysql2/promise');require('ws');require('css-select');require('svgo').optimize('<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0L1 1\"/></svg>')"

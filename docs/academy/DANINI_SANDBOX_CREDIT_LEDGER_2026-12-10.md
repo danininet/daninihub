@@ -11,3 +11,6 @@ Private server-owned credit order binding and PayPal GET verification (existing 
 
 ## Budget observation Cron
 Added separately packaged private hostinger-budget-job.cjs. It is disabled by default and records held alerts only, with no email or AI calls. Existing Gmail Cron is unchanged. Before activation verify real approved model cost bounds, budget limits, database backup, release path and owner approval; then test two cycles with deduplication. No Cron job was created or run in production.
+
+## Owner budget mail
+Private Cron dispatch uses established Brevo transactional endpoint, owner-only recipient equal to DIRECTOR_EMAIL, explicit enable and approval flags. Atomic state claim prevents repeated submission; ambiguous results never retry automatically. Accepted means provider acceptance, not delivery. No production activation, external mail, secret changes or new provider. Security-event alerts remain separate future work.

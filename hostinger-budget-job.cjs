@@ -1,8 +1,9 @@
 'use strict';
-// Separate one-shot job in existing Hostinger Cron environment. Never sends mail.
+// Private one-shot job; owner-only email requires separate explicit authorization.
 const {createImportOSStore}=require('./importos-store.js');
 const {observeBudget}=require('./hostinger-budget-observer.cjs');
 const {initializeBudgetAlerts}=require('./hostinger-budget-alerts.cjs');
+const {dispatchBudgetAlerts}=require('./hostinger-budget-mail.cjs');
 async function runBudgetJob({env=process.env,connect=options=>require('mysql2/promise').createPool(options)}={}){
  if(env.HOSTINGER_BUDGET_JOB_ENABLED!=='true'||env.HOSTINGER_AI_FINANCIAL_GUARD!=='true')return {status:'disabled',externalSends:0};
  if(env.HOSTINGER_BUDGET_JOB_MODE!=='production'||env.HOSTINGER_PUBLIC_DOMAIN_ENABLED!=='true')return {status:'not_configured',externalSends:0};
@@ -14,7 +15,8 @@ async function runBudgetJob({env=process.env,connect=options=>require('mysql2/pr
   // Schema creation is allowed only after explicit job activation.
   await initializeBudgetAlerts(pool);
   await observeBudget(pool,env);
-  return {status:'success',externalSends:0};
+  const mail=await dispatchBudgetAlerts(pool,env);
+  return {status:'success',externalSends:mail.attempted,mail};
  }catch{return {status:'error',error:'budget_observation_unavailable',externalSends:0};}
  finally{if(pool)await pool.end().catch(()=>{});}
 }

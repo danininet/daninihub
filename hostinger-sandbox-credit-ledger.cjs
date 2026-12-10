@@ -1,0 +1,57 @@
+'use strict';
+// Private sandbox ledger. No public checkout, credit grants or inference route.
+// Only explicit QA fixtures may enter this isolated ledger; never use real payment records.
+const {createHash}=require('node:crypto');
+const validId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,96}$/.test(v);
+const positive=v=>Number.isSafeInteger(v)&&v>0&&v<=1000000;
+const digest=v=>createHash('sha256').update(v).digest('hex');
+const ownerId=actor=>{if(actor?.authenticated!==true||typeof actor.userId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(actor.userId))throw Error('verified_identity_required');return actor.userId;};
+async function initializeSandboxLedger(pool){
+ await pool.execute(`CREATE TABLE IF NOT EXISTS danini_sandbox_credit_accounts (
+ user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ balance INT UNSIGNED NOT NULL DEFAULT 0
+ ) ENGINE=InnoDB`);
+ await pool.execute(`CREATE TABLE IF NOT EXISTS danini_sandbox_credit_events (
+ event_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ event_type VARCHAR(16) NOT NULL, units INT UNSIGNED NOT NULL,
+ reference_id VARCHAR(96) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ created_at BIGINT NOT NULL, INDEX sandbox_credit_owner(user_id,created_at)
+ ) ENGINE=InnoDB`);
+}
+function sandboxLedger(pool,{enabled=false}={}){
+ function requireEnabled(){if(enabled!==true)throw Error('sandbox_ledger_disabled');}
+ async function change(actor,{type,reference,units}){
+  requireEnabled();const user=ownerId(actor);
+  if(!['fixture_grant','reserve'].includes(type)||!validId(reference)||!positive(units))throw Error('invalid_credit_event');
+  // Grants deduplicated globally; reservations scoped to the authenticated user.
+  const key=digest(type+':'+(type==='reserve'?user+':':'')+reference);
+  const c=await pool.getConnection();
+  try{
+   await c.beginTransaction();
+   await c.execute('INSERT IGNORE INTO danini_sandbox_credit_accounts (user_id,balance) VALUES (?,0)',[user]);
+   const [accounts]=await c.execute('SELECT balance FROM danini_sandbox_credit_accounts WHERE user_id=? FOR UPDATE',[user]);
+   const balance=accounts[0]?.balance;
+   if(!Number.isSafeInteger(balance)||balance<0||balance>1000000)throw Error('invalid_balance');
+   const [insert]=await c.execute('INSERT IGNORE INTO danini_sandbox_credit_events (event_key,user_id,event_type,units,reference_id,created_at) VALUES (?,?,?,?,?,?)',[key,user,type,units,reference,Math.floor(Date.now()/1000)]);
+   if(insert.affectedRows!==1){
+    const [existing]=await c.execute('SELECT user_id,event_type,units,reference_id FROM danini_sandbox_credit_events WHERE event_key=? FOR UPDATE',[key]);
+    const old=existing[0];
+    if(!old||old.user_id!==user||old.event_type!==type||old.units!==units||old.reference_id!==reference)throw Error('credit_event_conflict');
+    await c.commit();return {applied:false,duplicate:true,balance};
+   }
+   const next=balance+(type==='reserve'?-units:units);
+   if(next<0||next>1000000)throw Error(next<0?'insufficient_credits':'credit_limit');
+   const [updated]=await c.execute('UPDATE danini_sandbox_credit_accounts SET balance=? WHERE user_id=?',[next,user]);
+   if(updated.affectedRows!==1)throw Error('credit_write_failed');
+   await c.commit();return {applied:true,duplicate:false,balance:next};
+  }catch(e){await c.rollback();throw e;}finally{c.release();}
+ }
+ return Object.freeze({
+  async balance(actor){requireEnabled();const user=ownerId(actor);const [rows]=await pool.execute('SELECT balance FROM danini_sandbox_credit_accounts WHERE user_id=?',[user]);const value=rows[0]?.balance??0;if(!Number.isSafeInteger(value)||value<0||value>1000000)throw Error('invalid_balance');return value;},
+  // Internal test fixture only, NOT a payment verifier. No HTTP handler exports this.
+  grantFixture(actor,reference,units){return change(actor,{type:'fixture_grant',reference,units});},
+  reserve(actor,reference,units){return change(actor,{type:'reserve',reference,units});}
+ });
+}
+module.exports={initializeSandboxLedger,sandboxLedger};

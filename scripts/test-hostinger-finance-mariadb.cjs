@@ -22,6 +22,7 @@ async function main(){
   const l=sandboxLedger(pool,{enabled:true});
   await l.grantFixture(a,'fixture-concurrency',5);
   const spent=await Promise.allSettled(Array.from({length:8},(_,i)=>l.reserve(a,'parallel-'+i,1)));
+  console.log('Concurrent debit results:',JSON.stringify(spent.map(x=>x.status==='fulfilled'?'applied':{code:x.reason.code??null,message:x.reason.message})));
   assert.equal(spent.filter(x=>x.status==='fulfilled').length,5);
   assert.equal(spent.filter(x=>x.status==='rejected'&&x.reason.message==='insufficient_credits').length,3);
   assert.equal(await l.balance(a),0);
@@ -59,4 +60,4 @@ async function main(){
   console.log('PASS real MariaDB deduplicated alert and finance readback; mocked Brevo');
  }finally{await pool.end();}
 }
-main().catch(e=>{console.error(e.message);process.exitCode=1;});
+main().catch(e=>{console.error(e.stack||e.message);process.exitCode=1;});

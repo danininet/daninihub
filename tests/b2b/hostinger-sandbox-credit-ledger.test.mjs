@@ -5,7 +5,7 @@ const a={authenticated:true,userId:'11111111-1111-4111-8111-111111111111'},b={au
 function mockPool(){
  const accounts=new Map(),events=new Map();let snapshot;const quotas=new Map();
  async function execute(sql,p){
-  if(sql.startsWith('INSERT IGNORE INTO danini_sandbox_credit_accounts')){if(!accounts.has(p[0]))accounts.set(p[0],0);return [{affectedRows:1}]}
+  if(sql.startsWith('INSERT INTO danini_sandbox_credit_accounts')){if(!accounts.has(p[0]))accounts.set(p[0],0);return [{affectedRows:1}]}
   if(sql.startsWith('SELECT balance'))return [accounts.has(p[0])?[{balance:accounts.get(p[0])}]:[]];
   if(sql.startsWith('INSERT IGNORE INTO danini_sandbox_credit_events')){if(events.has(p[0]))return [{affectedRows:0}];events.set(p[0],{user_id:p[1],event_type:p[2],units:p[3],reference_id:p[4]});return [{affectedRows:1}]}
   if(sql.startsWith('SELECT event_key'))return [[...events.values()].filter(e=>e.user_id===p[0]&&e.event_type==='refund_full')];

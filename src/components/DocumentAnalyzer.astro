@@ -11,6 +11,7 @@ const de=locale==="de";
 <p><a href={`/${locale}/akademija/builder/`}>{de?"Zum bestehenden Akademie-Konto":"Postojeći nalog Akademije"}</a></p>
 <div data-doc-controls hidden>
 <label>{de?"Dokumentart":"Vrsta dokumenta"}<select data-doc-kind><option value="contract">{de?"Vertrag":"Ugovor"}</option><option value="tender">{de?"Ausschreibung":"Tender"}</option><option value="technical">{de?"Technische Unterlagen":"Tehnička dokumentacija"}</option></select></label>
+<label>{de?"Textdatei lokal öffnen (TXT, max. 6.000 Byte)":"Lokalno otvori tekstualnu datoteku (TXT, najviše 6.000 bajtova)"}<input type="file" accept=".txt,text/plain" data-doc-file/></label>
 <label>{de?"Anonymisierter Textauszug":"Anonimizovani tekstualni odlomak"}<textarea data-doc-text rows="8" maxlength="6000" autocomplete="off"></textarea></label>
 <label><input type="checkbox" data-doc-redacted/> {de?"Ich habe persönliche und vertrauliche Angaben entfernt und möchte diesen Auszug ausdrücklich zur KI-Verarbeitung übertragen.":"Uklonio sam lične i poverljive podatke i izričito želim da se ovaj odlomak prosledi na AI obradu."}</label>
 <div data-doc-captcha></div><button type="button" data-doc-run disabled>{de?"Auszug analysieren":"Analiziraj odlomak"}</button>

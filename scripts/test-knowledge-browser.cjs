@@ -11,7 +11,7 @@ const path=require('node:path');
  let checked=0;
  try{
   for(const lang of ['de','sr']){
-   for(const route of ['','checkliste/','produkte/','partner/']){
+   for(const route of ['','checkliste/','produkte/','partner/','dokumente/']){
     for(const width of [390,1366]){
      const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:1});
      const url=base+'/'+lang+'/wissen/'+route;
@@ -68,7 +68,22 @@ const path=require('node:path');
       if(bad.length)throw Error('Catalog contrast below 4.5:1 '+url+' '+width+' '+JSON.stringify(bad));
       console.log('PASS '+results.length+' catalog text/action contrast checks '+lang+' '+width);
      }
-     const key=route?route.replace('/',''):'index';
+     if(route==='dokumente/'){
+ const nav=page.locator('[data-regulatory-navigator]');await nav.locator('[data-market]').selectOption('RS');await nav.locator('[data-topic]').selectOption('tender');if(await nav.locator('[data-reg-source]:visible').count()!==1)throw Error('Navigator RS tender filter failed');await nav.locator('[data-market]').selectOption('CH');if(!await nav.locator('[data-reg-empty]').isVisible())throw Error('Navigator empty state failed');
+ const doc=page.locator('[data-document-analyzer]');if(await doc.locator('[data-doc-controls]').isVisible())throw Error('Document controls exposed before authorization');
+ await page.route('**/api/academy/documents/status',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,siteKey:'mock-test-key',mode:'invited_test_only'})}));
+ await page.evaluate(()=>{window.turnstile={render(el,options){options.callback('mock-token-123');return 'mock';},reset(){},remove(){}}});
+ await doc.locator('[data-doc-check]').click();await doc.locator('[data-doc-controls]').waitFor({state:'visible'});
+ const excerpt='Lieferung erfolgt am 15. Januar. Der Auftragnehmer stellt technische Unterlagen bereit.';
+ await doc.locator('[data-doc-file]').setInputFiles({name:'fixture.txt',mimeType:'text/plain',buffer:Buffer.from(excerpt)});
+ await page.waitForFunction(value=>document.querySelector('[data-doc-text]').value===value,excerpt);
+ if(await doc.locator('[data-doc-run]').isEnabled())throw Error('Missing redaction confirmation');
+ await doc.locator('[data-doc-redacted]').check();
+ await page.route('**/api/academy/documents/analyze',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({aiUsed:true,unverified:true,requiresHuman:true,items:[{type:'deadline',quote:'Lieferung erfolgt am 15. Januar.',note:'Test fixture only'}]})}));
+ await doc.locator('[data-doc-run]').click();await doc.locator('[data-doc-result] blockquote').waitFor();if(await doc.locator('[data-doc-result] blockquote').textContent()!=='Lieferung erfolgt am 15. Januar.')throw Error('Evidence rendering failed');await doc.locator('[data-doc-clear]').click();if(await doc.locator('[data-doc-text]').inputValue()!=='')throw Error('Clear failed');
+ console.log('PASS document navigator, local TXT, consent, mocked API and result '+lang+' '+width);
+ }
+ const key=route?route.replace('/',''):'index';
      if(route===''||route==='produkte/'||route==='checkliste/'){
       await page.screenshot({path:path.join(output,'knowledge-'+lang+'-'+key+'-'+width+'.png'),fullPage:true});
      }

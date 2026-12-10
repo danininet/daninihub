@@ -2,10 +2,10 @@ for(const root of document.querySelectorAll('[data-document-analyzer]')){
  const $=s=>root.querySelector('[data-doc-'+s+']');
  const de=root.dataset.language==='de',lang=de?'de':'sr';
  const t=(a,b)=>de?a:b;
- const status=$('status'),controls=$('controls'),run=$('run'),check=$('check'),text=$('text'),kind=$('kind'),redacted=$('redacted'),result=$('result'),captcha=$('captcha'),clear=$('clear');
- if(![status,controls,run,check,text,kind,redacted,result,captcha,clear].every(Boolean))continue;
+ const status=$('status'),controls=$('controls'),run=$('run'),check=$('check'),text=$('text'),kind=$('kind'),redacted=$('redacted'),result=$('result'),captcha=$('captcha'),clear=$('clear'),file=$('file');
+ if(![status,controls,run,check,text,kind,redacted,result,captcha,clear,file].every(Boolean))continue;
  let widget=null,token='',ready=false,busy=false;
- const update=()=>{run.disabled=!ready||busy||!token||!redacted.checked||text.value.trim().length<40||new TextEncoder().encode(text.value).length>6000;check.disabled=busy;clear.disabled=busy;kind.disabled=busy;text.disabled=busy;redacted.disabled=busy;};
+ const update=()=>{run.disabled=!ready||busy||!token||!redacted.checked||text.value.trim().length<40||new TextEncoder().encode(text.value).length>6000;check.disabled=busy;clear.disabled=busy;kind.disabled=busy;text.disabled=busy;redacted.disabled=busy;file.disabled=busy;};
  const reset=()=>{token='';if(widget!==null)window.turnstile?.reset(widget);update();};
  function loadCaptcha(){
   if(window.turnstile)return Promise.resolve();
@@ -26,7 +26,8 @@ for(const root of document.querySelectorAll('[data-document-analyzer]')){
   }catch{ready=false;controls.hidden=true;status.textContent=t('Testzugang oder Sicherheitsprüfung nicht verfügbar.','Testni pristup ili bezbednosna provera nisu dostupni.');}
   finally{busy=false;update();}
  });
- text.addEventListener('input',()=>{result.replaceChildren();update()});kind.addEventListener('change',()=>result.replaceChildren());redacted.addEventListener('change',update);
+ text.addEventListener('input',()=>{redacted.checked=false;result.replaceChildren();update()});
+ file.addEventListener('change',async()=>{const selected=file.files?.[0];file.value='';if(!selected||busy||!ready)return;busy=true;redacted.checked=false;result.replaceChildren();update();try{if(!/\.txt$/i.test(selected.name)||selected.size>6000)throw Error('file');const value=new TextDecoder('utf-8',{fatal:true}).decode(await selected.arrayBuffer());if(/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value))throw Error('binary');text.value=value;status.textContent=t('Datei lokal gelesen. Bitte Angaben anonymisieren und bestätigen.','Datoteka je lokalno pročitana. Anonimizuj podatke i potvrdi.');}catch{text.value='';status.textContent=t('Nur gültige UTF-8-TXT-Dateien bis 6.000 Byte.','Samo ispravne UTF-8 TXT datoteke do 6.000 bajtova.');}finally{busy=false;update();}});kind.addEventListener('change',()=>result.replaceChildren());redacted.addEventListener('change',update);
  clear.addEventListener('click',()=>{text.value='';redacted.checked=false;result.replaceChildren();reset()});
  run.addEventListener('click',async()=>{
   update();if(run.disabled)return;busy=true;const excerpt=text.value.trim(),verification=token;token='';update();result.replaceChildren();

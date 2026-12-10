@@ -1,0 +1,27 @@
+---
+import {markets,topics,sources} from "../lib/regulatory-navigator.mjs";
+const {locale}=Astro.props as {locale:"de"|"sr"};
+const de=locale==="de";
+const labels=de?["Verträge","Handel und Zoll","Ausschreibungen","Maschinen","Dienstleistungen","Datenschutz und KI","Unternehmen"]:["Ugovori","Trgovina i carina","Tenderi","Mašine","Usluge","Privatnost i AI","Poslovanje"];
+const marketLabels=de?["Deutschland","Österreich","Schweiz","Serbien","EU"]:["Nemačka","Austrija","Švajcarska","Srbija","EU"];
+---
+<section class="section white" id="regulatory-navigator" aria-labelledby="reg-heading"><div class="wrap reg-wrap" data-regulatory-navigator>
+<h2 id="reg-heading">{de?"Internationaler Regulierungsnavigator":"Međunarodni regulatorni navigator"}</h2>
+<p>{de?"Kostenlose Orientierung ohne generative KI. Wählen Sie Markt und Thema. Die Quellenliste ist nicht vollständig und prüft weder Rechtslage noch individuelle Zulässigkeit. Prüfen Sie die aktuelle Fassung bei der zuständigen Stelle.":"Besplatna orijentacija bez generativne AI. Izaberite tržište i temu. Lista izvora nije potpuna i ne utvrđuje pravno stanje niti pojedinačnu podobnost. Proverite aktuelnu verziju kod nadležnog organa."}</p>
+<div data-reg-controls hidden class="reg-controls"><label>{de?"Markt":"Tržište"}<select data-market>{markets.map((m,i)=><option value={m}>{marketLabels[i]}</option>)}</select></label><label>{de?"Thema":"Tema"}<select data-topic>{topics.map((t,i)=><option value={t}>{labels[i]}</option>)}</select></label></div>
+<p data-reg-count role="status" aria-live="polite"></p>
+<p data-reg-empty hidden>{de?"Für diese Kombination ist noch keine Quelle hinterlegt. Das bedeutet nicht, dass keine Vorschriften gelten.":"Za ovu kombinaciju još nema izvora. To ne znači da propisi ne postoje."}</p>
+<div class="reg-grid">{sources.map((s,i)=><article data-reg-source data-index={i} class="reg-card"><h3>{de?s.de:s.sr}</h3><small>{s.markets.join(" · ")}</small><p><label><input type="checkbox"/> {de?s.checkDe:s.checkSr}</label></p><a href={s.url} target="_blank" rel="noopener noreferrer">{s.authority} ↗</a></article>)}</div>
+<p>{de?"Die Häkchen dienen nur Ihrer persönlichen Vorbereitung. Keine Speicherung, keine Übermittlung und kein Nachweis der Konformität.":"Oznake služe samo ličnoj pripremi. Nema čuvanja, slanja podataka niti potvrde usaglašenosti."}</p>
+<p><a href={`/${locale}/business/#tender-quick-audit`}>{de?"Bestehenden Tender Quick Audit öffnen":"Otvori postojeći Tender Quick Audit"}</a> · <a href="/auto/import/">{de?"Importrechner":"Kalkulator uvoza"}</a> · <a href={`/${locale}/akademija/`}>{de?"Akademie":"Akademija"}</a></p>
+</div></section>
+<script>
+import {selectSources,sources} from "../lib/regulatory-navigator.mjs";
+for(const root of document.querySelectorAll<HTMLElement>("[data-regulatory-navigator]")){
+ const market=root.querySelector<HTMLSelectElement>("[data-market]");const topic=root.querySelector<HTMLSelectElement>("[data-topic]");const controls=root.querySelector<HTMLElement>("[data-reg-controls]");const count=root.querySelector<HTMLElement>("[data-reg-count]");const empty=root.querySelector<HTMLElement>("[data-reg-empty]");
+ if(!market||!topic||!controls||!count||!empty)continue;
+ const render=()=>{const selected=new Set(selectSources(market.value,topic.value));for(const card of root.querySelectorAll<HTMLElement>("[data-reg-source]"))card.hidden=!selected.has(sources[Number(card.dataset.index)]);count.textContent=String(selected.size);empty.hidden=selected.size!==0;};
+ market.addEventListener("change",render);topic.addEventListener("change",render);controls.hidden=false;render();
+}
+</script>
+<style>.reg-wrap{color:#182b36}.reg-controls{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0}.reg-controls label{display:grid;gap:.4rem;font-weight:700}.reg-controls select{font:inherit;padding:.6rem;min-height:44px;background:white;color:#182b36;border:1px solid #536e7e;border-radius:6px}.reg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem}.reg-card{padding:1rem;border:1px solid #cddae1;border-radius:12px;background:#f4f8fa;overflow-wrap:anywhere}.reg-card h3{font-size:1.1rem}.reg-card a{color:#075b72;text-decoration:underline;font-weight:700}.reg-wrap [hidden]{display:none!important}.reg-card input{width:18px;height:18px}</style>

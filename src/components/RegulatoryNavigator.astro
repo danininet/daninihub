@@ -16,12 +16,6 @@ const marketLabels=de?["Deutschland","Österreich","Schweiz","Serbien","EU"]:["N
 <p><a href={`/${locale}/business/#tender-quick-audit`}>{de?"Bestehenden Tender Quick Audit öffnen":"Otvori postojeći Tender Quick Audit"}</a> · <a href="/auto/import/">{de?"Importrechner":"Kalkulator uvoza"}</a> · <a href={`/${locale}/akademija/`}>{de?"Akademie":"Akademija"}</a></p>
 </div></section>
 <script>
-import {selectSources,sources} from "../lib/regulatory-navigator.mjs";
-for(const root of document.querySelectorAll<HTMLElement>("[data-regulatory-navigator]")){
- const market=root.querySelector<HTMLSelectElement>("[data-market]");const topic=root.querySelector<HTMLSelectElement>("[data-topic]");const controls=root.querySelector<HTMLElement>("[data-reg-controls]");const count=root.querySelector<HTMLElement>("[data-reg-count]");const empty=root.querySelector<HTMLElement>("[data-reg-empty]");
- if(!market||!topic||!controls||!count||!empty)continue;
- const render=()=>{const selected=new Set(selectSources(market.value,topic.value));for(const card of root.querySelectorAll<HTMLElement>("[data-reg-source]"))card.hidden=!selected.has(sources[Number(card.dataset.index)]);count.textContent=String(selected.size);empty.hidden=selected.size!==0;};
- market.addEventListener("change",render);topic.addEventListener("change",render);controls.hidden=false;render();
-}
+import "../lib/regulatory-navigator-client.mjs";
 </script>
 <style>.reg-wrap{color:#182b36}.reg-controls{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0}.reg-controls label{display:grid;gap:.4rem;font-weight:700}.reg-controls select{font:inherit;padding:.6rem;min-height:44px;background:white;color:#182b36;border:1px solid #536e7e;border-radius:6px}.reg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem}.reg-card{padding:1rem;border:1px solid #cddae1;border-radius:12px;background:#f4f8fa;overflow-wrap:anywhere}.reg-card h3{font-size:1.1rem}.reg-card a{color:#075b72;text-decoration:underline;font-weight:700}.reg-wrap [hidden]{display:none!important}.reg-card input{width:18px;height:18px}</style>

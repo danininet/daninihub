@@ -16,9 +16,12 @@ async function readFinance(pool,env,now=new Date()){
   const [accounts]=await pool.execute('SELECT COUNT(*) AS accounts, COALESCE(SUM(balance),0) AS credits FROM danini_sandbox_credit_accounts');
   const [holds]=await pool.execute("SELECT COUNT(DISTINCT user_id) AS held FROM danini_sandbox_credit_events WHERE event_type='refund_full'");
   const [orders]=await pool.execute("SELECT COALESCE(SUM(status='PAID'),0) AS paid, COALESCE(SUM(status='REFUNDED'),0) AS refunded FROM danini_sandbox_credit_orders");
-  sandbox={available:true,accounts:integer(accounts[0].accounts),credits:integer(accounts[0].credits),held:integer(holds[0].held),paid:integer(orders[0].paid),refunded:integer(orders[0].refunded)};
+  const [recent]=await pool.execute("SELECT reference_id,product_id,amount_cents,units,status,created_at,paid_at FROM danini_sandbox_credit_orders ORDER BY created_at DESC,reference_id DESC LIMIT 50");
+  sandbox={recent:recent.map(r=>({reference:String(r.reference_id),product:String(r.product_id),amountCents:integer(r.amount_cents),units:integer(r.units),status:String(r.status),createdAt:integer(r.created_at),paidAt:r.paid_at==null?null:integer(r.paid_at)})),available:true,accounts:integer(accounts[0].accounts),credits:integer(accounts[0].credits),held:integer(holds[0].held),paid:integer(orders[0].paid),refunded:integer(orders[0].refunded)};
  }catch(e){if(e.code!=='ER_NO_SUCH_TABLE')throw e;}
- return {guardEnabled:guard,daily,monthly,sandbox,asOf:date,actualProviderCost:null};
+ let alerts={available:false,items:[]};
+ try{const [rows]=await pool.execute("SELECT period_key,threshold,reserved_micro_eur,limit_micro_eur,state,created_at FROM danini_ai_budget_alerts ORDER BY created_at DESC,period_key DESC,threshold DESC LIMIT 20");alerts={available:true,items:rows.map(r=>({period:String(r.period_key),threshold:integer(r.threshold),reservedMicroEur:integer(r.reserved_micro_eur),limitMicroEur:integer(r.limit_micro_eur),state:String(r.state),createdAt:integer(r.created_at)}))};}catch(e){if(e.code!=='ER_NO_SUCH_TABLE')throw e;}
+ return {guardEnabled:guard,daily,monthly,sandbox,alerts,asOf:date,actualProviderCost:null};
 }
 function createOwnerFinance({env=process.env,loadCore=()=>require('./hostinger-gmail-core.cjs'),poolFactory}={}){
  let pool;

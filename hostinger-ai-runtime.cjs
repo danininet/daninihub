@@ -105,6 +105,12 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
      catch(e){return res.status(e.status===401?401:503).json({error:e.status===401?'login_required':'test_auth_unavailable'});}
     }
     let identity;
+    if(staging&&kind!=='vehicle'&&method==='POST'){
+     const {authenticate}=await import('./src/academy/auth.mjs');
+     const actor=await authenticate(request,{...context,DANINI_DB:db});
+     const digest=createHmac('sha256',context.DANINI_TURNSTILE_SECRET).update('danini-ai-account:'+actor.userId).digest('hex');
+     identity={key:'account:'+digest.slice(0,48)};
+    }
     if(!staging&&kind!=='vehicle'&&method==='POST'){
      const cookie=headers.get('cookie');
      const {authenticate,COOKIE}=await import('./src/academy/auth.mjs');

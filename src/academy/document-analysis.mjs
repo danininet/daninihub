@@ -1,5 +1,6 @@
 // Isolated invited-account pilot. No public activation or new inference budget.
 import {authenticate} from './auth.mjs';
+import {accountRateKey,accountAllowance} from './account-allowance.mjs';
 import {configured,originAllowed,verifyHuman,quota} from '../../workers/danini-academy-ai.mjs';
 const MODEL='@cf/meta/llama-3.1-8b-instruct-fast';
 const kinds=new Set(['contract','tender','technical']);
@@ -38,15 +39,13 @@ export async function documentAnalysisRoute(request,env={},deps={}){
  let actor;
  try{actor=await (deps.authenticate??authenticate)(request,env)}catch(e){return json({error:e.status===401?'login_required':'auth_unavailable'},e.status===401?401:503)}
  if(!actor?.authenticated||typeof actor.userId!=='string'||!actor.userId)return json({error:'login_required'},401);
- if(status)return json({enabled:true,siteKey:env.DANINI_TURNSTILE_SITEKEY,mode:'invited_test_only'});
+ if(status){try{return json({enabled:true,siteKey:env.DANINI_TURNSTILE_SITEKEY,mode:'invited_test_only',allowance:await (deps.allowance??accountAllowance)(env.DANINI_DB,actor,env.DANINI_TURNSTILE_SECRET)});}catch{return json({error:'quota_unavailable'},503);}}
  if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return json({error:'invalid_type'},415);
  let data;try{const input=await request.text();if(encoder.encode(input).length>MAX_BYTES)return json({error:'too_large'},413);data=validateDocument(JSON.parse(input))}catch{return json({error:'invalid_json'},400)}
  if(!data)return json({error:'invalid_fields'},400);
  if(!await (deps.verifyHuman??verifyHuman)(request,env,data.token,'danini-document'))return json({error:'human_verification_failed'},403);
  // Shared Academy visitor bucket: same HMAC-derived identity as native assistant.
- const key=await crypto.subtle.importKey('raw',encoder.encode(env.DANINI_TURNSTILE_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- const mac=new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode('danini-ai-account:'+actor.userId)));
- const identity='account:'+Array.from(mac,x=>x.toString(16).padStart(2,'0')).join('').slice(0,48);
+ const identity=await accountRateKey(actor,env.DANINI_TURNSTILE_SECRET);
  const budget=await (deps.quota??quota)({...env,HOSTINGER_VISITOR_RATE_KEY:identity},identity);
  if(budget!=='ok')return json({error:budget==='limited'?'document_daily_limit':'quota_unavailable'},budget==='limited'?429:503);
  let raw;try{raw=await env.AI.run(MODEL,{messages:[{role:'system',content:instructions[data.language]},{role:'user',content:JSON.stringify({kind:data.kind,documentExcerpt:data.text})}],max_tokens:520,temperature:0})}catch{return json({error:'provider_unavailable'},503)}

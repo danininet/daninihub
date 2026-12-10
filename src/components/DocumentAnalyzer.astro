@@ -5,10 +5,11 @@ const de=locale==="de";
 <section class="section white" id="document-analyzer" aria-labelledby="document-analyzer-title"><div class="wrap doc-ai" data-document-analyzer data-language={locale}>
 <h2 id="document-analyzer-title">{de?"KI-Dokumentenanalyse":"AI analiza dokumenata"}</h2>
 <p>{de?"Geschlossener Test für eingeladene Konten. Nur anonymisierte, nicht vertrauliche Textauszüge. KI-Ausgabe ist ungeprüft; keine Rechtsberatung oder Konformitätsbestätigung.":"Zatvoren test za pozvane naloge. Samo anonimizovani, nepoverljivi tekstualni odlomci. AI rezultat je neproveren; nije pravni savet niti potvrda usaglašenosti."}</p>
-<p>{de?"Gemeinsames KI-Tageslimit der Akademie. Restkontingent wird derzeit nicht angezeigt; die Prüfung erfolgt vor jeder Verarbeitung auf dem Server.":"Zajednička dnevna AI kvota Akademije. Preostala kvota trenutno nije prikazana; server proverava dostupnost pre svake obrade."}</p>
+<p>{de?"Gemeinsames KI-Tageslimit der Akademie. Die angezeigte Restkapazität ist eine Momentaufnahme; die Prüfung erfolgt vor jeder Verarbeitung auf dem Server.":"Zajednička dnevna AI kvota Akademije. Prikazana preostala kvota je trenutni presek; server proverava dostupnost pre svake obrade."}</p>
 <p data-doc-status role="status" aria-live="polite">{de?"Testzugang nicht geprüft.":"Testni pristup nije proveren."}</p>
 <button type="button" data-doc-check>{de?"Testzugang prüfen":"Proveri testni pristup"}</button>
 <p><a href={`/${locale}/akademija/builder/`}>{de?"Zum bestehenden Akademie-Konto":"Postojeći nalog Akademije"}</a></p>
+<p data-doc-allowance aria-live="polite"></p>
 <div data-doc-controls hidden>
 <label>{de?"Dokumentart":"Vrsta dokumenta"}<select data-doc-kind><option value="contract">{de?"Vertrag":"Ugovor"}</option><option value="tender">{de?"Ausschreibung":"Tender"}</option><option value="technical">{de?"Technische Unterlagen":"Tehnička dokumentacija"}</option></select></label>
 <label>{de?"Textdatei lokal öffnen (TXT, max. 6.000 Byte)":"Lokalno otvori tekstualnu datoteku (TXT, najviše 6.000 bajtova)"}<input type="file" accept=".txt,text/plain" data-doc-file/></label>

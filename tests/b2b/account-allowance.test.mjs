@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {accountAllowance} from '../../src/academy/account-allowance.mjs';
+const actor={authenticated:true,userId:'test-user'},now=new Date('2026-12-10T12:00:00Z');
+const db=(rows)=>({prepare(sql){assert.equal(sql,'SELECT count,expires_at FROM rate_buckets WHERE key=?');return {bind(key){return {async first(){return rows(key)}}}}}});
+test('read-only allowance reflects lower shared cap and no paid grants',async()=>{const a=await accountAllowance(db(k=>({count:k.startsWith('academy-ai-global')?7:0,expires_at:1797000000})),actor,'secret',now);assert.equal(a.remaining,1);assert.equal(a.paidCredits,0);assert.equal(a.guaranteed,false);assert.equal(a.resetAt,'2026-12-11T00:00:00.000Z')});
+test('expired records reset and invalid records fail closed',async()=>{assert.equal((await accountAllowance(db(()=>({count:99,expires_at:1})),actor,'secret',now)).remaining,2);await assert.rejects(accountAllowance(db(()=>({count:-1,expires_at:1797000000})),actor,'secret',now));await assert.rejects(accountAllowance(db(()=>null),{authenticated:false},'secret',now));});

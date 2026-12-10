@@ -1,0 +1,51 @@
+name: DANINI isolated npm security lock preparation
+on:
+  push:
+    branches: [fix/security-dependencies-20261210]
+    paths: ['.github/workflows/danini-security-lock-qa.yml']
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve patched versions through npm
+        run: |
+          cp package-lock.json /tmp/danini-original-lock.json
+          npm pkg set dependencies.mysql2=3.26.5 overrides.ws=8.23.2 overrides.css-what=8.1.0
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node <<'JS'
+          const fs=require('node:fs');
+          const assert=require('node:assert/strict');
+          const old=JSON.parse(fs.readFileSync('/tmp/danini-original-lock.json'));
+          const lock=JSON.parse(fs.readFileSync('package-lock.json'));
+          const targets={mysql2:'3.26.5',ws:'8.23.2','css-what':'8.1.0'};
+          for(const [name,version] of Object.entries(targets)){
+            const entries=Object.entries(lock.packages).filter(([p])=>p.endsWith('/'+name));
+            assert.ok(entries.length,name);
+            for(const [p,v] of entries){assert.equal(v.version,version,p);console.log('PATCHED',p,v.version);}
+          }
+          for(const [p,v] of Object.entries(lock.packages))if(JSON.stringify(old.packages[p])!==JSON.stringify(v))console.log('LOCK_ENTRY '+JSON.stringify([p,v]));
+          for(const p of Object.keys(old.packages))if(!(p in lock.packages))console.log('LOCK_DELETE '+JSON.stringify(p));
+          console.log('LOCK_TOP '+JSON.stringify(Object.fromEntries(Object.entries(lock).filter(([k])=>k!=='packages'))));
+          console.log('MANIFEST '+JSON.stringify(JSON.parse(fs.readFileSync('package.json'))));
+          JS
+      - name: Clean install and compatibility smoke
+        run: |
+          npm ci --no-audit --no-fund
+          node -e "require('mysql2/promise');require('ws');require('css-select');require('svgo').optimize('<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0L1 1\"/></svg>');console.log('COMPATIBILITY PASS')"
+          npm audit --json > /tmp/danini-audit.json || true
+          node -e "const a=require('/tmp/danini-audit.json');if(a.error)throw Error('audit unavailable');console.log('AUDIT_SUMMARY '+JSON.stringify(a.metadata));for(const [k,v] of Object.entries(a.vulnerabilities||{}))console.log('AUDIT_ENTRY '+JSON.stringify({name:k,severity:v.severity,range:v.range,nodes:v.nodes,via:v.via.map(x=>typeof x==='string'?x:{url:x.url,title:x.title,range:x.range})}));"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: danini-generated-security-lock
+          path: |
+            package.json
+            package-lock.json
+          retention-days: 7

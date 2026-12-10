@@ -10,6 +10,8 @@ const {createVehicleCounters}=require('./hostinger-vehicle-counters.cjs');
 const ORIGIN='https://daninihub.com';
 const TEST_HOST='gleaming-orangered-crow-58.hostingersite.com';
 const ROUTES=new Map([
+ ['/api/academy/documents/status',['GET','documents']],
+ ['/api/academy/documents/analyze',['POST','documents']],
  ['/api/academy/ai/status',['GET','academy']],
  ['/api/academy/ai/review',['POST','academy']],
  ['/api/academy/assistant/status',['GET','assistant']],
@@ -29,6 +31,7 @@ function aiContext(env,host){
   typeof env.HOSTINGER_WORKERS_AI_TOKEN==='string'&&!!env.HOSTINGER_WORKERS_AI_TOKEN.trim()&&
   !!env.DANINI_TURNSTILE_SITEKEY&&!!env.DANINI_TURNSTILE_SECRET;
  return {...academy.env,HOSTINGER_AI_TEST_CONTEXT:staging,ACADEMY_AI_ENABLED:enabled&&academy.env.ACADEMY_AUTH_ENABLED==='true'?'true':'false',
+  DANINI_DOCUMENT_AI_PILOT:staging&&enabled&&env.HOSTINGER_DOCUMENT_AI_TEST_ENABLED==='true'?'true':'false',
   DANINI_ACADEMY_AI_SPEND_APPROVED:enabled?'true':'false',
   DANINI_AI_LIVE_APPROVED:enabled?'true':'false',AI_ENABLED:enabled?'true':'false',
   DANINI_SITE_ASSISTANT_ENABLED:enabled&&(staging||env.HOSTINGER_SITE_ASSISTANT_ENABLED==='true')?'true':'false',
@@ -83,7 +86,7 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
   if(method==='POST'&&req.get('origin')!==origin)return res.status(403).json({error:'invalid_origin'});
   const send=async()=>{
    try{
-    const enabled=kind==='vehicle'?context.HOSTINGER_VEHICLE_ENABLED==='true':kind==='academy'?context.ACADEMY_AI_ENABLED==='true':context.DANINI_SITE_ASSISTANT_ENABLED==='true';
+    const enabled=kind==='documents'?staging&&context.DANINI_DOCUMENT_AI_PILOT==='true':kind==='vehicle'?context.HOSTINGER_VEHICLE_ENABLED==='true':kind==='academy'?context.ACADEMY_AI_ENABLED==='true':context.DANINI_SITE_ASSISTANT_ENABLED==='true';
     if(!enabled){
      if(req.path.endsWith('/status'))return res.json({enabled:false,siteKey:null});
      return res.status(503).json({error:'ai_disabled'});
@@ -114,7 +117,7 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
      }
      identity??=visitorQuota(cookie,context.DANINI_TURNSTILE_SECRET);
     }
-    const handler=kind==='vehicle'?(await import('./workers/danini-vehicle-analysis.mjs')).handleVehicleAnalysis:kind==='academy'?(await import('./workers/danini-academy-ai.mjs')).academyAiRoute:(await import('./workers/danini-site-assistant.mjs')).siteAssistantRoute;
+    const handler=kind==='documents'?(await import('./src/academy/document-analysis.mjs')).documentAnalysisRoute:kind==='vehicle'?(await import('./workers/danini-vehicle-analysis.mjs')).handleVehicleAnalysis:kind==='academy'?(await import('./workers/danini-academy-ai.mjs')).academyAiRoute:(await import('./workers/danini-site-assistant.mjs')).siteAssistantRoute;
     const response=await handler(request,{...context,DANINI_DB:db,HOSTINGER_VISITOR_RATE_KEY:identity?.key,AI:kind==='vehicle'?vehicleAI:ai,...(kind==='vehicle'?{PARTNERS:vehicleCounters}: {})});
     res.set(Object.fromEntries(response.headers));
     if(identity?.cookie)res.append('Set-Cookie',identity.cookie);

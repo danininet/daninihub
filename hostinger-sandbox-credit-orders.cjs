@@ -26,6 +26,14 @@ function verifyCreditCapture(order,remote,merchant){
  if(order.status==='PAID'&&order.capture_id!==c.id)return null;
  return c.id;
 }
+// Full refund only, independently read from PayPal sandbox; partial/disputed cases need review.
+function verifyFullRefund(order,remote,merchant){
+ if(!order||!['PAID','REFUNDED'].includes(order.status)||!id(order.capture_id)||!id(merchant))return false;
+ if(remote?.id!==order.paypal_order_id||remote.intent!=='CAPTURE'||!Array.isArray(remote.purchase_units)||remote.purchase_units.length!==1)return false;
+ const u=remote.purchase_units[0],captures=u.payments?.captures;
+ if(u.custom_id!==order.reference_id||u.payee?.merchant_id!==merchant||!Array.isArray(captures)||captures.length!==1)return false;
+ const c=captures[0];return c.id===order.capture_id&&c.status==='REFUNDED'&&c.amount?.currency_code==='EUR'&&c.amount?.value===(order.amount_cents/100).toFixed(2);
+}
 function sandboxCreditOrders(pool,env,{retrieve}={}){
  const merchant=env.HOSTINGER_SANDBOX_MERCHANT_ID;
  if(env.PAYPAL_ENV!=='sandbox'||env.HOSTINGER_CREDIT_PAYMENT_TEST_ENABLED!=='true'||!id(merchant))throw Error('sandbox_credit_payment_disabled');
@@ -40,6 +48,19 @@ function sandboxCreditOrders(pool,env,{retrieve}={}){
   async registerOrder(actor,order){
    if(actor?.authenticated!==true||actor.userId!==order?.user_id||!validOrder({...order,status:'CREATED'}))throw Error('invalid_order');
    await pool.execute("INSERT INTO danini_sandbox_credit_orders (reference_id,user_id,product_id,paypal_order_id,amount_cents,units,status,created_at) VALUES (?,?,?,?,?,?,'CREATED',?)",[order.reference_id,order.user_id,order.product_id,order.paypal_order_id,order.amount_cents,order.units,Math.floor(Date.now()/1000)]);
+  },
+  async reconcileRefund(actor,reference){
+   if(actor?.authenticated!==true||!owner(actor.userId)||!id(reference))throw Error('invalid_identity');
+   const [rows]=await pool.execute('SELECT * FROM danini_sandbox_credit_orders WHERE reference_id=? AND user_id=?',[reference,actor.userId]);
+   const order=rows[0];if(!order||!['PAID','REFUNDED'].includes(order.status))throw Error('order_not_found');
+   const remote=await get(order.paypal_order_id);
+   if(!verifyFullRefund(order,remote,merchant))throw Error('refund_not_verified');
+   const result=await l.revokeRefund(actor,order.capture_id,order.units,async conn=>{
+    const [locked]=await conn.execute('SELECT * FROM danini_sandbox_credit_orders WHERE reference_id=? AND user_id=? FOR UPDATE',[reference,actor.userId]);
+    const current=locked[0];if(!current||current.status!=='PAID'||current.units!==order.units||current.capture_id!==order.capture_id||!verifyFullRefund(current,remote,merchant))throw Error('order_changed');
+    const [r]=await conn.execute("UPDATE danini_sandbox_credit_orders SET status='REFUNDED' WHERE reference_id=? AND user_id=? AND status='PAID'",[reference,actor.userId]);return r.affectedRows===1;
+   });
+   return {verified:true,applied:result.applied,balance:result.balance,reviewRequired:true};
   },
   async reconcile(actor,reference){
    if(actor?.authenticated!==true||!owner(actor.userId)||!id(reference))throw Error('invalid_identity');
@@ -65,4 +86,4 @@ function sandboxCreditOrders(pool,env,{retrieve}={}){
   }
  });
 }
-module.exports={initializeSandboxCreditOrders,verifyCreditCapture,sandboxCreditOrders};
+module.exports={initializeSandboxCreditOrders,verifyCreditCapture,verifyFullRefund,sandboxCreditOrders};

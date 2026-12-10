@@ -8,6 +8,7 @@ function mockPool(){
   if(sql.startsWith('INSERT IGNORE INTO danini_sandbox_credit_accounts')){if(!accounts.has(p[0]))accounts.set(p[0],0);return [{affectedRows:1}]}
   if(sql.startsWith('SELECT balance'))return [accounts.has(p[0])?[{balance:accounts.get(p[0])}]:[]];
   if(sql.startsWith('INSERT IGNORE INTO danini_sandbox_credit_events')){if(events.has(p[0]))return [{affectedRows:0}];events.set(p[0],{user_id:p[1],event_type:p[2],units:p[3],reference_id:p[4]});return [{affectedRows:1}]}
+  if(sql.startsWith('SELECT event_key'))return [[...events.values()].filter(e=>e.user_id===p[0]&&e.event_type==='refund_full')];
   if(sql.startsWith('SELECT user_id'))return [events.has(p[0])?[events.get(p[0])]:[]];
   if(sql.startsWith('INSERT IGNORE INTO danini_ai_daily_quota')){if(!quotas.has(p[0]))quotas.set(p[0],0);return [{affectedRows:1}]}
   if(sql.startsWith('UPDATE danini_ai_daily_quota')){const financial=sql.includes('used=used+?');const [key,limit]=financial?[p[1],p[2]]:p;const n=quotas.get(key);if(financial?n>limit:n>=limit)return [{affectedRows:0}];quotas.set(key,n+(financial?p[0]:1));return [{affectedRows:1}]}
@@ -41,3 +42,5 @@ test('failed financial reservation rolls back credit event and allows retry afte
  assert.equal((await l.reserveInference(a,'attempt',1,provider.TEXT,{daily:50,monthly:100,costs:{[provider.TEXT]:20}})).applied,true);
  assert.equal(await l.balance(a),1);
 });
+
+test('full refund freezes future spending even after credits were consumed; replay is harmless',async()=>{const l=ledger.sandboxLedger(mockPool(),{enabled:true});await l.grantFixture(a,'refund-fixture',5);await l.reserve(a,'used',4);const r=await l.revokeRefund(a,'capture-refund',5,async()=>true);assert.equal(r.balance,0);assert.equal((await l.revokeRefund(a,'capture-refund',5,async()=>true)).duplicate,true);await l.grantFixture(a,'later-fixture',3);await assert.rejects(l.reserve(a,'after-refund',1),/review_required/);assert.equal(await l.balance(a),3);});

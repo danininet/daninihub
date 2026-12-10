@@ -24,7 +24,7 @@ function sandboxLedger(pool,{enabled=false}={}){
  function requireEnabled(){if(enabled!==true)throw Error('sandbox_ledger_disabled');}
  async function change(actor,{type,reference,units,guard}){
   requireEnabled();const user=ownerId(actor);
-  if(!['fixture_grant','payment_grant','reserve','ai_reserve'].includes(type)||!validId(reference)||!positive(units))throw Error('invalid_credit_event');
+  if(!['fixture_grant','payment_grant','reserve','ai_reserve','refund_full'].includes(type)||!validId(reference)||!positive(units))throw Error('invalid_credit_event');
   // Grants deduplicated globally; reservations scoped to the authenticated user.
   const key=digest(type+':'+(['reserve','ai_reserve'].includes(type)?user+':':'')+reference);
   const c=await pool.getConnection();
@@ -41,11 +41,15 @@ function sandboxLedger(pool,{enabled=false}={}){
     if(!old||old.user_id!==user||old.event_type!==type||old.units!==units||old.reference_id!==reference)throw Error('credit_event_conflict');
     await c.commit();return {applied:false,duplicate:true,balance};
    }
-   const next=balance+(['fixture_grant','payment_grant'].includes(type)?units:-units);
+   if(['reserve','ai_reserve'].includes(type)){
+    const [holds]=await c.execute("SELECT event_key FROM danini_sandbox_credit_events WHERE user_id=? AND event_type='refund_full' LIMIT 1",[user]);
+    if(holds.length)throw Error('account_refund_review_required');
+   }
+   const next=type==='refund_full'?Math.max(0,balance-units):balance+(['fixture_grant','payment_grant'].includes(type)?units:-units);
    if(next<0||next>1000000)throw Error(next<0?'insufficient_credits':'credit_limit');
    const [updated]=await c.execute('UPDATE danini_sandbox_credit_accounts SET balance=? WHERE user_id=?',[next,user]);
-   if(updated.affectedRows!==1)throw Error('credit_write_failed');
-   if(['ai_reserve','payment_grant'].includes(type)&&(typeof guard!=='function'||!await guard(c)))throw Error('ai_budget_unavailable_or_exhausted');
+   if(updated.affectedRows!==1&&next!==balance)throw Error('credit_write_failed');
+   if(['ai_reserve','payment_grant','refund_full'].includes(type)&&(typeof guard!=='function'||!await guard(c)))throw Error('ai_budget_unavailable_or_exhausted');
    await c.commit();return {applied:true,duplicate:false,balance:next};
   }catch(e){await c.rollback();throw e;}finally{c.release();}
  }
@@ -57,6 +61,7 @@ function sandboxLedger(pool,{enabled=false}={}){
   grantVerifiedOrder(actor,captureId,units,guard){
    return change(actor,{type:'payment_grant',reference:captureId,units,guard});
   },
+  revokeRefund(actor,captureId,units,guard){return change(actor,{type:'refund_full',reference:captureId,units,guard});},
   reserve(actor,reference,units){return change(actor,{type:'reserve',reference,units});},
   reserveInference(actor,reference,units,model,financial){
    if(model!==TEXT)throw Error('sandbox_model_not_allowed');

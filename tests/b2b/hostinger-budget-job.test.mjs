@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import job from '../../hostinger-budget-job.cjs';
+test('budget job is disabled by default and requires explicit production scope',async()=>{const connect=()=>{throw Error('must not connect')};assert.deepEqual(await job.runBudgetJob({env:{},connect}),{status:'disabled',externalSends:0});assert.deepEqual(await job.runBudgetJob({env:{HOSTINGER_BUDGET_JOB_ENABLED:'true',HOSTINGER_AI_FINANCIAL_GUARD:'true'},connect}),{status:'not_configured',externalSends:0});});

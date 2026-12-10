@@ -8,3 +8,6 @@ Private sandbox factory now connects the existing provider with one transaction 
 
 ## Sandbox payment reconciliation
 Private server-owned credit order binding and PayPal GET verification (existing transport), with atomic capture grant and PAID transition. No approved product catalog, checkout route, actual capture, refund processing or live payment is supplied. Tests use fictional amounts and credits, not public prices. A full refund/chargeback reconciliation and actual MariaDB concurrency tests are release blockers. Existing guide order is unchanged.
+
+## Budget observation Cron
+Added separately packaged private hostinger-budget-job.cjs. It is disabled by default and records held alerts only, with no email or AI calls. Existing Gmail Cron is unchanged. Before activation verify real approved model cost bounds, budget limits, database backup, release path and owner approval; then test two cycles with deduplication. No Cron job was created or run in production.

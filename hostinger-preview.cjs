@@ -20,6 +20,7 @@ app.disable('x-powered-by');
 // Mount only exact Gmail endpoints. All other preview backend guards stay intact.
 if (functionalFrontend) {
   const gmail = require('./hostinger-native-gmail.cjs').createNativeGmail();
+  app.get('/portal/finance', require('./hostinger-owner-finance.cjs').createOwnerFinance());
   app.get('/portal/gmail-intake', gmail);
   app.post('/portal/gmail-intake/poll', express.json({limit:1000,strict:true}), gmail);
 }

@@ -16,7 +16,7 @@ export const originAllowed=(v,env={})=>testContext(env)?v===TEST_ORIGIN:v==='htt
 export const configured=env=>env?.ACADEMY_AI_ENABLED==='true'&&env?.DANINI_ACADEMY_AI_SPEND_APPROVED==='true'&&
  env?.AI_ENABLED==='true'&&env?.DANINI_AI_LIVE_APPROVED==='true'&&typeof env?.AI?.run==='function'&&
  !!env.DANINI_DB&&!!env.DANINI_TURNSTILE_SECRET&&!!env.DANINI_TURNSTILE_SITEKEY;
-const LIMIT_PER_IP_DAY=2, LIMIT_GLOBAL_DAY=8; // capacity ceiling, NOT financial spending limit
+export const LIMIT_PER_IP_DAY=2, LIMIT_GLOBAL_DAY=8; // capacity ceiling, NOT financial spending limit
 function parseOutput(raw){
  const r=typeof raw==='string'?raw:(raw?.response??raw?.choices?.[0]?.message?.content);
  if(r&&typeof r==='object'&&!Array.isArray(r))return r;

@@ -101,7 +101,7 @@ function createAcademyDatabase(pool) {
             );
             return { affectedRows: result.affectedRows > 0 ? 1 : 0 };
           }
-          const statement = query.startsWith('DELETE FROM rate_buckets')
+          const statement = query==='SELECT count,expires_at FROM rate_buckets WHERE key=?' ? 'SELECT count,expires_at FROM academy_rate_buckets WHERE bucket=?' : query.startsWith('DELETE FROM rate_buckets')
             ? "DELETE FROM academy_rate_buckets WHERE bucket=CONCAT('academy-login-email:',(SELECT email_hash FROM academy_users WHERE id=?))"
             : query.replace(/^INSERT OR IGNORE INTO /, 'INSERT IGNORE INTO ');
           const [result] = await pool.execute(statement, args);

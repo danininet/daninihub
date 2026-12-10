@@ -24,9 +24,9 @@ function sandboxLedger(pool,{enabled=false}={}){
  function requireEnabled(){if(enabled!==true)throw Error('sandbox_ledger_disabled');}
  async function change(actor,{type,reference,units,guard}){
   requireEnabled();const user=ownerId(actor);
-  if(!['fixture_grant','reserve','ai_reserve'].includes(type)||!validId(reference)||!positive(units))throw Error('invalid_credit_event');
+  if(!['fixture_grant','payment_grant','reserve','ai_reserve'].includes(type)||!validId(reference)||!positive(units))throw Error('invalid_credit_event');
   // Grants deduplicated globally; reservations scoped to the authenticated user.
-  const key=digest(type+':'+(type!=='fixture_grant'?user+':':'')+reference);
+  const key=digest(type+':'+(['reserve','ai_reserve'].includes(type)?user+':':'')+reference);
   const c=await pool.getConnection();
   try{
    await c.beginTransaction();
@@ -41,11 +41,11 @@ function sandboxLedger(pool,{enabled=false}={}){
     if(!old||old.user_id!==user||old.event_type!==type||old.units!==units||old.reference_id!==reference)throw Error('credit_event_conflict');
     await c.commit();return {applied:false,duplicate:true,balance};
    }
-   const next=balance+(type==='fixture_grant'?units:-units);
+   const next=balance+(['fixture_grant','payment_grant'].includes(type)?units:-units);
    if(next<0||next>1000000)throw Error(next<0?'insufficient_credits':'credit_limit');
    const [updated]=await c.execute('UPDATE danini_sandbox_credit_accounts SET balance=? WHERE user_id=?',[next,user]);
    if(updated.affectedRows!==1)throw Error('credit_write_failed');
-   if(type==='ai_reserve'&&(typeof guard!=='function'||!await guard(c)))throw Error('ai_budget_unavailable_or_exhausted');
+   if(['ai_reserve','payment_grant'].includes(type)&&(typeof guard!=='function'||!await guard(c)))throw Error('ai_budget_unavailable_or_exhausted');
    await c.commit();return {applied:true,duplicate:false,balance:next};
   }catch(e){await c.rollback();throw e;}finally{c.release();}
  }
@@ -53,6 +53,10 @@ function sandboxLedger(pool,{enabled=false}={}){
   async balance(actor){requireEnabled();const user=ownerId(actor);const [rows]=await pool.execute('SELECT balance FROM danini_sandbox_credit_accounts WHERE user_id=?',[user]);const value=rows[0]?.balance??0;if(!Number.isSafeInteger(value)||value<0||value>1000000)throw Error('invalid_balance');return value;},
   // Internal test fixture only, NOT a payment verifier. No HTTP handler exports this.
   grantFixture(actor,reference,units){return change(actor,{type:'fixture_grant',reference,units});},
+  // Private verified-order adapter; never expose this callback to an HTTP client.
+  grantVerifiedOrder(actor,captureId,units,guard){
+   return change(actor,{type:'payment_grant',reference:captureId,units,guard});
+  },
   reserve(actor,reference,units){return change(actor,{type:'reserve',reference,units});},
   reserveInference(actor,reference,units,model,financial){
    if(model!==TEXT)throw Error('sandbox_model_not_allowed');

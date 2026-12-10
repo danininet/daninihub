@@ -5,3 +5,6 @@ Reservation replay returns applied:false; callers must never execute inference o
 
 ## Atomic inference reservation extension
 Private sandbox factory now connects the existing provider with one transaction for account debit, unique reservation event, provider capacity and daily/monthly financial reservation. Duplicate requests do not invoke the provider. Provider failures after commit retain the reservation conservatively. No HTTP route, real payment, runtime activation, public schema migration or live AI call. Mock SQL and mock provider tests only; actual MariaDB concurrency still requires isolated integration QA.
+
+## Sandbox payment reconciliation
+Private server-owned credit order binding and PayPal GET verification (existing transport), with atomic capture grant and PAID transition. No approved product catalog, checkout route, actual capture, refund processing or live payment is supplied. Tests use fictional amounts and credits, not public prices. A full refund/chargeback reconciliation and actual MariaDB concurrency tests are release blockers. Existing guide order is unchanged.

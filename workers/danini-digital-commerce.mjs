@@ -93,7 +93,7 @@ export async function approvedGuideForLive(env){
   return !!(file?.ready===1&&file.sha256===expected);
  }catch{return false;}
 }
-async function paypal(env,path,{method='GET',body,requestId}={}){
+export async function paypal(env,path,{method='GET',body,requestId}={}){
  const root=env.PAYPAL_ENV==='live'?'https://api-m.paypal.com':'https://api-m.sandbox.paypal.com';
  const secret=btoa(env.PAYPAL_CLIENT_ID+':'+env.PAYPAL_CLIENT_SECRET);
  const a=await fetch(root+'/v1/oauth2/token',{method:'POST',headers:{Authorization:'Basic '+secret,'content-type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials',signal:AbortSignal.timeout(12000)});

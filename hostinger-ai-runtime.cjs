@@ -5,7 +5,7 @@ const {academyContext}=require('./hostinger-academy.cjs');
 const {publicDomainEnabled}=require('./hostinger-assets.cjs');
 const {createImportOSStore}=require('./importos-store.js');
 const {initializeAcademy}=require('./hostinger-academy-db.cjs');
-const {createWorkersAI,createAIQuota,initializeAIQuota}=require('./hostinger-ai-provider.cjs');
+const {createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy}=require('./hostinger-ai-provider.cjs');
 const {createVehicleCounters}=require('./hostinger-vehicle-counters.cjs');
 const ORIGIN='https://daninihub.com';
 const TEST_HOST='gleaming-orangered-crow-58.hostingersite.com';
@@ -31,7 +31,7 @@ function aiContext(env,host){
   typeof env.HOSTINGER_WORKERS_AI_TOKEN==='string'&&!!env.HOSTINGER_WORKERS_AI_TOKEN.trim()&&
   !!env.DANINI_TURNSTILE_SITEKEY&&!!env.DANINI_TURNSTILE_SECRET;
  return {...academy.env,HOSTINGER_AI_TEST_CONTEXT:staging,ACADEMY_AI_ENABLED:enabled&&academy.env.ACADEMY_AUTH_ENABLED==='true'?'true':'false',
-  DANINI_DOCUMENT_AI_PILOT:staging&&enabled&&env.HOSTINGER_DOCUMENT_AI_TEST_ENABLED==='true'?'true':'false',
+  DANINI_DOCUMENT_AI_PILOT:staging&&enabled&&env.HOSTINGER_AI_FINANCIAL_GUARD==='true'&&env.HOSTINGER_DOCUMENT_AI_TEST_ENABLED==='true'?'true':'false',
   DANINI_ACADEMY_AI_SPEND_APPROVED:enabled?'true':'false',
   DANINI_AI_LIVE_APPROVED:enabled?'true':'false',AI_ENABLED:enabled?'true':'false',
   DANINI_SITE_ASSISTANT_ENABLED:enabled&&(staging||env.HOSTINGER_SITE_ASSISTANT_ENABLED==='true')?'true':'false',
@@ -63,8 +63,8 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
     const db=await initializeAcademy(pool,production);
     await initializeAIQuota(pool);
     return {db,vehicleCounters:createVehicleCounters(pool),
-     ai:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,allowQuality:!production,reserve:createAIQuota(pool,'academy',{text:8,vision:0})}):undefined,
-     vehicleAI:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,reserve:createAIQuota(pool,'vehicle',{text:20,vision:6})}):undefined};
+     ai:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,allowQuality:!production,reserve:createAIQuota(pool,'academy',{text:8,vision:0},(env.HOSTINGER_AI_FINANCIAL_GUARD==='true'?financialPolicy(env):null))}):undefined,
+     vehicleAI:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,reserve:createAIQuota(pool,'vehicle',{text:20,vision:6},(env.HOSTINGER_AI_FINANCIAL_GUARD==='true'?financialPolicy(env):null))}):undefined};
    }catch(e){await pool.end().catch(()=>{});throw e;}
   })().catch(e=>{connections.delete(production);throw e;}));
   return connections.get(production);

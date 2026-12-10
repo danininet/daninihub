@@ -27,7 +27,7 @@ function createWorkersAI({token,fetcher=globalThis.fetch,reserve,allowQuality=fa
 }
 // MySQL reservation uses a single transaction and row lock. Requests are never refunded
 // on provider errors because the inference may already have consumed provider capacity.
-function createAIQuota(pool,scope,limits={text:8,vision:6}){
+function createAIQuota(pool,scope,limits={text:8,vision:6},financial=null){
  if(!['academy','vehicle'].includes(scope))throw Error('ai_scope_invalid');
  return async model=>{
   const kind=(model===TEXT||model===QUALITY_TEXT&&scope==='academy')?'text':model===VISION?'vision':null;
@@ -39,12 +39,36 @@ function createAIQuota(pool,scope,limits={text:8,vision:6}){
    await conn.beginTransaction();
    await conn.execute('INSERT IGNORE INTO danini_ai_daily_quota (bucket,used,expires_at) VALUES (?,0,?)',[key,Math.floor(Date.now()/1000)+172800]);
    const [r]=await conn.execute('UPDATE danini_ai_daily_quota SET used=used+1 WHERE bucket=? AND used<?',[key,limit]);
+   if(r.affectedRows!==1){await conn.rollback();return false;}
+   if(financial&&!await reserveFinancial(conn,model,financial)){await conn.rollback();return false;}
    await conn.commit();
-   return r.affectedRows===1;
+   return true;
   }catch(error){await conn.rollback();throw error;}finally{conn.release();}
  };
+}
+// Integer micro-EUR conservative reservations, NOT actual provider invoices.
+// A missing, zero, or invalid configuration denies inference. No assumed pricing.
+// Both environments use shared financial buckets to avoid double spending.
+const positive=v=>typeof v==='string'&&/^[1-9][0-9]{0,8}$/.test(v)?Number(v):null;
+function financialPolicy(env){
+ return {daily:positive(env.HOSTINGER_AI_DAILY_MICRO_EUR),monthly:positive(env.HOSTINGER_AI_MONTHLY_MICRO_EUR),costs:{
+  [TEXT]:positive(env.HOSTINGER_AI_TEXT_MAX_MICRO_EUR),
+  [QUALITY_TEXT]:positive(env.HOSTINGER_AI_QUALITY_MAX_MICRO_EUR),
+  [VISION]:positive(env.HOSTINGER_AI_VISION_MAX_MICRO_EUR)
+ }};
+}
+async function reserveFinancial(conn,model,policy,now=new Date()){
+ const cost=policy?.costs?.[model],day=policy?.daily,month=policy?.monthly;
+ if(![cost,day,month].every(v=>Number.isSafeInteger(v)&&v>0&&v<=999999999)||cost>day||cost>month)return false;
+ const iso=now.toISOString(),expiry=Math.floor(now.getTime()/1000)+62*86400;
+ for(const [key,limit] of [['finance:eur:month:'+iso.slice(0,7),month],['finance:eur:day:'+iso.slice(0,10),day]]){
+  await conn.execute('INSERT IGNORE INTO danini_ai_daily_quota (bucket,used,expires_at) VALUES (?,0,?)',[key,expiry]);
+  const [r]=await conn.execute('UPDATE danini_ai_daily_quota SET used=used+? WHERE bucket=? AND used<=?',[cost,key,limit-cost]);
+  if(r.affectedRows!==1)return false;
+ }
+ return true;
 }
 async function initializeAIQuota(pool){
  await pool.execute('CREATE TABLE IF NOT EXISTS danini_ai_daily_quota (bucket VARCHAR(96) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, used INT UNSIGNED NOT NULL, expires_at BIGINT NOT NULL, INDEX ai_quota_expiry(expires_at)) ENGINE=InnoDB');
 }
-module.exports={createWorkersAI,createAIQuota,initializeAIQuota,TEXT,QUALITY_TEXT,VISION,BASE};
+module.exports={createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy,reserveFinancial,TEXT,QUALITY_TEXT,VISION,BASE};

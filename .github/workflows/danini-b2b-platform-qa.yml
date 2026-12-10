@@ -109,3 +109,30 @@ jobs:
           name: academy-builder-wrangler-failure
           path: /tmp/academy-builder-wrangler.log
           retention-days: 7
+
+  finance-mariadb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: isolated-ci-root
+          MARIADB_DATABASE: danini_finance_ci
+          MARIADB_USER: danini_ci
+          MARIADB_PASSWORD: isolated-ci-only
+        ports:
+          - 3306/tcp
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Real MariaDB finance transactions, no external calls
+        run: node scripts/test-hostinger-finance-mariadb.cjs
+        env:
+          DANINI_FINANCE_CI: 'true'
+          DANINI_FINANCE_CI_PORT: ${{ job.services.mariadb.ports[3306] }}

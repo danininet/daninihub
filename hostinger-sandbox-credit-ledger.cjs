@@ -2,6 +2,7 @@
 // Private sandbox ledger. No public checkout, credit grants or inference route.
 // Only explicit QA fixtures may enter this isolated ledger; never use real payment records.
 const {createHash}=require('node:crypto');
+const {createWorkersAI,reserveCapacity,reserveFinancial,TEXT}=require('./hostinger-ai-provider.cjs');
 const validId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,96}$/.test(v);
 const positive=v=>Number.isSafeInteger(v)&&v>0&&v<=1000000;
 const digest=v=>createHash('sha256').update(v).digest('hex');
@@ -21,11 +22,11 @@ async function initializeSandboxLedger(pool){
 }
 function sandboxLedger(pool,{enabled=false}={}){
  function requireEnabled(){if(enabled!==true)throw Error('sandbox_ledger_disabled');}
- async function change(actor,{type,reference,units}){
+ async function change(actor,{type,reference,units,guard}){
   requireEnabled();const user=ownerId(actor);
-  if(!['fixture_grant','reserve'].includes(type)||!validId(reference)||!positive(units))throw Error('invalid_credit_event');
+  if(!['fixture_grant','reserve','ai_reserve'].includes(type)||!validId(reference)||!positive(units))throw Error('invalid_credit_event');
   // Grants deduplicated globally; reservations scoped to the authenticated user.
-  const key=digest(type+':'+(type==='reserve'?user+':':'')+reference);
+  const key=digest(type+':'+(type!=='fixture_grant'?user+':':'')+reference);
   const c=await pool.getConnection();
   try{
    await c.beginTransaction();
@@ -40,10 +41,11 @@ function sandboxLedger(pool,{enabled=false}={}){
     if(!old||old.user_id!==user||old.event_type!==type||old.units!==units||old.reference_id!==reference)throw Error('credit_event_conflict');
     await c.commit();return {applied:false,duplicate:true,balance};
    }
-   const next=balance+(type==='reserve'?-units:units);
+   const next=balance+(type==='fixture_grant'?units:-units);
    if(next<0||next>1000000)throw Error(next<0?'insufficient_credits':'credit_limit');
    const [updated]=await c.execute('UPDATE danini_sandbox_credit_accounts SET balance=? WHERE user_id=?',[next,user]);
    if(updated.affectedRows!==1)throw Error('credit_write_failed');
+   if(type==='ai_reserve'&&(typeof guard!=='function'||!await guard(c)))throw Error('ai_budget_unavailable_or_exhausted');
    await c.commit();return {applied:true,duplicate:false,balance:next};
   }catch(e){await c.rollback();throw e;}finally{c.release();}
  }
@@ -51,7 +53,23 @@ function sandboxLedger(pool,{enabled=false}={}){
   async balance(actor){requireEnabled();const user=ownerId(actor);const [rows]=await pool.execute('SELECT balance FROM danini_sandbox_credit_accounts WHERE user_id=?',[user]);const value=rows[0]?.balance??0;if(!Number.isSafeInteger(value)||value<0||value>1000000)throw Error('invalid_balance');return value;},
   // Internal test fixture only, NOT a payment verifier. No HTTP handler exports this.
   grantFixture(actor,reference,units){return change(actor,{type:'fixture_grant',reference,units});},
-  reserve(actor,reference,units){return change(actor,{type:'reserve',reference,units});}
+  reserve(actor,reference,units){return change(actor,{type:'reserve',reference,units});},
+  reserveInference(actor,reference,units,model,financial){
+   if(model!==TEXT)throw Error('sandbox_model_not_allowed');
+   return change(actor,{type:'ai_reserve',reference,units,guard:async c=>{const now=new Date();return await reserveCapacity(c,'academy',model,{text:8,vision:0},now)&&await reserveFinancial(c,model,financial,now);}});
+  }
  });
 }
-module.exports={initializeSandboxLedger,sandboxLedger};
+// Private factory only. No HTTP route or real payment grant is exposed.
+function createSandboxCreditAI({pool,enabled=false,actor,reference,units,financial,token,fetcher}={}){
+ if(enabled!==true)throw Error('sandbox_credit_ai_disabled');
+ const l=sandboxLedger(pool,{enabled:true});
+ ownerId(actor);
+ if(!validId(reference)||!positive(units))throw Error('invalid_credit_event');
+ return createWorkersAI({token,fetcher,reserve:async model=>{
+  if(model!==TEXT)return false;
+  const r=await l.reserveInference(actor,reference,units,model,financial);
+  return r.applied===true&&r.duplicate===false;
+ }});
+}
+module.exports={initializeSandboxLedger,sandboxLedger,createSandboxCreditAI};

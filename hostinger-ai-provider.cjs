@@ -27,22 +27,26 @@ function createWorkersAI({token,fetcher=globalThis.fetch,reserve,allowQuality=fa
 }
 // MySQL reservation uses a single transaction and row lock. Requests are never refunded
 // on provider errors because the inference may already have consumed provider capacity.
+async function reserveCapacity(conn,scope,model,limits,now=new Date()){
+ if(!['academy','vehicle'].includes(scope))return false;
+ const kind=(model===TEXT||model===QUALITY_TEXT&&scope==='academy')?'text':model===VISION?'vision':null;
+ const limit=kind&&limits[kind];
+ if(!Number.isInteger(limit)||limit<1||limit>(kind==='vision'?6:scope==='academy'?8:20))return false;
+ const key=scope+':'+kind+':'+now.toISOString().slice(0,10);
+ await conn.execute('INSERT IGNORE INTO danini_ai_daily_quota (bucket,used,expires_at) VALUES (?,0,?)',[key,Math.floor(now.getTime()/1000)+172800]);
+ const [r]=await conn.execute('UPDATE danini_ai_daily_quota SET used=used+1 WHERE bucket=? AND used<?',[key,limit]);
+ return r.affectedRows===1;
+}
 function createAIQuota(pool,scope,limits={text:8,vision:6},financial=null){
  if(!['academy','vehicle'].includes(scope))throw Error('ai_scope_invalid');
  return async model=>{
-  const kind=(model===TEXT||model===QUALITY_TEXT&&scope==='academy')?'text':model===VISION?'vision':null;
-  const limit=kind&&limits[kind];
-  if(!Number.isInteger(limit)||limit<1||limit>(kind==='vision'?6:scope==='academy'?8:20))return false;
-  const key=scope+':'+kind+':'+new Date().toISOString().slice(0,10);
   const conn=await pool.getConnection();
   try{
    await conn.beginTransaction();
-   await conn.execute('INSERT IGNORE INTO danini_ai_daily_quota (bucket,used,expires_at) VALUES (?,0,?)',[key,Math.floor(Date.now()/1000)+172800]);
-   const [r]=await conn.execute('UPDATE danini_ai_daily_quota SET used=used+1 WHERE bucket=? AND used<?',[key,limit]);
-   if(r.affectedRows!==1){await conn.rollback();return false;}
-   if(financial&&!await reserveFinancial(conn,model,financial)){await conn.rollback();return false;}
-   await conn.commit();
-   return true;
+   const now=new Date();
+   if(!await reserveCapacity(conn,scope,model,limits,now)){await conn.rollback();return false;}
+   if(financial&&!await reserveFinancial(conn,model,financial,now)){await conn.rollback();return false;}
+   await conn.commit();return true;
   }catch(error){await conn.rollback();throw error;}finally{conn.release();}
  };
 }
@@ -71,4 +75,4 @@ async function reserveFinancial(conn,model,policy,now=new Date()){
 async function initializeAIQuota(pool){
  await pool.execute('CREATE TABLE IF NOT EXISTS danini_ai_daily_quota (bucket VARCHAR(96) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, used INT UNSIGNED NOT NULL, expires_at BIGINT NOT NULL, INDEX ai_quota_expiry(expires_at)) ENGINE=InnoDB');
 }
-module.exports={createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy,reserveFinancial,TEXT,QUALITY_TEXT,VISION,BASE};
+module.exports={createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy,reserveFinancial,reserveCapacity,TEXT,QUALITY_TEXT,VISION,BASE};

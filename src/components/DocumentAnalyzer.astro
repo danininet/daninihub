@@ -1,0 +1,23 @@
+---
+const {locale}=Astro.props as {locale:"de"|"sr"};
+const de=locale==="de";
+---
+<section class="section white" id="document-analyzer" aria-labelledby="document-analyzer-title"><div class="wrap doc-ai" data-document-analyzer data-language={locale}>
+<h2 id="document-analyzer-title">{de?"KI-Dokumentenanalyse":"AI analiza dokumenata"}</h2>
+<p>{de?"Geschlossener Test für eingeladene Konten. Nur anonymisierte, nicht vertrauliche Textauszüge. KI-Ausgabe ist ungeprüft; keine Rechtsberatung oder Konformitätsbestätigung.":"Zatvoren test za pozvane naloge. Samo anonimizovani, nepoverljivi tekstualni odlomci. AI rezultat je neproveren; nije pravni savet niti potvrda usaglašenosti."}</p>
+<p>{de?"Gemeinsames KI-Tageslimit der Akademie. Restkontingent wird derzeit nicht angezeigt; die Prüfung erfolgt vor jeder Verarbeitung auf dem Server.":"Zajednička dnevna AI kvota Akademije. Preostala kvota trenutno nije prikazana; server proverava dostupnost pre svake obrade."}</p>
+<p data-doc-status role="status" aria-live="polite">{de?"Testzugang nicht geprüft.":"Testni pristup nije proveren."}</p>
+<button type="button" data-doc-check>{de?"Testzugang prüfen":"Proveri testni pristup"}</button>
+<p><a href={`/${locale}/akademija/builder/`}>{de?"Zum bestehenden Akademie-Konto":"Postojeći nalog Akademije"}</a></p>
+<div data-doc-controls hidden>
+<label>{de?"Dokumentart":"Vrsta dokumenta"}<select data-doc-kind><option value="contract">{de?"Vertrag":"Ugovor"}</option><option value="tender">{de?"Ausschreibung":"Tender"}</option><option value="technical">{de?"Technische Unterlagen":"Tehnička dokumentacija"}</option></select></label>
+<label>{de?"Anonymisierter Textauszug":"Anonimizovani tekstualni odlomak"}<textarea data-doc-text rows="8" maxlength="6000" autocomplete="off"></textarea></label>
+<label><input type="checkbox" data-doc-redacted/> {de?"Ich habe persönliche und vertrauliche Angaben entfernt und möchte diesen Auszug ausdrücklich zur KI-Verarbeitung übertragen.":"Uklonio sam lične i poverljive podatke i izričito želim da se ovaj odlomak prosledi na AI obradu."}</label>
+<div data-doc-captcha></div><button type="button" data-doc-run disabled>{de?"Auszug analysieren":"Analiziraj odlomak"}</button>
+<button type="button" data-doc-clear>{de?"Eingabe und Ergebnis löschen":"Obriši unos i rezultat"}</button>
+</div><div data-doc-result aria-live="polite"></div>
+</div></section>
+<script>
+import "../lib/document-analyzer-client.mjs";
+</script>
+<style>.doc-ai{color:#182b36}.doc-ai [hidden]{display:none!important}.doc-ai [data-doc-controls]{display:grid;gap:12px;max-width:850px;border:1px solid #cddae1;padding:20px;border-radius:12px}.doc-ai label{display:grid;gap:6px;font-weight:650}.doc-ai label:has(input){display:block}.doc-ai :is(select,textarea){font:inherit;color:#182b36;background:white;border:1px solid #7896a9;border-radius:8px;padding:10px;width:100%;box-sizing:border-box}.doc-ai button{font:inherit;min-height:44px;padding:10px 16px;border:1px solid #07584f;background:#07584f;color:white;border-radius:8px;cursor:pointer}.doc-ai button:disabled{background:#e2e8f0;color:#475569;border-color:#94a3b8;cursor:not-allowed}.doc-ai [data-doc-result]{white-space:pre-wrap;overflow-wrap:anywhere}.doc-ai a{color:#075b72;text-decoration:underline}</style>

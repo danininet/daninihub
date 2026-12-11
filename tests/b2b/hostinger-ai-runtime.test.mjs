@@ -153,9 +153,9 @@ test('staging HTTP AI reads only authenticated test workspace and rejects other 
  assert.equal((await request(base+'ask',{method:'POST',body:prompt})).status,403);
  assert.equal(providerCalls,0);
  verificationHost=host;
- for(let i=0;i<2;i++){const r=await request(base+'ask',{method:'POST',body:prompt});assert.equal(r.status,200,JSON.stringify(r.json));assert.equal(r.json.aiUsed,true);}
+ for(let i=0;i<8;i++){const r=await request(base+'ask',{method:'POST',body:prompt});assert.equal(r.status,200,JSON.stringify(r.json));assert.equal(r.json.aiUsed,true);}
  assert.equal((await request(base+'ask',{method:'POST',body:prompt})).status,429);
- assert.equal(providerCalls,2);
+ assert.equal(providerCalls,8);
  assert.ok([...counts.keys()].some(k=>k.startsWith('academy:text:')));
 });
 

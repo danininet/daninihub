@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {createAIQuota,createWorkersAI,financialPolicy,TEXT}=require('../../hostinger-ai-provider.cjs');
+const {createAIQuota,createWorkersAI,financialPolicy,reserveIndividual,TEXT}=require('../../hostinger-ai-provider.cjs');
 const valid={HOSTINGER_AI_DAILY_MICRO_EUR:'100',HOSTINGER_AI_MONTHLY_MICRO_EUR:'200',HOSTINGER_AI_TEXT_MAX_MICRO_EUR:'100'};
 function fakePool(){
  const rows=new Map();
@@ -34,4 +34,43 @@ test('valid budget permits one simulated call and exhausted budget denies next',
  await assert.rejects(ai.run(TEXT,input),/ai_budget_unavailable_or_exhausted/);
  assert.equal(calls,1);
  assert.equal([...pool.rows].find(([k])=>k.startsWith('academy:'))[1],1);
+});
+
+for(const [type,heavy,limit] of [['visitor',false,3],['visitor',true,1],['account',false,10],['account',true,5]]){
+ test(type+' '+(heavy?'heavy':'short')+' quota boundary',async()=>{
+  const pool=fakePool(),conn=await pool.getConnection();
+  const id=type+':'+ 'a'.repeat(type==='account'?48:32);
+  const now=new Date('2026-12-11T12:00:00Z');
+  for(let i=0;i<limit;i++)assert.equal(await reserveIndividual(conn,id,heavy,now),true);
+  assert.equal(await reserveIndividual(conn,id,heavy,now),false);
+  assert.equal(await reserveIndividual(conn,id,heavy,new Date('2027-01-01T00:00:00Z')),true);
+ });
+}
+test('invalid identity denies reservation',async()=>{
+ const pool=fakePool();
+ assert.equal(await reserveIndividual(await pool.getConnection(),'forged',false,new Date()),false);
+ assert.equal(pool.rows.size,0);
+});
+test('individual and capacity reservations roll back on exhausted financial budget',async()=>{
+ const pool=fakePool(),id='visitor:'+ 'a'.repeat(32);
+ const reserve=createAIQuota(pool,'academy',{text:8},financialPolicy(valid),{key:id,heavy:false});
+ assert.equal(await reserve(TEXT),true);
+ const before=[...pool.rows];
+ assert.equal(await reserve(TEXT),false);
+ assert.deepEqual([...pool.rows],before);
+});
+
+test('identity-bound reservation cannot bypass missing financial policy',async()=>{
+ const pool=fakePool();
+ const reserve=createAIQuota(pool,'academy',{text:8},null,{key:'visitor:'+ 'a'.repeat(32),heavy:false});
+ assert.equal(await reserve(TEXT),false);
+ assert.equal(pool.rows.size,0);
+});
+test('reset visitor identity cannot bypass shared financial budget',async()=>{
+ const pool=fakePool();
+ const reserve=id=>createAIQuota(pool,'academy',{text:8},financialPolicy(valid),{key:'visitor:'+id.repeat(32),heavy:false});
+ assert.equal(await reserve('a')(TEXT),true);
+ const before=[...pool.rows];
+ assert.equal(await reserve('b')(TEXT),false);
+ assert.deepEqual([...pool.rows],before);
 });

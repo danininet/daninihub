@@ -63,9 +63,7 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
    try{
     const db=await initializeAcademy(pool,production);
     await initializeAIQuota(pool);
-    return {db,vehicleCounters:createVehicleCounters(pool),
-     ai:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,allowQuality:!production,reserve:createAIQuota(pool,'academy',{text:8,vision:0},financialPolicy(env))}):undefined,
-     vehicleAI:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,reserve:createAIQuota(pool,'vehicle',{text:20,vision:6},financialPolicy(env))}):undefined};
+    return {db,pool,vehicleCounters:createVehicleCounters(pool)};
    }catch(e){await pool.end().catch(()=>{});throw e;}
   })().catch(e=>{connections.delete(production);throw e;}));
   return connections.get(production);
@@ -98,7 +96,7 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
     }
     if(kind==='vehicle')headers.set('cf-connecting-ip','hostinger-shared-public');
     const request=new Request(origin+req.path,{method,headers,...(method==='POST'?{body:req.body}:{})});
-    const {db,ai,vehicleAI,vehicleCounters}=await connect(!staging);
+    const {db,pool,vehicleCounters}=await connect(!staging);
     // Every enabled test endpoint, including non-project prompts, requires an existing invited Academy session.
     if(staging){
      const {authenticate}=await import('./src/academy/auth.mjs');
@@ -112,7 +110,7 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
      const digest=createHmac('sha256',context.DANINI_TURNSTILE_SECRET).update('danini-ai-account:'+actor.userId).digest('hex');
      identity={key:'account:'+digest.slice(0,48)};
     }
-    if(!staging&&kind!=='vehicle'&&method==='POST'){
+    if(!staging&&method==='POST'){
      const cookie=headers.get('cookie');
      const {authenticate,COOKIE}=await import('./src/academy/auth.mjs');
      if(cookie?.split(';').some(value=>value.trim().startsWith(COOKIE+'='))){
@@ -124,8 +122,11 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
      }
      identity??=visitorQuota(cookie,context.DANINI_TURNSTILE_SECRET);
     }
+    const scope=kind==='vehicle'?'vehicle':'academy';
+    const heavy=kind==='vehicle'||kind==='documents';
+    const ai=method==='POST'?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,allowQuality:staging&&scope==='academy',reserve:createAIQuota(pool,scope,scope==='vehicle'?{text:20,vision:6}:{text:8,vision:0},financialPolicy(env),{key:identity?.key,heavy})}):{run:async()=>{throw Error('ai_read_only')}};
     const handler=kind==='documents'?(await import('./src/academy/document-analysis.mjs')).documentAnalysisRoute:kind==='vehicle'?(await import('./workers/danini-vehicle-analysis.mjs')).handleVehicleAnalysis:kind==='academy'?(await import('./workers/danini-academy-ai.mjs')).academyAiRoute:(await import('./workers/danini-site-assistant.mjs')).siteAssistantRoute;
-    const response=await handler(request,{...context,DANINI_DB:db,HOSTINGER_VISITOR_RATE_KEY:identity?.key,AI:kind==='vehicle'?vehicleAI:ai,...(kind==='vehicle'?{PARTNERS:vehicleCounters}: {})});
+    const response=await handler(request,{...context,DANINI_DB:db,HOSTINGER_VISITOR_RATE_KEY:identity?.key,AI:ai,...(kind==='vehicle'?{PARTNERS:vehicleCounters}: {})});
     res.set(Object.fromEntries(response.headers));
     if(identity?.cookie)res.append('Set-Cookie',identity.cookie);
     return res.status(response.status).send(await response.text());

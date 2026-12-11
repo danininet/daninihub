@@ -64,7 +64,8 @@ export async function quota(env,ip){
   const hash=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
   const now=Math.floor(Date.now()/1000),date=new Date().toISOString().slice(0,10),expiry=now+90000;
   const globalBucket=['academy-ai-global:'+date,LIMIT_GLOBAL_DAY];
-  const visitorBucket=['academy-ai-ip:'+date+':'+hash,LIMIT_PER_IP_DAY];
+  const individualLimit=env.HOSTINGER_VISITOR_RATE_KEY?.startsWith('account:')?10:env.HOSTINGER_VISITOR_RATE_KEY?.startsWith('visitor:')?3:LIMIT_PER_IP_DAY;
+  const visitorBucket=['academy-ai-ip:'+date+':'+hash,individualLimit];
   // Reject limited Hostinger visitors before they can exhaust shared slots.
   const buckets=env.HOSTINGER_VISITOR_RATE_KEY?[visitorBucket,globalBucket]:[globalBucket,visitorBucket];
   for(const [key,limit] of buckets){

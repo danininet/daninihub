@@ -7,11 +7,11 @@ import provider from '../../hostinger-ai-provider.cjs';
 import runtime from '../../hostinger-ai-runtime.cjs';
 import counters from '../../hostinger-vehicle-counters.cjs';
 import {handleRequest} from '../../src/request-handler.ts';
-const cfg={HOSTINGER_PUBLIC_DOMAIN_ENABLED:'true',HOSTINGER_AI_PUBLIC_ENABLED:'true',HOSTINGER_AI_SPEND_APPROVED:'true',HOSTINGER_WORKERS_AI_TOKEN:'fake-token',HOSTINGER_SITE_ASSISTANT_ENABLED:'true',DANINI_TURNSTILE_SITEKEY:'site',DANINI_TURNSTILE_SECRET:'secret'};
+const cfg={HOSTINGER_AI_FINANCIAL_GUARD:'true',HOSTINGER_AI_DAILY_MICRO_EUR:'1000',HOSTINGER_AI_MONTHLY_MICRO_EUR:'2000',HOSTINGER_AI_QUALITY_MAX_MICRO_EUR:'100',HOSTINGER_AI_TEXT_MAX_MICRO_EUR:'100',HOSTINGER_PUBLIC_DOMAIN_ENABLED:'true',HOSTINGER_AI_PUBLIC_ENABLED:'true',HOSTINGER_AI_SPEND_APPROVED:'true',HOSTINGER_WORKERS_AI_TOKEN:'fake-token',HOSTINGER_SITE_ASSISTANT_ENABLED:'true',DANINI_TURNSTILE_SITEKEY:'site',DANINI_TURNSTILE_SECRET:'secret'};
 test('AI routes require canonical host and explicit spend approval',()=>{
  assert.equal(runtime.aiContext(cfg,'daninihub.com').AI_ENABLED,'true');
  assert.equal(runtime.aiContext(cfg,'gleaming-orangered-crow-58.hostingersite.com'),null);
- for(const patch of [{HOSTINGER_AI_SPEND_APPROVED:'false'},{HOSTINGER_WORKERS_AI_TOKEN:''},{HOSTINGER_AI_PUBLIC_ENABLED:'false'}])assert.equal(runtime.aiContext({...cfg,...patch},'daninihub.com').AI_ENABLED,'false');
+ for(const patch of [{HOSTINGER_AI_FINANCIAL_GUARD:'false'},{HOSTINGER_AI_FINANCIAL_GUARD:undefined},{HOSTINGER_AI_SPEND_APPROVED:'false'},{HOSTINGER_WORKERS_AI_TOKEN:''},{HOSTINGER_AI_PUBLIC_ENABLED:'false'}])assert.equal(runtime.aiContext({...cfg,...patch},'daninihub.com').AI_ENABLED,'false');
  assert.equal(runtime.aiContext(cfg,'daninihub.com').HOSTINGER_VEHICLE_ENABLED,'false');
  assert.equal(runtime.ROUTES.get('/api/vehicle-analysis')[1],'vehicle');
 });
@@ -58,7 +58,7 @@ test('isolated AI staging requires its own gates and keeps vehicle disabled',asy
  assert.equal(ctx.HOSTINGER_SHARED_RATE_KEY,'hostinger-shared-test');
  assert.equal(runtime.aiContext({...enabled,HOSTINGER_AI_PUBLIC_ENABLED:'false'},'daninihub.com').AI_ENABLED,'false');
  assert.equal(runtime.aiContext(enabled,'other.hostingersite.com'),null);
- for(const patch of [{HOSTINGER_ACADEMY_TEST_ENABLED:'false'},{HOSTINGER_WORKERS_AI_TOKEN:''},{MAIL_TEST_RECIPIENT:''}])assert.equal(runtime.aiContext({...enabled,...patch},host).AI_ENABLED,'false');
+ for(const patch of [{HOSTINGER_AI_FINANCIAL_GUARD:'false'},{HOSTINGER_AI_FINANCIAL_GUARD:undefined},{HOSTINGER_ACADEMY_TEST_ENABLED:'false'},{HOSTINGER_WORKERS_AI_TOKEN:''},{MAIL_TEST_RECIPIENT:''}])assert.equal(runtime.aiContext({...enabled,...patch},host).AI_ENABLED,'false');
  const {originAllowed}=await import('../../workers/danini-academy-ai.mjs');
  assert.equal(originAllowed('https://'+host,ctx),true);
  assert.equal(originAllowed('https://daninihub.com',ctx),false);
@@ -94,6 +94,7 @@ test('staging HTTP AI reads only authenticated test workspace and rejects other 
    if(sql.startsWith('SELECT count FROM academy_rate_buckets'))return [[{count:counts.get(args[0])}]];
    if(sql.startsWith('INSERT IGNORE INTO danini_ai_daily_quota')){if(!counts.has(args[0]))counts.set(args[0],0);return [{affectedRows:1}];}
    if(sql.startsWith('UPDATE danini_ai_daily_quota SET used=used+1')){const used=counts.get(args[0]);if(used>=args[1])return [{affectedRows:0}];counts.set(args[0],used+1);return [{affectedRows:1}];}
+   if(sql.startsWith('UPDATE danini_ai_daily_quota SET used=used+?')){const [cost,key,limit]=args;const used=counts.get(key);if(used>limit)return [{affectedRows:0}];counts.set(key,used+cost);return [{affectedRows:1}];}
    throw Error('Unexpected mock query: '+sql);
   },
   async getConnection(){return {...this,async beginTransaction(){},async commit(){},async rollback(){},release(){}};},

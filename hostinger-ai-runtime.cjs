@@ -28,6 +28,7 @@ function aiContext(env,host){
  const academy=academyContext(env,host);
  if(!academy)return null;
  const enabled=(staging?env.HOSTINGER_AI_TEST_SPEND_APPROVED==='true'&&academy.env.ACADEMY_AUTH_ENABLED==='true':env.HOSTINGER_AI_PUBLIC_ENABLED==='true'&&env.HOSTINGER_AI_SPEND_APPROVED==='true')&&
+  env.HOSTINGER_AI_FINANCIAL_GUARD==='true'&&
   typeof env.HOSTINGER_WORKERS_AI_TOKEN==='string'&&!!env.HOSTINGER_WORKERS_AI_TOKEN.trim()&&
   !!env.DANINI_TURNSTILE_SITEKEY&&!!env.DANINI_TURNSTILE_SECRET;
  return {...academy.env,HOSTINGER_AI_TEST_CONTEXT:staging,ACADEMY_AI_ENABLED:enabled&&academy.env.ACADEMY_AUTH_ENABLED==='true'?'true':'false',
@@ -63,8 +64,8 @@ function mountHostingerAI(app,express,env=process.env,deps={}){
     const db=await initializeAcademy(pool,production);
     await initializeAIQuota(pool);
     return {db,vehicleCounters:createVehicleCounters(pool),
-     ai:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,allowQuality:!production,reserve:createAIQuota(pool,'academy',{text:8,vision:0},(env.HOSTINGER_AI_FINANCIAL_GUARD==='true'?financialPolicy(env):null))}):undefined,
-     vehicleAI:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,reserve:createAIQuota(pool,'vehicle',{text:20,vision:6},(env.HOSTINGER_AI_FINANCIAL_GUARD==='true'?financialPolicy(env):null))}):undefined};
+     ai:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,allowQuality:!production,reserve:createAIQuota(pool,'academy',{text:8,vision:0},financialPolicy(env))}):undefined,
+     vehicleAI:env.HOSTINGER_WORKERS_AI_TOKEN?createWorkersAI({token:env.HOSTINGER_WORKERS_AI_TOKEN,reserve:createAIQuota(pool,'vehicle',{text:20,vision:6},financialPolicy(env))}):undefined};
    }catch(e){await pool.end().catch(()=>{});throw e;}
   })().catch(e=>{connections.delete(production);throw e;}));
   return connections.get(production);

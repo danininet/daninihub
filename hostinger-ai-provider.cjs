@@ -57,6 +57,7 @@ function createAIQuota(pool,scope,limits={text:8,vision:6},financial=null,indivi
    const now=new Date();
    if(!await reserveCapacity(conn,scope,model,limits,now)){await conn.rollback();return false;}
    if(individual&&!await reserveIndividual(conn,individual.key,individual.heavy||model===VISION,now)){await conn.rollback();return false;}
+   if(individual&&!financial){await conn.rollback();return false;}
    if(financial&&!await reserveFinancial(conn,model,financial,now)){await conn.rollback();return false;}
    await conn.commit();return true;
   }catch(error){await conn.rollback();throw error;}finally{conn.release();}

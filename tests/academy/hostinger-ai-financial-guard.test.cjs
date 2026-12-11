@@ -59,3 +59,18 @@ test('individual and capacity reservations roll back on exhausted financial budg
  assert.equal(await reserve(TEXT),false);
  assert.deepEqual([...pool.rows],before);
 });
+
+test('identity-bound reservation cannot bypass missing financial policy',async()=>{
+ const pool=fakePool();
+ const reserve=createAIQuota(pool,'academy',{text:8},null,{key:'visitor:'+ 'a'.repeat(32),heavy:false});
+ assert.equal(await reserve(TEXT),false);
+ assert.equal(pool.rows.size,0);
+});
+test('reset visitor identity cannot bypass shared financial budget',async()=>{
+ const pool=fakePool();
+ const reserve=id=>createAIQuota(pool,'academy',{text:8},financialPolicy(valid),{key:'visitor:'+id.repeat(32),heavy:false});
+ assert.equal(await reserve('a')(TEXT),true);
+ const before=[...pool.rows];
+ assert.equal(await reserve('b')(TEXT),false);
+ assert.deepEqual([...pool.rows],before);
+});

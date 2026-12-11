@@ -27,7 +27,8 @@ function aiContext(env,host){
  if(staging?env.HOSTINGER_AI_TEST_ENABLED!=='true':!publicDomainEnabled(env,true,host))return null;
  const academy=academyContext(env,host);
  if(!academy)return null;
- const enabled=(staging?env.HOSTINGER_AI_TEST_SPEND_APPROVED==='true'&&academy.env.ACADEMY_AUTH_ENABLED==='true':env.HOSTINGER_AI_PUBLIC_ENABLED==='true'&&env.HOSTINGER_AI_SPEND_APPROVED==='true')&&
+ // The draft has no verified free entitlement. Status must match the inference guard.
+ const enabled=financialPolicy(env).mode!=='free_only_unverified'&&(staging?env.HOSTINGER_AI_TEST_SPEND_APPROVED==='true'&&academy.env.ACADEMY_AUTH_ENABLED==='true':env.HOSTINGER_AI_PUBLIC_ENABLED==='true'&&env.HOSTINGER_AI_SPEND_APPROVED==='true')&&
   env.HOSTINGER_AI_FINANCIAL_GUARD==='true'&&
   typeof env.HOSTINGER_WORKERS_AI_TOKEN==='string'&&!!env.HOSTINGER_WORKERS_AI_TOKEN.trim()&&
   !!env.DANINI_TURNSTILE_SITEKEY&&!!env.DANINI_TURNSTILE_SECRET;

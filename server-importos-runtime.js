@@ -176,6 +176,18 @@ function summarizeRevenueAgent(records,events){
 
 function mountImportOSRuntime(app){
   const store=createImportOSStore();
+  let budgetPool;
+  app.get('/api/importos/admin/ai-budget',async(req,res)=>{
+    res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});
+    if(!adminAllowed(req))return res.status(403).json({ok:false,error:'FORBIDDEN'});
+    try{
+      if(!store.connectionOptions)return res.status(503).json({ok:false,error:'AI_BUDGET_UNAVAILABLE'});
+      budgetPool??=require('mysql2/promise').createPool({...store.connectionOptions,connectionLimit:2,connectTimeout:5000,queueLimit:10});
+      const {readFinancialBudget,financialPolicy}=require('./hostinger-ai-provider.cjs');
+      const budget=await readFinancialBudget(budgetPool,financialPolicy(process.env));
+      return res.json({ok:true,budget,guardEnabled:process.env.HOSTINGER_AI_FINANCIAL_GUARD==='true'});
+    }catch{return res.status(503).json({ok:false,error:'AI_BUDGET_UNAVAILABLE'});}
+  });
   app.locals.importOSStore=store;
   // Public contact endpoint: short in-memory anti-spam window on top of validation.
   // Hostinger or a reverse proxy may also apply stricter edge throttling.

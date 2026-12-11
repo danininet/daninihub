@@ -58,7 +58,12 @@ function createAIQuota(pool,scope,limits={text:8,vision:6},financial=null,indivi
    if(!await reserveCapacity(conn,scope,model,limits,now)){await conn.rollback();return false;}
    if(individual&&!await reserveIndividual(conn,individual.key,individual.heavy||model===VISION,now)){await conn.rollback();return false;}
    if(individual&&!financial){await conn.rollback();return false;}
-   if(financial&&!await reserveFinancial(conn,model,financial,now)){await conn.rollback();return false;}
+   if(financial){
+    const allowed=financial.mode==='free_only'
+     ? await reserveFreeRequest(conn,model,financial,now)
+     : await reserveFinancial(conn,model,financial,now);
+    if(!allowed){await conn.rollback();return false;}
+   }
    await conn.commit();return true;
   }catch(error){await conn.rollback();throw error;}finally{conn.release();}
  };
@@ -67,10 +72,23 @@ function createAIQuota(pool,scope,limits={text:8,vision:6},financial=null,indivi
 // A missing, zero, or invalid configuration denies inference. No assumed pricing.
 // Both environments use shared financial buckets to avoid double spending.
 const positive=v=>typeof v==='string'&&/^[1-9][0-9]{0,8}$/.test(v)?Number(v):null;
-// FREE-ONLY must not fall through to monetary reservations. Provider-side
-// free entitlement verification is not implemented; deny until it is.
+// This is an application request ceiling. Workers Free separately enforces
+// the account-wide neuron quota. Never configure this mode on a paid account.
+const freeBucket=now=>'free:requests:day:'+now.toISOString().slice(0,10);
+async function reserveFreeRequest(conn,model,policy,now){
+ if(model!==TEXT||!Number.isInteger(policy.requestLimit)||policy.requestLimit<1||policy.requestLimit>8)return false;
+ const key=freeBucket(now);
+ await conn.execute('INSERT IGNORE INTO danini_ai_daily_quota (bucket,used,expires_at) VALUES (?,0,?)',[key,Math.floor(now.getTime()/1000)+172800]);
+ const [result]=await conn.execute('UPDATE danini_ai_daily_quota SET used=used+1 WHERE bucket=? AND used<?',[key,policy.requestLimit]);
+ return result.affectedRows===1;
+}
 function financialPolicy(env){
- if(env.HOSTINGER_AI_FREE_ONLY==='true')return {daily:null,monthly:null,costs:{},mode:'free_only_unverified'};
+ const freeOnly=env.HOSTINGER_AI_FREE_ONLY==='true';
+ const workersFree=env.HOSTINGER_WORKERS_FREE_CONFIRMED==='true';
+ if(freeOnly||workersFree){
+  const confirmed=freeOnly&&workersFree;
+  return {daily:null,monthly:null,costs:{},mode:confirmed?'free_only':'free_only_unverified',requestLimit:confirmed?8:0};
+ }
  return {daily:positive(env.HOSTINGER_AI_DAILY_MICRO_EUR),monthly:positive(env.HOSTINGER_AI_MONTHLY_MICRO_EUR),costs:{
   [TEXT]:positive(env.HOSTINGER_AI_TEXT_MAX_MICRO_EUR),
   [QUALITY_TEXT]:positive(env.HOSTINGER_AI_QUALITY_MAX_MICRO_EUR),
@@ -104,4 +122,4 @@ async function readFinancialBudget(pool,policy,now=new Date()){
 async function initializeAIQuota(pool){
  await pool.execute('CREATE TABLE IF NOT EXISTS danini_ai_daily_quota (bucket VARCHAR(96) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, used INT UNSIGNED NOT NULL, expires_at BIGINT NOT NULL, INDEX ai_quota_expiry(expires_at)) ENGINE=InnoDB');
 }
-module.exports={createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy,reserveFinancial,reserveCapacity,reserveIndividual,readFinancialBudget,TEXT,QUALITY_TEXT,VISION,BASE};
+module.exports={freeBucket,createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy,reserveFinancial,reserveCapacity,reserveIndividual,readFinancialBudget,TEXT,QUALITY_TEXT,VISION,BASE};

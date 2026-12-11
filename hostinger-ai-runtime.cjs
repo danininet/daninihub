@@ -27,13 +27,16 @@ function aiContext(env,host){
  if(staging?env.HOSTINGER_AI_TEST_ENABLED!=='true':!publicDomainEnabled(env,true,host))return null;
  const academy=academyContext(env,host);
  if(!academy)return null;
- // The draft has no verified free entitlement. Status must match the inference guard.
- const enabled=financialPolicy(env).mode!=='free_only_unverified'&&(staging?env.HOSTINGER_AI_TEST_SPEND_APPROVED==='true'&&academy.env.ACADEMY_AUTH_ENABLED==='true':env.HOSTINGER_AI_PUBLIC_ENABLED==='true'&&env.HOSTINGER_AI_SPEND_APPROVED==='true')&&
+ const policy=financialPolicy(env);
+ const freeOnly=policy.mode==='free_only';
+ const approved=freeOnly||(staging?env.HOSTINGER_AI_TEST_SPEND_APPROVED==='true':env.HOSTINGER_AI_SPEND_APPROVED==='true');
+ const enabled=policy.mode!=='free_only_unverified'&&approved&&
+  (staging?academy.env.ACADEMY_AUTH_ENABLED==='true':env.HOSTINGER_AI_PUBLIC_ENABLED==='true')&&
   env.HOSTINGER_AI_FINANCIAL_GUARD==='true'&&
   typeof env.HOSTINGER_WORKERS_AI_TOKEN==='string'&&!!env.HOSTINGER_WORKERS_AI_TOKEN.trim()&&
   !!env.DANINI_TURNSTILE_SITEKEY&&!!env.DANINI_TURNSTILE_SECRET;
  return {...academy.env,HOSTINGER_AI_TEST_CONTEXT:staging,ACADEMY_AI_ENABLED:enabled&&academy.env.ACADEMY_AUTH_ENABLED==='true'?'true':'false',
-  DANINI_DOCUMENT_AI_PILOT:staging&&enabled&&env.HOSTINGER_AI_FINANCIAL_GUARD==='true'&&env.HOSTINGER_DOCUMENT_AI_TEST_ENABLED==='true'?'true':'false',
+  DANINI_DOCUMENT_AI_PILOT:!freeOnly&&staging&&enabled&&env.HOSTINGER_AI_FINANCIAL_GUARD==='true'&&env.HOSTINGER_DOCUMENT_AI_TEST_ENABLED==='true'?'true':'false',
   DANINI_ACADEMY_AI_SPEND_APPROVED:enabled?'true':'false',
   DANINI_AI_LIVE_APPROVED:enabled?'true':'false',AI_ENABLED:enabled?'true':'false',
   DANINI_SITE_ASSISTANT_ENABLED:enabled&&(staging||env.HOSTINGER_SITE_ASSISTANT_ENABLED==='true')?'true':'false',

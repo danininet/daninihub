@@ -1,6 +1,6 @@
 'use strict';
 const {createImportOSStore}=require('./importos-store.js');
-const {financialPolicy}=require('./hostinger-ai-provider.cjs');
+const {financialPolicy,freeBucket}=require('./hostinger-ai-provider.cjs');
 function integer(v){const n=typeof v==='string'&&/^\d+$/.test(v)?Number(v):v;if(!Number.isSafeInteger(n)||n<0)throw Error('invalid_finance_record');return n;}
 function period(used,limit,guard){
  if(!guard||!Number.isSafeInteger(limit)||limit<=0||used===null)return {reservedMicroEur:used,limitMicroEur:limit??null,state:'unavailable'};
@@ -21,6 +21,13 @@ async function readFinance(pool,env,now=new Date()){
  }catch(e){if(e.code!=='ER_NO_SUCH_TABLE')throw e;}
  let alerts={available:false,items:[]};
  try{const [rows]=await pool.execute("SELECT period_key,threshold,reserved_micro_eur,limit_micro_eur,state,created_at FROM danini_ai_budget_alerts ORDER BY created_at DESC,period_key DESC,threshold DESC LIMIT 20");alerts={available:true,items:rows.map(r=>({period:String(r.period_key),threshold:integer(r.threshold),reservedMicroEur:integer(r.reserved_micro_eur),limitMicroEur:integer(r.limit_micro_eur),state:String(r.state),createdAt:integer(r.created_at)}))};}catch(e){if(e.code!=='ER_NO_SUCH_TABLE')throw e;}
+ const freeRequestsUsed=policy.mode==='free_only'?await read(freeBucket(now)):null;
+ const freeRequests=policy.mode==='free_only'?{
+  used:freeRequestsUsed,
+  limit:policy.requestLimit,
+  remaining:freeRequestsUsed===null?null:Math.max(0,policy.requestLimit-freeRequestsUsed),
+  resetsAt:new Date(Date.parse(date.slice(0,10))+86400000).toISOString()
+ }:null;
  const aiConfiguration = {
   mode: policy.mode ?? 'monetary',
   publicEnabled: env.HOSTINGER_AI_PUBLIC_ENABLED === 'true',
@@ -30,7 +37,7 @@ async function readFinance(pool,env,now=new Date()){
   providerTokenConfigured: typeof env.HOSTINGER_WORKERS_AI_TOKEN === 'string' && !!env.HOSTINGER_WORKERS_AI_TOKEN.trim(),
   turnstileConfigured: !!env.DANINI_TURNSTILE_SITEKEY && !!env.DANINI_TURNSTILE_SECRET
  };
- return {guardEnabled:guard,daily,monthly,sandbox,alerts,asOf:date,actualProviderCost:null,aiConfiguration};
+ return {guardEnabled:guard,daily,monthly,sandbox,alerts,asOf:date,actualProviderCost:null,aiConfiguration,freeRequests};
 }
 function createOwnerFinance({env=process.env,loadCore=()=>require('./hostinger-gmail-core.cjs'),poolFactory}={}){
  let pool;

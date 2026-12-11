@@ -94,3 +94,16 @@ test('budget monitor distinguishes unconfigured limit from zero usage',async()=>
  assert.equal(result.day.remainingMicroEur,null);
  assert.equal(result.month.reservedMicroEur,0);
 });
+
+test('free-only unverified denies all allowed models despite positive monetary limits',async()=>{
+ const {QUALITY_TEXT,VISION}=require('../../hostinger-ai-provider.cjs');
+ const env={...valid,HOSTINGER_AI_FREE_ONLY:'true',HOSTINGER_AI_QUALITY_MAX_MICRO_EUR:'100',HOSTINGER_AI_VISION_MAX_MICRO_EUR:'100'};
+ const policy=financialPolicy(env);
+ assert.equal(policy.mode,'free_only_unverified');
+ for(const [model,scope] of [[TEXT,'academy'],[QUALITY_TEXT,'academy'],[VISION,'vehicle']]){
+  const pool=fakePool();let calls=0;
+  const ai=createWorkersAI({token:'fake',allowQuality:true,reserve:createAIQuota(pool,scope,{text:8,vision:6},policy,{key:'visitor:'+ 'a'.repeat(32),heavy:model===VISION}),fetcher:async()=>{calls++;throw Error('unexpected network')}});
+  await assert.rejects(ai.run(model,model===VISION?{messages:input.messages,max_completion_tokens:10}:input),/ai_budget_unavailable_or_exhausted/);
+  assert.equal(calls,0);assert.equal(pool.rows.size,0);
+ }
+});

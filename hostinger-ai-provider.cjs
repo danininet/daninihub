@@ -37,7 +37,18 @@ async function reserveCapacity(conn,scope,model,limits,now=new Date()){
  const [r]=await conn.execute('UPDATE danini_ai_daily_quota SET used=used+1 WHERE bucket=? AND used<?',[key,limit]);
  return r.affectedRows===1;
 }
-function createAIQuota(pool,scope,limits={text:8,vision:6},financial=null){
+async function reserveIndividual(conn,identity,heavy,now){
+ if(!/^(account:[a-f0-9]{48}|visitor:[a-f0-9]{32})$/.test(identity||''))return false;
+ const account=identity.startsWith('account:');
+ const monthly=heavy&&account;
+ const limit=heavy?(account?5:1):(account?10:3);
+ const period=now.toISOString().slice(0,monthly?7:10);
+ const key='individual:'+(heavy?'heavy':'short')+':'+period+':'+identity;
+ await conn.execute('INSERT IGNORE INTO danini_ai_daily_quota (bucket,used,expires_at) VALUES (?,0,?)',[key,Math.floor(now.getTime()/1000)+(monthly?62:2)*86400]);
+ const [r]=await conn.execute('UPDATE danini_ai_daily_quota SET used=used+1 WHERE bucket=? AND used<?',[key,limit]);
+ return r.affectedRows===1;
+}
+function createAIQuota(pool,scope,limits={text:8,vision:6},financial=null,individual=null){
  if(!['academy','vehicle'].includes(scope))throw Error('ai_scope_invalid');
  return async model=>{
   const conn=await pool.getConnection();
@@ -45,6 +56,7 @@ function createAIQuota(pool,scope,limits={text:8,vision:6},financial=null){
    await conn.beginTransaction();
    const now=new Date();
    if(!await reserveCapacity(conn,scope,model,limits,now)){await conn.rollback();return false;}
+   if(individual&&!await reserveIndividual(conn,individual.key,individual.heavy||model===VISION,now)){await conn.rollback();return false;}
    if(financial&&!await reserveFinancial(conn,model,financial,now)){await conn.rollback();return false;}
    await conn.commit();return true;
   }catch(error){await conn.rollback();throw error;}finally{conn.release();}
@@ -75,4 +87,4 @@ async function reserveFinancial(conn,model,policy,now=new Date()){
 async function initializeAIQuota(pool){
  await pool.execute('CREATE TABLE IF NOT EXISTS danini_ai_daily_quota (bucket VARCHAR(96) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, used INT UNSIGNED NOT NULL, expires_at BIGINT NOT NULL, INDEX ai_quota_expiry(expires_at)) ENGINE=InnoDB');
 }
-module.exports={createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy,reserveFinancial,reserveCapacity,TEXT,QUALITY_TEXT,VISION,BASE};
+module.exports={createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy,reserveFinancial,reserveCapacity,reserveIndividual,TEXT,QUALITY_TEXT,VISION,BASE};

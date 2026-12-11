@@ -74,3 +74,23 @@ test('reset visitor identity cannot bypass shared financial budget',async()=>{
  assert.equal(await reserve('b')(TEXT),false);
  assert.deepEqual([...pool.rows],before);
 });
+
+test('budget monitor reports exact thresholds and unknown billed cost',async()=>{
+ const {readFinancialBudget}=require('../../hostinger-ai-provider.cjs');
+ const now=new Date('2026-12-11T12:00:00Z');
+ for(const [used,status] of [[0,'normal'],[79,'normal'],[80,'warning'],[100,'exhausted'],[101,'exhausted']]){
+ const pool={async execute(sql,keys){assert.match(sql,/^SELECT /);return [[{bucket:keys[0],used},{bucket:keys[1],used:0}]]}};
+ const result=await readFinancialBudget(pool,{daily:100,monthly:200},now);
+ assert.equal(result.day.status,status);
+ assert.equal(result.day.remainingMicroEur,Math.max(0,100-used));
+ assert.equal(result.actualBilledMicroEur,null);
+ assert.equal(result.month.status,'normal');
+ }
+});
+test('budget monitor distinguishes unconfigured limit from zero usage',async()=>{
+ const {readFinancialBudget}=require('../../hostinger-ai-provider.cjs');
+ const result=await readFinancialBudget({async execute(){return [[]]}},{daily:null,monthly:200});
+ assert.equal(result.day.status,'unconfigured');
+ assert.equal(result.day.remainingMicroEur,null);
+ assert.equal(result.month.reservedMicroEur,0);
+});

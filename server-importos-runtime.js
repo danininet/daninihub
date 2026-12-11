@@ -40,7 +40,7 @@ function publicUrl(req){
 function adminAllowed(req){
   const secret=clean(process.env.DANINI_ADMIN_SECRET,300);
   const supplied=clean(req.headers['x-danini-admin']||String(req.headers.authorization||'').replace(/^Bearer\s+/i,''),300);
-  if(!secret||!supplied||secret.length!==supplied.length)return false;
+  if(!secret||!supplied||Buffer.byteLength(secret)!==Buffer.byteLength(supplied))return false;
   return crypto.timingSafeEqual(Buffer.from(secret),Buffer.from(supplied));
 }
 function sender(){
@@ -174,8 +174,20 @@ function summarizeRevenueAgent(records,events){
   return {metrics,priority,action};
 }
 
-function mountImportOSRuntime(app){
+function mountImportOSRuntime(app,{budgetPoolFactory=(options)=>require('mysql2/promise').createPool(options)}={}){
   const store=createImportOSStore();
+  let budgetPool;
+  app.get('/api/importos/admin/ai-budget',async(req,res)=>{
+    res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});
+    if(!adminAllowed(req))return res.status(403).json({ok:false,error:'FORBIDDEN'});
+    try{
+      if(!store.connectionOptions)return res.status(503).json({ok:false,error:'AI_BUDGET_UNAVAILABLE'});
+      budgetPool??=budgetPoolFactory({...store.connectionOptions,connectionLimit:2,connectTimeout:5000,queueLimit:10});
+      const {readFinancialBudget,financialPolicy}=require('./hostinger-ai-provider.cjs');
+      const budget=await readFinancialBudget(budgetPool,financialPolicy(process.env));
+      return res.json({ok:true,budget,guardEnabled:process.env.HOSTINGER_AI_FINANCIAL_GUARD==='true'});
+    }catch{return res.status(503).json({ok:false,error:'AI_BUDGET_UNAVAILABLE'});}
+  });
   app.locals.importOSStore=store;
   // Public contact endpoint: short in-memory anti-spam window on top of validation.
   // Hostinger or a reverse proxy may also apply stricter edge throttling.

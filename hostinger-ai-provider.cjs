@@ -85,7 +85,20 @@ async function reserveFinancial(conn,model,policy,now=new Date()){
  }
  return true;
 }
+async function readFinancialBudget(pool,policy,now=new Date()){
+ const iso=now.toISOString();
+ const day=iso.slice(0,10),month=iso.slice(0,7);
+ const keys=['finance:eur:day:'+day,'finance:eur:month:'+month];
+ const [rows]=await pool.execute('SELECT bucket,used FROM danini_ai_daily_quota WHERE bucket IN (?,?)',keys);
+ const summarize=(key,limit)=>{
+  const reserved=Number(rows.find(row=>row.bucket===key)?.used??0);
+  if(!Number.isSafeInteger(reserved)||reserved<0)throw Error('ai_budget_invalid_counter');
+  if(!Number.isSafeInteger(limit)||limit<=0||limit>999999999)return {reservedMicroEur:reserved,limitMicroEur:null,remainingMicroEur:null,status:'unconfigured'};
+  return {reservedMicroEur:reserved,limitMicroEur:limit,remainingMicroEur:Math.max(0,limit-reserved),status:reserved>=limit?'exhausted':reserved*5>=limit*4?'warning':'normal'};
+ };
+ return {currency:'EUR',unit:'microEUR',basis:'conservative_reservations',actualBilledMicroEur:null,day:{period:day,...summarize(keys[0],policy?.daily)},month:{period:month,...summarize(keys[1],policy?.monthly)}};
+}
 async function initializeAIQuota(pool){
  await pool.execute('CREATE TABLE IF NOT EXISTS danini_ai_daily_quota (bucket VARCHAR(96) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, used INT UNSIGNED NOT NULL, expires_at BIGINT NOT NULL, INDEX ai_quota_expiry(expires_at)) ENGINE=InnoDB');
 }
-module.exports={createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy,reserveFinancial,reserveCapacity,reserveIndividual,TEXT,QUALITY_TEXT,VISION,BASE};
+module.exports={createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy,reserveFinancial,reserveCapacity,reserveIndividual,readFinancialBudget,TEXT,QUALITY_TEXT,VISION,BASE};

@@ -21,7 +21,16 @@ async function readFinance(pool,env,now=new Date()){
  }catch(e){if(e.code!=='ER_NO_SUCH_TABLE')throw e;}
  let alerts={available:false,items:[]};
  try{const [rows]=await pool.execute("SELECT period_key,threshold,reserved_micro_eur,limit_micro_eur,state,created_at FROM danini_ai_budget_alerts ORDER BY created_at DESC,period_key DESC,threshold DESC LIMIT 20");alerts={available:true,items:rows.map(r=>({period:String(r.period_key),threshold:integer(r.threshold),reservedMicroEur:integer(r.reserved_micro_eur),limitMicroEur:integer(r.limit_micro_eur),state:String(r.state),createdAt:integer(r.created_at)}))};}catch(e){if(e.code!=='ER_NO_SUCH_TABLE')throw e;}
- return {guardEnabled:guard,daily,monthly,sandbox,alerts,asOf:date,actualProviderCost:null};
+ const aiConfiguration = {
+  mode: policy.mode ?? 'monetary',
+  publicEnabled: env.HOSTINGER_AI_PUBLIC_ENABLED === 'true',
+  publicSpendApproved: env.HOSTINGER_AI_SPEND_APPROVED === 'true',
+  assistantEnabled: env.HOSTINGER_SITE_ASSISTANT_ENABLED === 'true',
+  vehicleEnabled: env.HOSTINGER_VEHICLE_ANALYSIS_ENABLED === 'true',
+  providerTokenConfigured: typeof env.HOSTINGER_WORKERS_AI_TOKEN === 'string' && !!env.HOSTINGER_WORKERS_AI_TOKEN.trim(),
+  turnstileConfigured: !!env.DANINI_TURNSTILE_SITEKEY && !!env.DANINI_TURNSTILE_SECRET
+ };
+ return {guardEnabled:guard,daily,monthly,sandbox,alerts,asOf:date,actualProviderCost:null,aiConfiguration};
 }
 function createOwnerFinance({env=process.env,loadCore=()=>require('./hostinger-gmail-core.cjs'),poolFactory}={}){
  let pool;

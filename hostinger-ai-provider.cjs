@@ -67,7 +67,10 @@ function createAIQuota(pool,scope,limits={text:8,vision:6},financial=null,indivi
 // A missing, zero, or invalid configuration denies inference. No assumed pricing.
 // Both environments use shared financial buckets to avoid double spending.
 const positive=v=>typeof v==='string'&&/^[1-9][0-9]{0,8}$/.test(v)?Number(v):null;
+// FREE-ONLY must not fall through to monetary reservations. Provider-side
+// free entitlement verification is not implemented; deny until it is.
 function financialPolicy(env){
+ if(env.HOSTINGER_AI_FREE_ONLY==='true')return {daily:null,monthly:null,costs:{},mode:'free_only_unverified'};
  return {daily:positive(env.HOSTINGER_AI_DAILY_MICRO_EUR),monthly:positive(env.HOSTINGER_AI_MONTHLY_MICRO_EUR),costs:{
   [TEXT]:positive(env.HOSTINGER_AI_TEXT_MAX_MICRO_EUR),
   [QUALITY_TEXT]:positive(env.HOSTINGER_AI_QUALITY_MAX_MICRO_EUR),

@@ -1,0 +1,53 @@
+---
+import { sellerQuestions } from "../lib/seller-message.mjs";
+const {locale} = Astro.props as {locale:"de"|"sr"};
+const de=locale==="de";
+---
+<section class="seller-tool" id="seller-message" data-seller-tool data-empty={de?"Bitte mindestens eine Frage auswählen.":"Izaberite najmanje jedno pitanje."} data-success={de?"Nachricht kopiert.":"Poruka je kopirana."} data-failure={de?"Bitte den markierten Text manuell kopieren.":"Ručno kopirajte označeni tekst."}>
+ <h2>{de?"Nachricht an den Verkäufer vorbereiten":"Pripremite poruku prodavcu na nemačkom"}</h2>
+ <p>{de?"Wählen Sie fehlende Angaben. Die Nachricht wird im Browser aus festen Fragen zusammengesetzt, ohne KI-Aufruf oder Versand.":"Označite šta nedostaje. Poruka se sastavlja u pregledaču od unapred pripremljenih pitanja, bez AI poziva ili slanja."}</p>
+ <p><small>{de?"KI-GESTÜTZT erstellte Textvorlagen · keine automatische KI-Analyse":"AI KORIŠĆEN pri izradi predložaka · bez automatske AI analize"}</small></p>
+ <fieldset><legend>{de?"Offene Fragen":"Otvorena pitanja"}</legend>
+ {sellerQuestions.map(q=><label><input type="checkbox" value={q.id} data-seller-question/><span>{de?q.de:q.sr}{q.id===8&&<small> · {de?"Zusatzfrage für Serbien":"Dodatno pitanje za Srbiju"}</small>}</span></label>)}
+ </fieldset>
+ <label for="seller-draft">{de?"Deutscher Nachrichtentext":"Tekst poruke na nemačkom"}</label>
+ <textarea id="seller-draft" data-seller-draft rows="8" readonly lang="de"></textarea>
+ <button type="button" data-seller-copy disabled>{de?"Deutsche Nachricht kopieren":"Kopiraj poruku prodavcu na nemačkom"}</button>
+ <p role="status" data-seller-status></p>
+ <noscript><p>{de?"Ohne JavaScript können Sie die Fragen als Textdatei öffnen.":"Bez JavaScript-a otvorite pitanja kao tekstualni dokument."}</p></noscript>
+ <a href={de?"/de/materialien/7-fragen-vor-der-anzahlung.txt":"/sr/materiali/7-pitanja-pre-kapare.txt"}>{de?"Originale sieben Fragen öffnen":"Otvori originalnih sedam pitanja"}</a>
+ <p>{de?"Eine Antwort des Verkäufers ist kein unabhängiger Nachweis. Prüfen Sie Unterlagen vor einer Zahlung.":"Odgovor prodavca nije nezavisan dokaz. Proverite dokumente pre uplate."}</p>
+</section>
+<script>
+ import {sellerMessage} from "../lib/seller-message.mjs";
+ for(const tool of document.querySelectorAll<HTMLElement>("[data-seller-tool]")){
+  const draft=tool.querySelector<HTMLTextAreaElement>("[data-seller-draft]");
+  const copy=tool.querySelector<HTMLButtonElement>("[data-seller-copy]");
+  const status=tool.querySelector<HTMLElement>("[data-seller-status]");
+  if(!draft||!copy||!status)continue;
+  const update=()=>{
+   draft.value=sellerMessage(Array.from(tool.querySelectorAll<HTMLInputElement>("[data-seller-question]:checked"),el=>Number(el.value)));
+   copy.disabled=!draft.value;
+   status.textContent=draft.value?"":tool.dataset.empty||"";
+  };
+  tool.addEventListener("change",update);
+  copy.addEventListener("click",async()=>{
+   if(!draft.value)return;
+   try{await navigator.clipboard.writeText(draft.value);status.textContent=tool.dataset.success||"";}
+   catch{draft.focus();draft.select();status.textContent=tool.dataset.failure||"";}
+  });
+  update();
+ }
+</script>
+<style>
+.seller-tool{margin:24px 0;padding:clamp(16px,3vw,30px);border:1px solid #b7cbd4;border-radius:16px;background:#fff;color:#18384a;min-width:0;box-sizing:border-box;color-scheme:light}
+.seller-tool h2,.seller-tool p,.seller-tool label,.seller-tool legend{color:#18384a}
+.seller-tool fieldset{margin:16px 0;padding:12px;border:1px solid #b7cbd4;border-radius:8px;min-width:0}
+.seller-tool fieldset label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.seller-tool input{width:20px;height:20px;flex-shrink:0;accent-color:#176b7b}
+.seller-tool textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:160px;background:#f5f8fa;color:#18384a;padding:12px;border:1px solid #829ba8;border-radius:8px;font:inherit}
+.seller-tool button{margin:12px 0;min-height:48px;max-width:100%;padding:12px 16px;background:#123b4e;color:white;border:0;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
+.seller-tool button:disabled{background:#dce5eb;color:#405461;cursor:default}
+.seller-tool a{color:#075b74;text-decoration:underline}
+@media print{.seller-tool{display:none!important}}
+</style>

@@ -94,3 +94,43 @@ test('budget monitor distinguishes unconfigured limit from zero usage',async()=>
  assert.equal(result.day.remainingMicroEur,null);
  assert.equal(result.month.reservedMicroEur,0);
 });
+
+test('free-only unverified denies all allowed models despite positive monetary limits',async()=>{
+ const {QUALITY_TEXT,VISION}=require('../../hostinger-ai-provider.cjs');
+ const env={...valid,HOSTINGER_AI_FREE_ONLY:'true',HOSTINGER_AI_QUALITY_MAX_MICRO_EUR:'100',HOSTINGER_AI_VISION_MAX_MICRO_EUR:'100'};
+ const policy=financialPolicy(env);
+ assert.equal(policy.mode,'free_only_unverified');
+ for(const [model,scope] of [[TEXT,'academy'],[QUALITY_TEXT,'academy'],[VISION,'vehicle']]){
+  const pool=fakePool();let calls=0;
+  const ai=createWorkersAI({token:'fake',allowQuality:true,reserve:createAIQuota(pool,scope,{text:8,vision:6},policy,{key:'visitor:'+ 'a'.repeat(32),heavy:model===VISION}),fetcher:async()=>{calls++;throw Error('unexpected network')}});
+  await assert.rejects(ai.run(model,model===VISION?{messages:input.messages,max_completion_tokens:10}:input),/ai_budget_unavailable_or_exhausted/);
+  assert.equal(calls,0);assert.equal(pool.rows.size,0);
+ }
+});
+
+test('confirmed free text requests share a daily budget across scopes without EUR reservations',async()=>{
+ const pool=fakePool();
+ const policy=financialPolicy({...valid,HOSTINGER_AI_FREE_ONLY:'true',HOSTINGER_WORKERS_FREE_CONFIRMED:'true'});
+ const reserve=(scope,id)=>createAIQuota(pool,scope,{text:8},policy,{key:'visitor:'+id.toString(16).padStart(32,'0'),heavy:false});
+ for(let i=0;i<8;i++)assert.equal(await reserve(i%2?'vehicle':'academy',i)(TEXT),true);
+ const before=[...pool.rows];
+ assert.equal(await reserve('vehicle',9)(TEXT),false);
+ assert.deepEqual([...pool.rows],before);
+ assert.equal(before.find(([k])=>k.startsWith('free:requests:day:'))[1],8);
+ assert.equal(before.some(([k])=>k.startsWith('finance:')),false);
+});
+
+test('confirmed free mode blocks other models even when legacy budgets are set',async()=>{
+ const {QUALITY_TEXT,VISION}=require('../../hostinger-ai-provider.cjs');
+ const pool=fakePool();
+ const policy=financialPolicy({...valid,HOSTINGER_AI_FREE_ONLY:'true',HOSTINGER_WORKERS_FREE_CONFIRMED:'true'});
+ const reserve=createAIQuota(pool,'academy',{text:8,vision:6},policy);
+ for(const model of [QUALITY_TEXT,VISION])assert.equal(await reserve(model),false);
+ assert.equal(pool.rows.size,0);
+});
+
+test('Workers Free confirmation without free-only mode cannot fall back to EUR',()=>{
+ const policy=financialPolicy({...valid,HOSTINGER_WORKERS_FREE_CONFIRMED:'true'});
+ assert.equal(policy.mode,'free_only_unverified');
+ assert.equal(policy.daily,null);
+});

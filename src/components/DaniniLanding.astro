@@ -6,6 +6,7 @@ const { locale } = Astro.props as { locale: Locale };
 const de = locale === "de";
 const business = "/" + locale + "/business/";
 const auto = "/" + locale + "/auto-check/";
+const sellerTool = "/" + locale + "/wissen/checkliste/#seller-message";
 const academy = "/" + locale + "/akademija/";
 const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
 ---
@@ -29,9 +30,9 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
       <div class="d-visual" aria-label={de ? "DANINI Geschäftsbereiche" : "DANINI poslovne oblasti"}>
         <div class="d-visual-head"><span>DANINI / AUTO · BUSINESS · AKADEMIE</span><span>DACH ↔ BALKAN</span></div>
         <div class="d-visual-title">{de ? "Drei kostenlose Lernbereiche – eine gemeinsame Methode." : "Tri besplatne edukativne oblasti – jedan način rada."}</div>
-        <a class="d-visual-service" href={auto}>
+        <a class="d-visual-service" href={sellerTool}>
           <span class="d-visual-icon"><DaniniIcon name="car" size={23} /></span>
-          <span><strong>AUTODANINI</strong><small>{de ? "Inserat → Nachweise → Prüffragen" : "Oglas → dokumenta → pitanja"}</small></span>
+          <span><strong>AUTODANINI</strong><small>{de ? "Fragen wählen → Verkäufernachricht kopieren" : "Izaberi pitanja → kopiraj nemačku poruku"}</small></span>
           <span class="d-visual-arrow" aria-hidden="true">↗</span>
         </a>
         <a class="d-visual-service" href={business}>
@@ -68,7 +69,7 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
             <ul><li>{de?"Offen: Wartungsnachweise und Fahrzeugdaten anfordern.":"Otvoreno: zatražiti servisne dokaze i podatke o vozilu."}</li><li>{de?"Nächster Schritt: Besichtigung vereinbaren, vor Klärung nicht anzahlen.":"Sledeći korak: dogovoriti pregled, bez kapare pre razjašnjenja."}</li></ul>
             <small>{de?"Beispiel, keine echte Fahrzeugprüfung.":"Primer, nije stvarna provera vozila."}</small>
           </div>
-          <a href="#pilot-auto-beispiel">{de ? "Beispiel einer Fahrzeug-Vorprüfung ansehen" : "Pogledaj primer provere oglasa"} →</a>
+          <a href={sellerTool}>{de ? "Kostenlose Verkäufernachricht erstellen" : "Napravi besplatnu poruku prodavcu"} →</a>
         </article>
         <article class="d-card d-card-business">
           <div class="d-card-media d-business-media" aria-hidden="true">

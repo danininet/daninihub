@@ -519,12 +519,64 @@ if(root){
   ['a','b','c'].forEach((key,idx)=>{const wrap=append('div',null,'bb-field'),label=append('label',labels[idx+1]);const input=append('textarea');
    input.name=key;input.id='field-'+key;label.htmlFor=input.id;input.maxLength=1500;input.rows=3;input.value=saved[key]||'';wrap.append(label,input);fields.append(wrap)});
  }
- $('login-form').addEventListener('submit',async event=>{event.preventDefault();if(!pilotReady){pilotStatus.textContent=pilotCopy.pending;return}const email=$('email').value.trim();const token=window.turnstile?.getResponse(turnstileId)||'';if(!token){pilotStatus.textContent=pilotCopy.tokenMissing;return}
-  try{const d=await api('auth/start','POST',{email,language:de?'de':'sr',turnstileToken:token});challenge=d.challengeId;show('verify-form',true);notice(i18n.sent)}catch{notice(i18n.generic)}finally{window.turnstile?.reset(turnstileId)}
+ const loginMessages=de?{
+  test_recipient_only:'Diese Adresse kann für die geschützte Testanmeldung nicht verwendet werden.',
+  too_many_requests:'Zu viele Anmeldeversuche. Bitte 15 Minuten warten.',
+  verification_required:'Bitte die Sicherheitsprüfung abschließen.',
+  human_verification_failed:'Die Sicherheitsprüfung wurde abgelehnt. Bitte erneut prüfen.',
+  human_verification_unavailable:'Die Sicherheitsprüfung ist derzeit nicht erreichbar.',
+  login_delivery_unavailable:'Der Anmeldecode konnte nicht per E-Mail zugestellt werden.',
+  invalid_or_expired_code:'Der Code ist falsch oder abgelaufen.',
+  invalid_code:'Bitte einen achtstelligen Code eingeben.',
+  invalid_input:'Bitte eine gültige E-Mail-Adresse eingeben.',
+  invalid_origin:'Die Anmeldung ist nur auf daninihub.com möglich.',
+  not_found:'Die Testanmeldung ist derzeit nicht verfügbar.',
+  academy_service_unavailable:'Der Anmeldedienst ist derzeit nicht verfügbar.'
+ }:{
+  test_recipient_only:'Ova adresa ne može da se koristi za zaštićenu testnu prijavu.',
+  too_many_requests:'Previše pokušaja prijave. Pokušaj ponovo nakon 15 minuta.',
+  verification_required:'Završi bezbednosnu proveru.',
+  human_verification_failed:'Bezbednosna provera je odbijena. Ponovi proveru.',
+  human_verification_unavailable:'Bezbednosna provera trenutno nije dostupna.',
+  login_delivery_unavailable:'Kod za prijavu nije mogao biti poslat e-mailom.',
+  invalid_or_expired_code:'Kod je neispravan ili je istekao.',
+  invalid_code:'Unesi osmocifreni kod.',
+  invalid_input:'Unesi važeću e-mail adresu.',
+  invalid_origin:'Prijava je moguća samo na daninihub.com.',
+  not_found:'Testna prijava trenutno nije dostupna.',
+  academy_service_unavailable:'Servis za prijavu trenutno nije dostupan.'
+ };
+ function loginFeedback(error){
+  const key=String(error?.message||'');
+  const known=Object.prototype.hasOwnProperty.call(loginMessages,key);
+  const message=known?loginMessages[key]:i18n.generic;
+  pilotStatus.dataset.diagnostic=known?key:'request_failed';
+  pilotStatus.textContent=message;
+  $('login-feedback').textContent=message;
+  notice(message);
+ }
+ let loginBusy=false;
+ $('login-form').addEventListener('submit',async event=>{
+  event.preventDefault();if(loginBusy)return;
+  if(!pilotReady){pilotStatus.textContent=pilotCopy.pending;$('login-feedback').textContent=pilotCopy.pending;return}
+  const email=$('email').value.trim(),token=window.turnstile?.getResponse(turnstileId)||'';
+  if(!token){pilotStatus.textContent=pilotCopy.tokenMissing;$('login-feedback').textContent=pilotCopy.tokenMissing;return}
+  loginBusy=true;pilotSubmit.disabled=true;delete pilotStatus.dataset.diagnostic;
+  $('login-feedback').textContent=de?'Anmeldecode wird angefordert…':'Zahtev za kod je u toku…';
+  try{
+   const d=await api('auth/start','POST',{email,language:de?'de':'sr',turnstileToken:token});
+   challenge=d.challengeId;show('verify-form',true);$('login-feedback').textContent=i18n.sent;pilotStatus.textContent=i18n.sent;notice(i18n.sent);
+  }catch(error){loginFeedback(error)}
+  finally{loginBusy=false;pilotSubmit.disabled=!pilotReady;window.turnstile?.reset(turnstileId)}
  });
- $('verify-form').addEventListener('submit',async event=>{event.preventDefault();try{
-  await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);
- }catch{notice(i18n.generic)}});
+ $('verify-form').addEventListener('submit',async event=>{
+  event.preventDefault();if(loginBusy)return;
+  loginBusy=true;const button=$('verify-form').querySelector('button[type="submit"]');button.disabled=true;
+  try{
+   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);
+  }catch(error){loginFeedback(error);$('verify-feedback').textContent=$('login-feedback').textContent}
+  finally{loginBusy=false;button.disabled=false}
+ });
  $('new-project').addEventListener('submit',async event=>{event.preventDefault();if(!canLeaveEditor())return;try{
   const r=await api('projects','POST',{title:$('project-title').value.trim(),language:de?'de':'sr'});$('project-title').value='';await refresh();await openProject(r.project.id);notice(i18n.created);
  }catch{notice(i18n.generic)}});

@@ -3,7 +3,8 @@
 // No real OTP emails, purchases, AI calls, secrets or public registration.
 const assert = require('node:assert/strict');
 const {randomUUID} = require('node:crypto');
-const {readFileSync} = require('node:fs');
+const {readFileSync,mkdirSync,writeFileSync} = require('node:fs');
+function savePdf(name,pdf){mkdirSync('outputs/academy-pdf',{recursive:true});writeFileSync('outputs/academy-pdf/'+name+'.pdf',pdf);}
 const {chromium} = require('@playwright/test');
 const BASE = process.env.ACADEMY_BUILDER_TEST_ORIGIN || 'http://127.0.0.1:4321';
 const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
@@ -204,6 +205,7 @@ async function preview(browser,language,width){
  assert.equal(visibility.result,'visible','Dossier hidden in print');
  assert.equal(visibility.actions,'none','Interactive controls appeared in print');
  const pdf=await page.pdf({format:'A4',printBackground:true});
+ savePdf(language+'-'+width+'-without-ai',pdf);
  assert.equal(pdf.subarray(0,5).toString(),'%PDF-','Invalid PDF');
  assert.ok(pdf.length>2000,'PDF unexpectedly empty');
  await page.emulateMedia({media:'screen'});
@@ -279,6 +281,9 @@ async function optionalAi(browser,language){
   assert.equal(await page.locator('#demo-field-a').inputValue(),'Mala firma u Nemačkoj');
   for(let i=0;i<6;i++)await page.locator('#demo-next').click();
   assert.equal(await page.locator('.bb-export-badge').innerText(),language==='de'?'KI-GESTÜTZT':'AI KORIŠĆEN');
+  await page.emulateMedia({media:'print'});
+  savePdf(language+'-with-ai',await page.pdf({format:'A4',printBackground:true}));
+  await page.emulateMedia({media:'screen'});
   await page.locator('#demo-edit').click();
   for(let i=0;i<5;i++)await page.locator('#demo-back').click();
   // Editing after AI invalidates the stale previous review, before final document.

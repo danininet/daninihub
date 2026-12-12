@@ -142,6 +142,13 @@ async function scenario(browser, language, width) {
   const exportText=await fileDownload(page,'#editor-text','txt');
   for(const marker of [title,...expected.flatMap((_,i)=>values(i))]) assert.ok(exportText.includes(marker),marker);
   await page.evaluate(()=>{window.__academyPrintCalled=false;window.print=()=>{window.__academyPrintCalled=true}});
+  const pdfReady=page.waitForEvent('download');
+  await page.locator('#editor-pdf').click();
+  const direct=await pdfReady;
+  assert.ok(direct.suggestedFilename().endsWith('.pdf'));
+  const directName='download-'+language+'-'+width;
+  savePdf(directName,readFileSync(await direct.path()));
+  checkPdf(directName,[title,...expected.flatMap((_,i)=>values(i))]);
   await page.locator('#editor-print').click();
   assert.equal(await page.evaluate(()=>window.__academyPrintCalled),true);
   await page.locator('#editor-dossier .bb-export-brand img').evaluate(img=>img.decode());

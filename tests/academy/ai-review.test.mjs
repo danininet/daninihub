@@ -113,3 +113,14 @@ test('review rejects unsupported claims and non-questions in both languages',()=
  assert.equal(review({response:de},'de'),null);
  assert.ok(review({response:{...de,assumptions:['Nachfrage ist noch ungeprüft']}},'de'));
 });
+
+ test('assumptions require explicit uncertainty; unsupported certainty and extra keys fail closed',()=>{
+ for(const [lang,questions,nextStep,good,bad] of [
+ ['sr',['Kako proveriti podatke?'],'Razgovaraj sa tri firme i zabeleži rezultate.','Moguće je da postoji interesovanje.','Korisnici žele ovu uslugu.'],
+ ['de',['Wie prüfen Sie die Angaben?'],'Befragen Sie drei Firmen und dokumentieren Sie die Ergebnisse.','Die Nachfrage ist noch ungeprüft.','Kunden wollen dieses Angebot.']]){
+  const base={questions,nextStep,assumptions:[good]};
+  assert.ok(review({response:base},lang));
+  assert.equal(review({response:{...base,assumptions:[bad]}},lang),null);
+  assert.equal(review({response:{...base,verified:true}},lang),null);
+ }
+});

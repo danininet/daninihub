@@ -1,5 +1,6 @@
 ---
 import Base from "../../../../layouts/Base.astro";
+import SellerMessage from "../../../../components/SellerMessage.astro";
 export function getStaticPaths(){return ["de","sr"].map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale as "de"|"sr";
 const de=locale==="de";
@@ -20,6 +21,7 @@ const groups=de?[
 <div class="cl-ai-note" role="note"><strong>{de?"KI-GESTÜTZT":"AI KORIŠĆEN"}</strong> · {de?"Mit KI-Unterstützung erstellte Orientierungshilfe.":"Orijentacioni materijal izrađen uz podršku AI."}</div>
 <div class="cl-topline"><strong>{de?"VORPRÜFUNG – KEINE TECHNISCHE ABNAHME":"PRELIMINARNA PROVERA – NIJE TEHNIČKI PREGLED"}</strong><span>{de?"DANINI · 20.11.2026":"DANINI · 20.11.2026"}</span></div>
 {groups.map((g,i)=><section class="cl-group"><div class="cl-heading"><span>{"0"+(i+1)}</span><div><h2>{g.title}</h2><p>{g.desc}</p></div></div><ul>{g.items.map(item=><li><span class="cl-square" aria-hidden="true"></span><span>{item}</span></li>)}</ul></section>)}
+<SellerMessage locale={locale}/>
 <section class="cl-notes"><h2>{de?"Notieren Sie offene Fragen":"Zapišite nejasnoće"}</h2><p>{de?"Für jedes Dokument: Quelle, Datum und Frage. Ungeklärte Punkte bleiben ungeklärt – sie werden nicht als bestätigt markiert.":"Za svaki dokument zapišite izvor, datum i pitanje. Ono što nije provereno mora ostati označeno kao nepoznato."}</p><div class="cl-note-lines" aria-label={de?"Freies Notizfeld für den Ausdruck":"Prostor za beleške pri štampi"}></div></section>
 <div class="cl-cta"><p class="cl-kicker">{de?"WENN ANGABEN FEHLEN":"AKO NEŠTO NEDOSTAJE"}</p><h2>{de?"Sie müssen nicht nur raten.":"Ne morate odlučivati napamet."}</h2><p>{de?"DANINI kann übermittelte Inseratsangaben und Dokumente vorab strukturieren: bestätigte Aussagen, Widersprüche, Fragen an den Verkäufer und mögliche Folgekosten. Keine FIN-Datenbankgarantie, keine Besichtigung vor Ort.":"AutoDanini može da strukturira informacije iz dostavljenog oglasa i dokumentacije: šta je potvrđeno, šta je sporno, šta pitati prodavca i koje troškove razmotriti. Bez garancije o VIN istoriji ili fizičkom stanju vozila."}</p><div class="cl-actions"><a class="cl-btn" href={root+"auto-check/"}>{de?"AutoDanini Lernwerkzeuge":"AutoDanini edukativni alati"}</a><a class="cl-btn cl-secondary" href={root+"wissen/produkte/"}>{de?"Kostenlose Lernmaterialien":"Besplatni edukativni materijali"} →</a></div></div>
 <p class="cl-disclaimer">{de?"Informationshilfe ohne individuelle Rechts-, Zoll- oder Steuerberatung. Für den technischen Zustand ist eine unabhängige Fahrzeugprüfung erforderlich.":"Informativna pomoć; nije nezavisan tehnički pregled, pravno, carinsko ni poresko savetovanje. Za tehničko stanje potreban je stručni pregled."}</p>

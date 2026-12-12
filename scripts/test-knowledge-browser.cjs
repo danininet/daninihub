@@ -55,6 +55,23 @@ const path=require('node:path');
      if(!actual.main||!actual.h1||actual.h1.length<8)throw Error('Missing semantic content '+url);
      if(actual.clickable<2)throw Error('Missing internal CTAs '+url);
      if(errors.length)throw Error('Browser error '+url+': '+errors.join('; '));
+     if(route==='checkliste/'){
+      const tool=page.locator('[data-seller-tool]');
+      const copy=tool.locator('[data-seller-copy]');
+      const draft=tool.locator('[data-seller-draft]');
+      if(!await copy.isDisabled())throw Error('Empty copy must be disabled');
+      await tool.locator('[data-seller-question][value="3"]').check();
+      await tool.locator('[data-seller-question][value="5"]').check();
+      const value=await draft.inputValue();
+      if(!value.includes('FIN')||!value.includes('Wartungsnachweise')||value.includes('Anzahlung verlangt'))throw Error('Seller selection failed');
+      await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__sellerCopied=text;}}}));
+      await copy.click();
+      await page.waitForFunction(()=>window.__sellerCopied===document.querySelector('[data-seller-draft]').value);
+      await tool.locator('[data-seller-question][value="3"]').uncheck();
+      await tool.locator('[data-seller-question][value="5"]').uncheck();
+      if(!await copy.isDisabled()||await draft.inputValue()!=='')throw Error('Empty reset failed');
+      console.log('PASS seller selection and mocked clipboard '+lang+' '+width);
+     }
      if(route==='produkte/'){
       const results=await page.evaluate(()=>{
        const rgb=s=>(s.match(/[0-9.]+/g)||[]).map(Number);

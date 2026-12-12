@@ -1,5 +1,6 @@
 ---
 import Base from "../../../../layouts/Base.astro";
+import { daniniBrandLogo } from "../../../../lib/danini-brand-logo";
 export function getStaticPaths(){return ["de","sr"].map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale as "de"|"sr";
 const de=locale==="de";
@@ -31,6 +32,7 @@ const de=locale==="de";
   <div id="demo-result" hidden aria-live="polite">
    <h3>{de?"Ihr vorläufiges Projektdossier":"Tvoj preliminarni poslovni dosije"}</h3>
    <p id="demo-result-disclaimer">{de?"Es findet keine unabhängige externe Prüfung statt. KI-Rückfragen entstehen nur auf Ihren ausdrücklichen Wunsch.":"Ne vrši se nezavisna provera spoljnih izvora. AI pitanja nastaju samo na tvoj izričit zahtev."}</p>
+   <div class="bb-export-brand"><img src={daniniBrandLogo} alt="DANINI" width="180" height="60"/><span>daninihub.com</span></div>
    <div id="demo-summary"></div>
    <div class="bb-demo-actions"><button class="bb-btn" type="button" id="demo-export"></button><button class="bb-outline" type="button" id="demo-text"></button><button class="bb-outline" type="button" id="demo-print"></button><button class="bb-outline" type="button" id="demo-edit"></button><button class="bb-outline" type="button" id="demo-reset"></button></div>
   </div>
@@ -173,6 +175,20 @@ const de=locale==="de";
  #demo-result{position:absolute!important;top:0!important;left:0!important;width:100%!important;padding:10mm!important;background:#fff!important;color:#111!important}
  #demo-result .bb-demo-actions{display:none!important}
  #demo-result :global(.bb-demo-row),#demo-result :global(.bb-evidence-section){break-inside:avoid-page}
+}
+#demo-step-title{scroll-margin-top:100px}
+.bb-export-brand{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #0b6974;padding:12px 0;margin-bottom:16px}
+.bb-export-brand img{object-fit:contain;max-width:45%;height:auto}
+#demo-summary :global(.bb-demo-row h3){display:block;margin:0 0 12px;color:#12394b;font-size:1.2rem}
+#demo-summary :global(.bb-export-badge){display:inline-block;border:1px solid #0b6974;border-radius:4px;padding:4px 10px;font-weight:800;color:#12394b}
+@media print{
+ @page{size:A4;margin:14mm}
+ #demo-result{padding:0!important;position:relative!important;width:auto!important}
+ #demo-result::before{content:"DANINI";position:fixed;top:45%;left:18%;font-size:70pt;font-weight:800;transform:rotate(-30deg);color:rgba(18,57,75,.045);pointer-events:none;z-index:0}
+ #demo-summary{position:relative;z-index:1;font-size:10pt;line-height:1.4}
+ #demo-summary :global(.bb-demo-row),#demo-summary :global(.bb-evidence-section),#demo-summary :global(.bb-ai-result){break-inside:auto!important}
+ #demo-summary :global(h3),#demo-summary :global(h5),#demo-summary :global(strong){break-after:avoid}
+ #demo-summary :global(p){orphans:3;widows:3}
 }
 </style>
 </Base>

@@ -137,6 +137,9 @@ async function scenario(browser, language, width) {
 async function preview(browser,language,width){
  const ctx=await browser.newContext({viewport:{width,height:width<700?844:900},acceptDownloads:true});
  const page=await ctx.newPage(),errors=[],writes=[];
+ const projectTitle=language==='de'?'Digitaler Büroservice – Testprojekt':'Digitalna administracija – test projekat';
+ const value=i=>(language==='de'?'Erfasste Angabe ':'Napisani podatak ')+i;
+ const assumption=i=>(language==='de'?'Ungeprüfte Annahme ':'Pretpostavka ')+i;
  page.on('pageerror',e=>errors.push(e.message));
  page.on('request',request=>{if(request.url().includes('/api/academy/')&&request.method()!=='GET')writes.push(request.method()+' '+request.url())});
  await page.route('**/api/academy/config',route=>route.fulfill({status:404,contentType:'application/json',body:'{"error":"not_found"}'}));
@@ -148,7 +151,7 @@ async function preview(browser,language,width){
  assert.equal(await page.locator('#login-form button[type="submit"]').isDisabled(),true,'Guest sign-in must remain inactive until pilot config is available');
  assert.ok((await page.locator('#pilot-login-status').innerText()).includes(language==='de'?'nicht freigeschaltet':'nije dostupna'),'Visible pilot status missing');
  assert.equal(await page.locator('#dashboard').isVisible(),false);
- await page.locator('#demo-title').fill('Moja demonstraciona ideja');
+ await page.locator('#demo-title').fill(projectTitle);
  for(let i=0;i<6;i++){
   assert.equal(await page.locator('.bb-beginner-intro').count(),1,'Step '+i+' beginner explanation missing');
   assert.equal(await page.locator('#demo-fields .bb-field-tip').count()>=4,true,'Short field instructions missing');
@@ -159,28 +162,33 @@ async function preview(browser,language,width){
   assert.ok(review.includes(language==='de'?'Bitte ergänzen':'Dopuni'),'Missing required-fields hint');
   await page.getByRole('button',{name:language==='de'?'KI-Fragen für diesen Schritt vorbereiten':'Pripremi AI pitanja za ovaj korak'}).click();
   const prompt=await page.locator('#demo-ai-prompt').inputValue();
-  assert.ok(prompt.includes('Moja demonstraciona ideja'),'AI prompt lacks personal project name');
+  assert.ok(prompt.includes(projectTitle),'AI prompt lacks personal project name');
   assert.ok(prompt.includes(language==='de'?'Erfinde keine':'Ne izmišljaj'),'AI prompt must state verification boundaries');
   assert.equal(await page.locator('#demo-ai-prompt').isVisible(),true,'Prompt panel missing');
   assert.equal(await page.locator('#demo-count').innerText(),(language==='de'?'Schritt ':'Korak ')+(i+1)+(language==='de'?' von 6':' od 6'));
-  await page.locator('#demo-field-a').fill('Napisani podatak '+i);
-  await page.locator('#demo-field-b').fill('Pretpostavka '+i);
+  await page.locator('#demo-field-a').fill(value(i));
+  await page.locator('#demo-field-b').fill(assumption(i));
   await page.locator('#demo-next').click();
   if(i<5)assert.equal(await page.evaluate(()=>document.activeElement.id),'demo-step-title','Step focus not restored');
  }
  await page.locator('#demo-result').waitFor({state:'visible'});
  assert.equal(await page.locator('.bb-export-brand img').evaluate(img=>img.complete&&img.naturalWidth>0),true,'DANINI logo missing');
  assert.equal(await page.locator('.bb-export-badge').count(),0,'AI badge without AI use');
- assert.match(await page.locator('#demo-summary').innerText(),/Napisani podatak 0/);
- assert.match(await page.locator('#demo-summary').innerText(),/Napisani podatak 5/);
+ assert.equal(await page.locator('.bb-dossier-title').innerText(),language==='de'?'Vorläufiges Projektdossier':'Preliminarni poslovni dosije');
+ assert.equal(await page.locator('.bb-dossier-project').innerText(),projectTitle);
+ assert.equal(await page.locator('#demo-summary .bb-demo-row').count(),6);
+ assert.equal(await page.locator('#demo-summary .bb-dossier-field').count(),18);
+ assert.equal(await page.locator('#demo-result').evaluate(el=>el.firstElementChild.classList.contains('bb-export-brand')),true,'Brand masthead must come first');
+ assert.match(await page.locator('#demo-summary').innerText(),new RegExp(value(0)));
+ assert.match(await page.locator('#demo-summary').innerText(),new RegExp(value(5)));
  const downloadEvent=page.waitForEvent('download');
  await page.locator('#demo-export').click();
  const download=await downloadEvent;
  const payload=JSON.parse(readFileSync(await download.path(),'utf8'));
- assert.equal(payload.project.title,'Moja demonstraciona ideja');
+ assert.equal(payload.project.title,projectTitle);
  assert.equal(payload.project.steps.length,6);
- assert.equal(payload.project.steps[0].fields.a,'Napisani podatak 0');
- assert.equal(payload.project.steps[5].fields.a,'Napisani podatak 5');
+ assert.equal(payload.project.steps[0].fields.a,value(0));
+ assert.equal(payload.project.steps[5].fields.a,value(5));
  // Verify the real new free-preview controls (not just existence of buttons).
  const expectedHeading=language==='sr'?'Moj online biznis — početni operativni paket':'Mein Online-Business – operatives Startpaket';
  const rendered=await page.locator('#demo-summary').innerText();
@@ -193,7 +201,7 @@ async function preview(browser,language,width){
  assert.equal(textDownload.suggestedFilename(),'danini-online-business-startpaket-'+language+'.txt');
  const textData=readFileSync(await textDownload.path(),'utf8');
  assert.ok(textData.includes(expectedHeading),'TXT lacks localized heading');
- assert.ok(textData.includes('Napisani podatak 0')&&textData.includes('Napisani podatak 5'),'TXT lost data');
+ assert.ok(textData.includes(value(0))&&textData.includes(value(5)),'TXT lost data');
  await page.evaluate(()=>{window.__academyPrintCalled=false;window.print=()=>{window.__academyPrintCalled=true}});
  await page.locator('#demo-print').click();
  assert.equal(await page.evaluate(()=>window.__academyPrintCalled),true,'Print action did not call window.print');
@@ -211,9 +219,9 @@ async function preview(browser,language,width){
  await page.emulateMedia({media:'screen'});
  console.log('PASS Builder '+language+' '+width+'px: DE/SR TXT, evidence labels, print action, valid Chromium PDF '+pdf.length+' bytes');
  await page.locator('#demo-edit').click();
- assert.equal(await page.locator('#demo-field-a').inputValue(),'Napisani podatak 5');
+ assert.equal(await page.locator('#demo-field-a').inputValue(),value(5));
  await page.locator('#demo-back').click();
- assert.equal(await page.locator('#demo-field-a').inputValue(),'Napisani podatak 4');
+ assert.equal(await page.locator('#demo-field-a').inputValue(),value(4));
  await page.locator('#demo-next').click(); // back to step 6
   await page.locator('#demo-next').click(); // finish dossier
  await page.locator('#demo-result').waitFor({state:'visible'});
@@ -253,6 +261,11 @@ async function optionalAi(browser,language){
  });
  const page=await context.newPage();
  const requests=[];
+ const projectTitle=language==='de'?'Testprojekt':'Test projekat';
+ const field=language==='de'?'Kleines Unternehmen in Deutschland':'Mala firma u Nemačkoj';
+ const question=language==='de'?'Wer ist der erste konkrete Kunde?':'Ko je konkretan prvi kupac?';
+ const assumption=language==='de'?'Die Nachfrage ist nicht bestätigt.':'Potražnja nije potvrđena';
+ const nextStep=language==='de'?'Befragen Sie drei Firmen und dokumentieren Sie das Datum.':'Razgovaraj sa tri zainteresovane firme i dokumentuj datum.';
  await page.route('**/api/academy/**',async route=>{
   const req=route.request(),path=new URL(req.url()).pathname;
   if(path.endsWith('/config'))return route.fulfill({status:404,contentType:'application/json',body:'{"error":"not_found"}'});
@@ -260,11 +273,11 @@ async function optionalAi(browser,language){
   if(path.endsWith('/ai/review')){
    const data=req.postDataJSON();requests.push(data);
    assert.equal(data.language,language);assert.equal(data.step,'niche');
-   assert.equal(data.projectName,'Test projekat');
-   assert.ok(data.fields.a.includes('Mala firma'));
+   assert.equal(data.projectName,projectTitle);
+   assert.ok(data.fields.a===field);
    assert.ok(!Object.prototype.hasOwnProperty.call(data.fields,''),'Generated prompt leaked into submitted fields');
    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
-    aiUsed:true,unverified:true,questions:['Ko je konkretan prvi kupac?'],assumptions:['Potražnja nije potvrđena'],nextStep:'Razgovaraj sa tri zainteresovane firme i dokumentuj datum.'})});
+    aiUsed:true,unverified:true,questions:[question],assumptions:[assumption],nextStep})});
   }
   return route.fulfill({status:404,contentType:'application/json',body:'{"error":"not_found"}'});
  });
@@ -272,22 +285,23 @@ async function optionalAi(browser,language){
   await page.goto(BASE+'/'+language+'/akademija/builder/',{waitUntil:'domcontentloaded'});
   await page.locator('#demo').waitFor({state:'visible',timeout:12000});
   await page.locator('#demo-ai-controls').waitFor({state:'visible',timeout:12000});
-  await page.locator('#demo-title').fill('Test projekat');
-  await page.locator('#demo-field-a').fill('Mala firma u Nemačkoj');
+  await page.locator('#demo-title').fill(projectTitle);
+  await page.locator('#demo-field-a').fill(field);
   await page.getByRole('button',{name:language==='de'?'Aktuellen Schritt mit KI prüfen':'Analiziraj ovaj korak uz AI'}).click();
   await page.locator('#demo-fields .bb-ai-result').waitFor({state:'visible',timeout:12000});
   assert.equal(requests.length,1,'AI must be explicitly requested exactly once');
-  assert.ok((await page.locator('#demo-fields .bb-ai-result').innerText()).includes('Potražnja nije potvrđena'));
-  assert.equal(await page.locator('#demo-field-a').inputValue(),'Mala firma u Nemačkoj');
+  assert.ok((await page.locator('#demo-fields .bb-ai-result').innerText()).includes(assumption));
+  assert.equal(await page.locator('#demo-field-a').inputValue(),field);
   for(let i=0;i<6;i++)await page.locator('#demo-next').click();
   assert.equal(await page.locator('.bb-export-badge').innerText(),language==='de'?'KI-GESTÜTZT':'AI KORIŠĆEN');
+  assert.equal(await page.locator('#demo-summary .bb-demo-row').first().locator('.bb-ai-result').count(),1,'AI review must remain within its step');
   await page.emulateMedia({media:'print'});
   savePdf(language+'-with-ai',await page.pdf({format:'A4',printBackground:true}));
   await page.emulateMedia({media:'screen'});
   await page.locator('#demo-edit').click();
   for(let i=0;i<5;i++)await page.locator('#demo-back').click();
   // Editing after AI invalidates the stale previous review, before final document.
-  await page.locator('#demo-field-a').fill('Mala firma sa novim podacima');
+  await page.locator('#demo-field-a').fill(field+' – update');
   await page.locator('#demo-next').click();
   assert.equal(await page.locator('#demo-ai-feedback').innerText(),'','Stale AI status on next step');
   await page.locator('#demo-back').click();

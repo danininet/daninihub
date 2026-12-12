@@ -30,9 +30,8 @@ const de=locale==="de";
    <div class="bb-demo-actions"><button class="bb-outline" type="button" id="demo-back"></button><button class="bb-btn" type="submit" id="demo-next"></button></div>
   </form>
   <div id="demo-result" hidden aria-live="polite">
-   <h3>{de?"Ihr vorläufiges Projektdossier":"Tvoj preliminarni poslovni dosije"}</h3>
-   <p id="demo-result-disclaimer">{de?"Es findet keine unabhängige externe Prüfung statt. KI-Rückfragen entstehen nur auf Ihren ausdrücklichen Wunsch.":"Ne vrši se nezavisna provera spoljnih izvora. AI pitanja nastaju samo na tvoj izričit zahtev."}</p>
    <div class="bb-export-brand"><img src={daniniBrandLogo} alt="DANINI" width="180" height="60"/><span>daninihub.com</span></div>
+   <p id="demo-result-disclaimer">{de?"Es findet keine unabhängige externe Prüfung statt. KI-Rückfragen entstehen nur auf Ihren ausdrücklichen Wunsch.":"Ne vrši se nezavisna provera spoljnih izvora. AI pitanja nastaju samo na tvoj izričit zahtev."}</p>
    <div id="demo-summary"></div>
    <div class="bb-demo-actions"><button class="bb-btn" type="button" id="demo-export"></button><button class="bb-outline" type="button" id="demo-text"></button><button class="bb-outline" type="button" id="demo-print"></button><button class="bb-outline" type="button" id="demo-edit"></button><button class="bb-outline" type="button" id="demo-reset"></button></div>
   </div>
@@ -167,30 +166,53 @@ const de=locale==="de";
 .bb-demo-row p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .bb-demo-stage{color:#164a5d;font-weight:850;font-size:1.08rem;margin-top:22px}
 @media(max-width:600px){.bb-demo-actions>*{flex:1;min-width:145px}}
-@media print{header,.bb-hero,.bb-demo>p,.bb-demo>form,.bb-demo-progress,.bb-demo-meter,.bb-demo-actions,.bb-fine,.bb-notice,footer{display:none!important}.bb-demo{box-shadow:none;border:none}.bb-demo-row{break-inside:avoid}#demo-result{display:block!important}}
-
-@media print{
- :global(body:has(#demo-result:not([hidden])) *:not(:has(#demo-result)):not(#demo-result):not(#demo-result *)){display:none!important}
- :global(html),:global(body){background:#fff!important;color:#111!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important}
- :global(body *:has(#demo-result)){display:block!important;background:transparent!important;position:static!important;overflow:visible!important;min-height:0!important;height:auto!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
- #demo-result,#demo-result :global(*){visibility:visible!important}
- #demo-result{position:absolute!important;top:0!important;left:0!important;width:100%!important;padding:10mm!important;background:#fff!important;color:#111!important}
- #demo-result .bb-demo-actions{display:none!important}
- #demo-result :global(.bb-demo-row),#demo-result :global(.bb-evidence-section){break-inside:avoid-page}
-}
 #demo-step-title{scroll-margin-top:100px}
-.bb-export-brand{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #0b6974;padding:12px 0;margin-bottom:16px}
+.bb-export-brand{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #0b6974;padding:0 0 12px;margin:0 0 18px;gap:12px}
 .bb-export-brand img{object-fit:contain;max-width:45%;height:auto}
-#demo-summary :global(.bb-demo-row h3){display:block;margin:0 0 12px;color:#12394b;font-size:1.2rem}
-#demo-summary :global(.bb-export-badge){display:inline-block;border:1px solid #0b6974;border-radius:4px;padding:4px 10px;font-weight:800;color:#12394b}
+#demo-result-disclaimer{font-size:.9rem}
+#demo-summary :global(.bb-dossier-kicker){font-size:.76rem;letter-spacing:.11em;font-weight:800;color:#0b6974;margin:0 0 6px}
+#demo-summary :global(.bb-dossier-title){font-size:clamp(1.5rem,4vw,2rem);line-height:1.15;color:#12394b;margin:0 0 8px}
+#demo-summary :global(.bb-dossier-project){font-size:1.25rem;line-height:1.3;margin:0 0 6px;color:#12394b;overflow-wrap:anywhere}
+#demo-summary :global(.bb-dossier-subtitle){margin:0 0 12px}
+#demo-summary :global(.bb-dossier-meta){display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin:10px 0}
+#demo-summary :global(.bb-export-badge){display:inline-block;border:1px solid #0b6974;border-radius:4px;padding:4px 10px;font-weight:800;color:#12394b;background:#eaf4f3}
+#demo-summary :global(.bb-export-date){margin-left:auto;color:#475569}
+#demo-summary :global(.bb-evidence-note){background:#f1f5f9;border-left:3px solid #64748b;padding:9px 12px;font-size:.9rem;margin:10px 0 16px}
+#demo-summary :global(.bb-demo-row){padding:0;margin:0 0 16px;border:0}
+#demo-summary :global(.bb-demo-row h3){display:block;background:#12394b;color:#fff;padding:7px 10px;margin:0 0 10px;border-radius:3px;font-size:1.1rem;line-height:1.3}
+#demo-summary :global(.bb-dossier-field){padding:0 10px;margin:0 0 9px}
+#demo-summary :global(.bb-dossier-field strong){display:block;color:#12394b;font-size:.9em;margin:0 0 3px}
+#demo-summary :global(.bb-dossier-field p){margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#demo-summary :global(.bb-evidence-section){margin:14px 0;padding-top:8px;border-top:1px solid #a9bdc8}
+#demo-summary :global(.bb-evidence-section h5){font-size:1rem;color:#12394b;margin:0 0 6px}
 @media print{
- @page{size:A4;margin:14mm}
- #demo-result{padding:0!important;position:relative!important;width:auto!important;min-height:0!important;margin:0!important;overflow:visible!important}
- #demo-result::before{content:"DANINI";position:fixed;top:45%;left:18%;font-size:70pt;font-weight:800;transform:rotate(-30deg);color:rgba(18,57,75,.045);pointer-events:none;z-index:0}
- #demo-summary{position:relative;z-index:1;font-size:10pt;line-height:1.4}
+ :global(html::before),:global(html::after),:global(body::before),:global(body::after){display:none!important;content:none!important}
+ @page{size:A4;margin:17mm 17mm 19mm;background:white;
+   @bottom-center{content:counter(page) " / " counter(pages);font-family:Arial,sans-serif;font-size:9pt;color:#334155}
+   @bottom-left{content:"DANINI · daninihub.com";font-family:Arial,sans-serif;font-size:8pt;color:#334155}
+ }
+ :global(body:has(#demo-result:not([hidden])) *:not(:has(#demo-result)):not(#demo-result):not(#demo-result *)){display:none!important}
+ :global(html),:global(body){color-scheme:light!important;background:#fff!important;background-image:none!important;color:#111!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important}
+ :global(body *:has(#demo-result)){display:block!important;background:transparent!important;position:static!important;overflow:visible!important;min-height:0!important;height:auto!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+ #demo-result,#demo-result :global(*){visibility:visible!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #demo-result{box-sizing:border-box;position:relative!important;width:100%!important;max-width:176mm!important;padding:0 2mm!important;margin:0 auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;color:#172e40!important;font:10.5pt/1.45 Arial,sans-serif}
+ #demo-result[hidden]{display:none!important}
+ #demo-result .bb-demo-actions,#demo-result-disclaimer{display:none!important}
+ .bb-export-brand{position:relative;z-index:1;margin:0 0 5mm;padding:0 0 3mm;break-after:avoid}
+ .bb-export-brand img{width:42mm;height:auto}
+ #demo-result::before{content:"DANINI";position:fixed;top:45%;left:18%;font-size:70pt;font-weight:800;transform:rotate(-30deg);color:rgba(18,57,75,.035);pointer-events:none;z-index:0}
+ #demo-summary{position:relative;z-index:1;font:10.5pt/1.45 Arial,sans-serif}
+ #demo-summary :global(.bb-dossier-heading){break-inside:avoid-page;margin-bottom:5mm}
+ #demo-summary :global(.bb-dossier-title){font-size:23pt}
+ #demo-summary :global(.bb-dossier-project){font-size:15pt}
+ #demo-summary :global(.bb-dossier-kicker){font-size:9pt}
  #demo-summary :global(.bb-demo-row),#demo-summary :global(.bb-evidence-section),#demo-summary :global(.bb-ai-result){break-inside:auto!important}
- #demo-summary :global(h3),#demo-summary :global(h5),#demo-summary :global(strong){break-after:avoid}
- #demo-summary :global(p){orphans:3;widows:3}
+ #demo-summary :global(.bb-demo-row){margin-bottom:4mm}
+ #demo-summary :global(.bb-demo-row h3){font-size:12pt;padding:2mm 3mm;break-after:avoid-page}
+ #demo-summary :global(.bb-dossier-field){padding:0 3mm;margin-bottom:2mm}
+ #demo-summary :global(.bb-ai-result){margin:2mm 0;padding:2mm 3mm}
+ #demo-summary :global(h3),#demo-summary :global(h5),#demo-summary :global(strong){break-after:avoid-page}
+ #demo-summary :global(p){orphans:3;widows:3;overflow-wrap:anywhere}
 }
 </style>
 </Base>

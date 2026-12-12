@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, codex/danini-b2b-platform-20261113]
   pull_request:
-    paths: ['src/**', 'tests/b2b/**', 'tests/academy/**', 'workers/danini-academy-ai.mjs', 'workers/danini-site-assistant.mjs', 'public/js/danini-site-assistant.js', 'public/js/academy-builder.js', 'scripts/test-site-assistant-browser.cjs', 'scripts/test-academy-builder-browser.cjs', 'wrangler.b2b-production.jsonc', 'scripts/*b2b*', 'scripts/merge-platform-assets.cjs', 'astro.config.mjs', 'wrangler.b2b.jsonc', 'package*.json', 'hostinger-*.cjs', 'scripts/*hostinger*.cjs', 'tests/hostinger-*.test.cjs', '.github/workflows/danini-b2b-platform-qa.yml']
+    paths: ['src/**', 'tests/b2b/**', 'tests/academy/**', 'workers/danini-academy-ai.mjs', 'workers/danini-site-assistant.mjs', 'public/js/danini-site-assistant.js', 'public/js/academy-builder.js', 'scripts/test-site-assistant-browser.cjs', 'scripts/test-academy-builder-browser.cjs', 'scripts/qa-builder-20261212.cjs', 'wrangler.b2b-production.jsonc', 'scripts/*b2b*', 'scripts/merge-platform-assets.cjs', 'astro.config.mjs', 'wrangler.b2b.jsonc', 'package*.json', 'hostinger-*.cjs', 'scripts/*hostinger*.cjs', 'tests/hostinger-*.test.cjs', '.github/workflows/danini-b2b-platform-qa.yml']
 permissions:
   contents: read
 jobs:
@@ -90,7 +90,10 @@ jobs:
       - run: npm ci
       - run: npm run build:platform
       - run: npx playwright install chromium
+      - name: Install PDF verification tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - name: Academy Builder isolated Chromium E2E
+        shell: bash
         run: |
           npx wrangler dev --local --ip 127.0.0.1 --port 4321 --config wrangler.b2b.jsonc > /tmp/academy-builder-wrangler.log 2>&1 &
           for i in $(seq 1 50); do curl -fsS http://127.0.0.1:4321/api/health && break; sleep 1; done
@@ -100,9 +103,14 @@ jobs:
           grep -q '"enabled":false' /tmp/academy-ai-status.json
           test "$(curl -s -o /tmp/assistant-off.json -w '%{http_code}' http://127.0.0.1:4321/api/assistant/status)" = "200"
           grep -q '"enabled":false' /tmp/assistant-off.json
-          node scripts/test-academy-builder-browser.cjs
-          node scripts/test-site-assistant-browser.cjs
-      - name: Upload Builder PDF samples
+          mkdir -p outputs/academy-pdf
+          status=0
+          node scripts/test-academy-builder-browser.cjs 2>&1 | tee outputs/academy-pdf/builder-existing-ci.log || status=1
+          node scripts/qa-builder-20261212.cjs 2>&1 | tee outputs/academy-pdf/builder-regression-ci.log || status=1
+          node scripts/test-site-assistant-browser.cjs || status=1
+          exit "$status"
+      - name: Upload Builder PDF samples and test logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: academy-builder-pdf-review

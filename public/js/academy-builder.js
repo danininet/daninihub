@@ -173,8 +173,8 @@ if(root){
   exportText:'Sačuvaj kao čitljiv tekst',
   print:'Odštampaj paket / sačuvaj kao PDF'
  };
- function packageEvidence(){
-  const niche=demoData.steps.niche||{},market=demoData.steps.market||{},offer=demoData.steps.offer||{},validation=demoData.steps.validation||{};
+ function packageEvidence(data=demoData){
+  const niche=data.steps.niche||{},market=data.steps.market||{},offer=data.steps.offer||{},validation=data.steps.validation||{};
   return [
    [packageCopy.sources,market.a?.trim()?[market.a.trim()]:[packageCopy.missingSources]],
    [packageCopy.assumptions,[niche.c,offer.c].filter(v=>typeof v==='string'&&v.trim()).map(v=>v.trim()).length?[niche.c,offer.c].filter(v=>typeof v==='string'&&v.trim()).map(v=>v.trim()):[packageCopy.missingAssumptions]],
@@ -213,7 +213,17 @@ if(root){
   demoData.steps[id]=values;
  }
  function focusDemoStep(){
-  const heading=$('demo-step-title');heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
+  const heading=$('demo-step-title');
+  heading.tabIndex=-1;heading.focus({preventScroll:true});
+  const scroller=document.scrollingElement||document.documentElement;
+  const previous=scroller.style.overflowAnchor;
+  scroller.style.overflowAnchor='none';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   const header=document.querySelector('header');
+   const offset=Math.max(24,Math.min(160,(header?.getBoundingClientRect().bottom||0)+16));
+   window.scrollTo({top:window.scrollY+heading.getBoundingClientRect().top-offset,behavior:'instant'});
+   scroller.style.overflowAnchor=previous;
+  }));
  }
  function renderDemo(){
   $('demo-ai-feedback').textContent=aiReviews[ids[demoStage]]?aiText.completed:'';
@@ -303,7 +313,7 @@ if(root){
     sitekey:aiSiteKey,action:'academy-ai',language:de?'de':'sr',theme:'auto'
    });
    // Preserve edits made while the availability request/Turnstile script loaded.
-   captureDemo();renderDemo();
+   if(!$('demo-form').hidden){captureDemo();renderDemo();}
   }catch{
    aiAvailable=false;show('demo-ai-controls',false);
   }
@@ -342,34 +352,37 @@ if(root){
    if(aiTurnstileId!==null&&window.turnstile)window.turnstile.reset(aiTurnstileId);
   }
  });
- function showDemoResult(){
-  const result=$('demo-summary');result.replaceChildren();
+ function renderDossier(result,data,reviews,evidence,disclaimer){
+  result.replaceChildren();
   const masthead=append('div',null,'bb-dossier-heading');
   masthead.append(append('p','ONLINE BUSINESS BUILDER','bb-dossier-kicker'),
     append('h2',de?'Vorläufiges Projektdossier':'Preliminarni poslovni dosije','bb-dossier-title'),
-    append('h3',demoData.name,'bb-dossier-project'),
+    append('h3',data.name,'bb-dossier-project'),
     append('p',packageCopy.title,'bb-dossier-subtitle'));
   const meta=append('div',null,'bb-dossier-meta');
-  if(Object.keys(aiReviews).length)meta.append(append('span',de?'KI-GESTÜTZT':'AI KORIŠĆEN','bb-export-badge'));
+  if(Object.keys(reviews).length)meta.append(append('span',de?'KI-GESTÜTZT':'AI KORIŠĆEN','bb-export-badge'));
   meta.append(append('span',new Date().toLocaleDateString(de?'de-DE':'sr-Latn-RS'),'bb-export-date'));
-  masthead.append(meta,append('p',aiDisclaimer(),'bb-evidence-note'));result.append(masthead);
+  masthead.append(meta,append('p',disclaimer,'bb-evidence-note'));result.append(masthead);
   for(let i=0;i<6;i++){
     const step=append('section',null,'bb-demo-row');step.append(append('h3',String(i+1).padStart(2,'0')+'  '+i18n.labels[i][0]));
-    const vals=demoData.steps[ids[i]]||{};
+    const vals=data.steps[ids[i]]||{};
     for(let n=0;n<3;n++){
       const key=['a','b','c'][n];
       const value=(vals[key]||'').trim();
       const field=append('div',null,'bb-dossier-field');field.append(append('strong',i18n.labels[i][n+1]),append('p',value||packageCopy.empty));step.append(field);
     }
-    if(aiReviews[ids[i]])step.append(renderAiReview(aiReviews[ids[i]]));
+    if(reviews[ids[i]])step.append(renderAiReview(reviews[ids[i]]));
     result.append(step);
   }
-  for(const [heading,items] of packageEvidence()){
+  for(const [heading,items] of evidence){
    const section=append('section',null,'bb-evidence-section');
    section.append(append('h5',heading));
    for(const item of items)section.append(append('p',item));
    result.append(section);
   }
+ }
+ function showDemoResult(){
+  renderDossier($('demo-summary'),demoData,aiReviews,packageEvidence(),aiDisclaimer());
   show('demo-form',false);show('demo-result',true);
  }
  $('demo-form').addEventListener('submit',event=>{
@@ -479,15 +492,28 @@ if(root){
   for(const project of data.projects){const button=append('button',project.title+' · '+project.language.toUpperCase(),'bb-project');button.type='button';button.onclick=()=>openProject(project.id);list.append(button)}
  }
  async function openProject(id){
-  const data=await api('projects/'+id);selected=data.project;stage='niche';show('editor',true);renderEditor();
+  if(!canLeaveEditor())return;
+  const data=await api('projects/'+id);selected=data.project;stage='niche';show('editor',true);renderEditor();editorFeedback('');
  }
+ let savingStep=false;
+ function editorFields(){const fields={};for(const el of $('step-fields').querySelectorAll('textarea'))if(el.value.trim())fields[el.name]=el.value.trim();return fields}
+ function editorDirty(){if(!selected||$('editor').hidden)return false;const saved=selected.steps?.find(x=>x.step===stage)?.fields||{};const current=editorFields();return ['a','b','c'].some(k=>(saved[k]||'')!==(current[k]||''))}
+ function canLeaveEditor(){return !savingStep&&(!editorDirty()||confirm(de?'Nicht gespeicherte Änderungen verwerfen?':'Odbaciti nesačuvane izmene?'))}
+ function editorFeedback(message){$('step-feedback').textContent=message}
+ function focusEditorStage(){
+  const heading=$('stage-title');heading.tabIndex=-1;heading.focus({preventScroll:true});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>heading.scrollIntoView({block:'start',behavior:'instant'})));
+ }
+ function changeEditorStage(id){if(id===stage||!canLeaveEditor())return;stage=id;renderEditor();editorFeedback('');focusEditorStage()}
  function renderEditor(){if(!selected)return;
   $('selected-title').textContent=selected.title;
   const tabs=$('step-tabs');tabs.replaceChildren();
   ids.forEach((id,index)=>{const done=selected.steps?.some(x=>x.step===id);
-   const button=append('button',(index+1)+'. '+i18n.labels[index][0]+(done?' ✓':''),'bb-tab');button.type='button';button.setAttribute('aria-pressed',String(stage===id));button.onclick=()=>{stage=id;renderEditor()};tabs.append(button);
+   const button=append('button',(index+1)+'. '+i18n.labels[index][0]+(done?' ✓':''),'bb-tab');button.type='button';button.setAttribute('aria-pressed',String(stage===id));button.onclick=()=>changeEditorStage(id);tabs.append(button);
   });
   const index=ids.indexOf(stage),labels=i18n.labels[index];$('stage-title').textContent=labels[0];
+  $('step-progress').textContent=(de?'Gespeichert: ':'Sačuvano: ')+ids.filter(id=>selected.steps?.some(x=>x.step===id)).length+' / 6';
+  $('step-prev').disabled=index===0;$('step-save-next').hidden=index===5;
   $('stage-help').textContent=de?'Strukturieren Sie die Angaben. Recherchierte Fakten und Annahmen ausdrücklich trennen.':'Zapiši podatke. Razdvoji proverene činjenice i pretpostavke.';
   const saved=selected.steps?.find(x=>x.step===stage)?.fields||{},fields=$('step-fields');fields.replaceChildren();
   ['a','b','c'].forEach((key,idx)=>{const wrap=append('div',null,'bb-field'),label=append('label',labels[idx+1]);const input=append('textarea');
@@ -499,21 +525,56 @@ if(root){
  $('verify-form').addEventListener('submit',async event=>{event.preventDefault();try{
   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);
  }catch{notice(i18n.generic)}});
- $('new-project').addEventListener('submit',async event=>{event.preventDefault();try{
+ $('new-project').addEventListener('submit',async event=>{event.preventDefault();if(!canLeaveEditor())return;try{
   const r=await api('projects','POST',{title:$('project-title').value.trim(),language:de?'de':'sr'});$('project-title').value='';await refresh();await openProject(r.project.id);notice(i18n.created);
  }catch{notice(i18n.generic)}});
- $('step-form').addEventListener('submit',async event=>{event.preventDefault();if(!selected)return;
-  const fields={};for(const el of $('step-fields').querySelectorAll('textarea'))if(el.value.trim())fields[el.name]=el.value.trim();
-  if(!Object.keys(fields).length){notice(i18n.noFields);return}
-  try{const keepStage=stage;await api('projects/'+selected.id+'/steps/'+keepStage,'PUT',{fields});await openProject(selected.id);stage=keepStage;renderEditor();notice(i18n.saved)}catch{notice(i18n.generic)}
+ $('step-prev').addEventListener('click',()=>{const index=ids.indexOf(stage);if(index>0)changeEditorStage(ids[index-1])});
+ $('step-form').addEventListener('submit',async event=>{event.preventDefault();if(!selected||savingStep)return;
+  const fields=editorFields();if(!Object.keys(fields).length){editorFeedback(i18n.noFields);return}
+  const keepStage=stage,projectId=selected.id,advance=event.submitter?.id==='step-save-next';
+  savingStep=true;
+  const controls=[$('step-save'),$('step-save-next'),$('step-prev'),...$('step-tabs').querySelectorAll('button'),...$('step-fields').querySelectorAll('textarea')];
+  controls.forEach(x=>x.disabled=true);editorFeedback(de?'Speichern…':'Čuvanje…');
+  try{
+   await api('projects/'+projectId+'/steps/'+keepStage,'PUT',{fields});
+   const data=await api('projects/'+projectId);selected=data.project;
+   const index=ids.indexOf(keepStage);stage=advance&&index<5?ids[index+1]:keepStage;
+   renderEditor();editorFeedback(i18n.saved);notice(i18n.saved);
+   if(advance)focusEditorStage();
+  }catch{editorFeedback(i18n.generic)}
+  finally{savingStep=false;controls.forEach(x=>x.disabled=false);$('step-prev').disabled=ids.indexOf(stage)===0}
  });
- $('export').addEventListener('click',async()=>{if(!selected)return;try{const data=await api('projects/'+selected.id+'/export');
+ function savedDossier(){
+  return {name:selected.title,steps:Object.fromEntries((selected.steps||[]).map(x=>[x.step,x.fields||{}]))};
+ }
+ function canExportSaved(){
+  if(!selected||savingStep)return false;
+  if(editorDirty()){editorFeedback(de?'Bitte speichern Sie Ihre Änderungen vor dem Export.':'Sačuvaj izmene pre izvoza.');return false}
+  return true;
+ }
+ $('editor-text').addEventListener('click',()=>{
+  if(!canExportSaved())return;
+  const data=savedDossier(),lines=[packageCopy.title,data.name,packageCopy.disclaimer,''];
+  ids.forEach((id,i)=>{lines.push((i+1)+'. '+i18n.labels[i][0]);['a','b','c'].forEach((key,j)=>lines.push(i18n.labels[i][j+1]+': '+(data.steps[id]?.[key]||packageCopy.empty)));lines.push('')});
+  for(const [heading,items] of packageEvidence(data)){lines.push(heading,...items,'')}
+  saveLocalText('danini-project-'+selected.id+'.txt',lines.join('\n'));
+ });
+ $('editor-print').addEventListener('click',()=>{
+  if(!canExportSaved())return;
+  const data=savedDossier();
+  renderDossier($('editor-dossier-summary'),data,{},packageEvidence(data),packageCopy.disclaimer);
+  show('editor-dossier',true);document.body.classList.add('bb-print-saved-project');
+  const cleanup=()=>{show('editor-dossier',false);document.body.classList.remove('bb-print-saved-project');window.removeEventListener('afterprint',cleanup)};
+  window.addEventListener('afterprint',cleanup,{once:true});
+  try{window.print()}catch{cleanup();editorFeedback(i18n.generic)}
+ });
+ $('export').addEventListener('click',async()=>{if(!canExportSaved())return;try{const data=await api('projects/'+selected.id+'/export');
   const href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=append('a');link.href=href;link.download='danini-project-'+selected.id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
  }catch{notice(i18n.generic)}});
- $('delete-project').addEventListener('click',async()=>{if(!selected||!confirm(i18n.confirmDelete))return;try{
+ $('delete-project').addEventListener('click',async()=>{if(savingStep||!selected||!confirm(i18n.confirmDelete))return;try{
   await api('projects/'+selected.id,'DELETE');selected=null;show('editor',false);await refresh();notice(i18n.deleted);
  }catch{notice(i18n.generic)}});
- $('logout').addEventListener('click',async()=>{try{await api('logout','POST',{});selected=null;show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await loadTurnstile();notice(i18n.ready)}catch{notice(i18n.generic)}});
+ $('logout').addEventListener('click',async()=>{if(!canLeaveEditor())return;try{await api('logout','POST',{});selected=null;show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await loadTurnstile();notice(i18n.ready)}catch{notice(i18n.generic)}});
  $('delete-account').addEventListener('click',async()=>{
   const message=de?'Konto und alle gespeicherten Projekte unwiderruflich löschen? Exportieren Sie vorher Ihre Daten.':'Trajno obrisati nalog i sve sačuvane projekte? Prvo izvezi potrebne podatke.';
   if(!confirm(message))return;

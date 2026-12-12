@@ -50,13 +50,26 @@ async function verifyTurnstile(request,env,token){
  const data=await res.json();
  if(data.success!==true||data.hostname!==new URL(env.SITE_ORIGIN).hostname||data.action!=='academy-login')throw err(403,'human_verification_failed');
 }
+// Server-only diagnostics. Never record addresses, hashes, codes or request data.
+let nextInviteLog = 0;
+function reportInviteMismatch(env, recipients, email) {
+ if(env.SITE_ORIGIN!=='https://daninihub.com' || Date.now()<nextInviteLog)return;
+ nextInviteLog=Date.now()+60000;
+ const suspect=/["'\\;\u200B-\u200F\u2060\uFEFF]/u;
+ const reason=recipients.some(value=>suspect.test(value))?'configuration_format':
+  suspect.test(email)?'input_format':'address_mismatch';
+ console.warn('[academy] test_recipient_only',reason);
+}
 export async function requestLogin(request,env,input){
  config(env);
  const email=typeof input?.email==='string'?input.email.trim().toLowerCase():'';
  const language=input?.language;
  if(email.length>254||!EMAIL.test(email)||!['sr','de'].includes(language))throw err(400,'invalid_input');
  const allowlist=testRecipients(env);
- if(!allowlist.includes(email))throw err(403,'test_recipient_only');
+ if(!allowlist.includes(email)){
+  reportInviteMismatch(env,allowlist,email);
+  throw err(403,'test_recipient_only');
+ }
  const now=nowSeconds();
  const emailHash=await mac(env.ACADEMY_AUTH_SECRET,'email:'+email);
  const ipHash=await mac(env.ACADEMY_AUTH_SECRET,'ip:'+(request.headers.get('cf-connecting-ip')||'unknown'));

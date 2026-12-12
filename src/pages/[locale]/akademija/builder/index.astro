@@ -51,8 +51,8 @@ const de=locale==="de";
   <p>{de?"Nur für ausdrücklich eingeladene Testpersonen. Die kostenlose Erstellung eines lokalen Geschäftsplans bleibt oben ohne Anmeldung verfügbar.":"Samo za izričito pozvane test korisnike. Besplatni formular iznad ostaje dostupan bez naloga."}</p>
   <h2>{de?"Mit E-Mail anmelden":"Prijavi se preko e-maila"}</h2>
   <p>{de?"Sie erhalten einen einmaligen Code. Keine automatische Newsletter-Anmeldung.":"Dobićeš jednokratni kod. Nema automatske prijave na newsletter."}</p>
-  <form id="login-form" aria-describedby="pilot-login-status"><label for="email">E-mail</label><input type="email" name="email" id="email" maxlength="254" required autocomplete="email" /><div id="turnstile"></div><button class="bb-btn" type="submit">{de?"Einmalcode senden":"Pošalji kod za prijavu"}</button></form>
-  <form id="verify-form" hidden><label for="otp">{de?"8-stelliger Einmalcode":"Jednokratni kod (8 cifara)"}</label><input id="otp" name="code" required pattern="[0-9]{8}" inputmode="numeric" autocomplete="one-time-code" maxlength="8" /><button type="submit" class="bb-btn">{de?"Anmelden":"Prijavi se"}</button></form>
+  <form id="login-form" aria-describedby="pilot-login-status"><label for="email">E-mail</label><input type="email" name="email" id="email" maxlength="254" required autocomplete="email" /><div id="turnstile"></div><button class="bb-btn" type="submit">{de?"Einmalcode senden":"Pošalji kod za prijavu"}</button><p id="login-feedback" role="status" aria-live="polite"></p></form>
+  <form id="verify-form" hidden><label for="otp">{de?"8-stelliger Einmalcode":"Jednokratni kod (8 cifara)"}</label><input id="otp" name="code" required pattern="[0-9]{8}" inputmode="numeric" autocomplete="one-time-code" maxlength="8" /><button type="submit" class="bb-btn">{de?"Anmelden":"Prijavi se"}</button><p id="verify-feedback" role="status" aria-live="polite"></p></form>
  </section>
  <section id="dashboard" hidden aria-label={de?"Mein DANINI Arbeitsbereich":"Moj DANINI radni prostor"}>
   <div class="bb-card bb-account-overview">
@@ -230,5 +230,6 @@ const de=locale==="de";
 #step-feedback{min-height:1.5em;color:#104d5b;font-weight:700;margin:10px 0}
 #step-progress{color:#334155;font-weight:700}
 #stage-title{scroll-margin-top:100px}
+#login-feedback,#verify-feedback{min-height:1.5em;margin:10px 0;font-weight:600;overflow-wrap:anywhere}
 </style>
 </Base>

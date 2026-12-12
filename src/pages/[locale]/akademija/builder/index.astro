@@ -69,7 +69,15 @@ const de=locale==="de";
    <section id="editor" class="bb-card" hidden><div class="bb-top"><h3 id="selected-title"></h3><button type="button" class="bb-outline" id="export">{de?"JSON exportieren":"Izvezi JSON"}</button></div>
     <div id="step-tabs" class="bb-tabs" role="group" aria-label={de?"Projektphasen":"Faze projekta"}></div>
     <h4 id="stage-title"></h4><p id="stage-help"></p>
-    <form id="step-form"><div id="step-fields"></div><button class="bb-btn" type="submit">{de?"Arbeitsschritt speichern":"Sačuvaj korak"}</button></form>
+    <p id="step-progress" aria-live="polite"></p>
+    <form id="step-form"><div id="step-fields"></div>
+      <div class="bb-demo-actions">
+        <button type="button" class="bb-outline" id="step-prev">{de?"Zurück":"Prethodni korak"}</button>
+        <button class="bb-btn" id="step-save" type="submit">{de?"Arbeitsschritt speichern":"Sačuvaj korak"}</button>
+        <button class="bb-btn" id="step-save-next" type="submit">{de?"Speichern und weiter":"Sačuvaj i nastavi"}</button>
+      </div>
+      <p id="step-feedback" role="status" aria-live="polite"></p>
+    </form>
     <div class="bb-danger"><button type="button" id="delete-project" class="bb-outline">{de?"Projekt löschen":"Obriši projekat"}</button></div>
    </section></div>
   <section class="bb-card bb-account-controls" aria-label={de?"Datenschutz und Kontoeinstellungen":"Privatnost i podešavanja naloga"}>
@@ -214,5 +222,8 @@ const de=locale==="de";
  #demo-summary :global(h3),#demo-summary :global(h5),#demo-summary :global(strong){break-after:avoid-page}
  #demo-summary :global(p){orphans:3;widows:3;overflow-wrap:anywhere}
 }
+#step-feedback{min-height:1.5em;color:#104d5b;font-weight:700;margin:10px 0}
+#step-progress{color:#334155;font-weight:700}
+#stage-title{scroll-margin-top:100px}
 </style>
 </Base>

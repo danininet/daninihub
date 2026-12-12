@@ -186,15 +186,16 @@ const de=locale==="de";
 #demo-summary :global(.bb-evidence-section){margin:14px 0;padding-top:8px;border-top:1px solid #a9bdc8}
 #demo-summary :global(.bb-evidence-section h5){font-size:1rem;color:#12394b;margin:0 0 6px}
 @media print{
- @page{size:A4;margin:17mm 17mm 19mm;
+ :global(html::before),:global(html::after),:global(body::before),:global(body::after){display:none!important;content:none!important}
+ @page{size:A4;margin:17mm 17mm 19mm;background:white;
    @bottom-center{content:counter(page) " / " counter(pages);font-family:Arial,sans-serif;font-size:9pt;color:#334155}
    @bottom-left{content:"DANINI · daninihub.com";font-family:Arial,sans-serif;font-size:8pt;color:#334155}
  }
  :global(body:has(#demo-result:not([hidden])) *:not(:has(#demo-result)):not(#demo-result):not(#demo-result *)){display:none!important}
- :global(html),:global(body){background:#fff!important;color:#111!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important}
+ :global(html),:global(body){color-scheme:light!important;background:#fff!important;background-image:none!important;color:#111!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important}
  :global(body *:has(#demo-result)){display:block!important;background:transparent!important;position:static!important;overflow:visible!important;min-height:0!important;height:auto!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
  #demo-result,#demo-result :global(*){visibility:visible!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
- #demo-result{box-sizing:border-box;position:relative!important;width:100%!important;max-width:176mm!important;padding:0 2mm!important;margin:0 auto!important;min-height:0!important;overflow:visible!important;background:transparent!important;color:#172e40!important;font:10.5pt/1.45 Arial,sans-serif}
+ #demo-result{box-sizing:border-box;position:relative!important;width:100%!important;max-width:176mm!important;padding:0 2mm!important;margin:0 auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;color:#172e40!important;font:10.5pt/1.45 Arial,sans-serif}
  #demo-result[hidden]{display:none!important}
  #demo-result .bb-demo-actions,#demo-result-disclaimer{display:none!important}
  .bb-export-brand{position:relative;z-index:1;margin:0 0 5mm;padding:0 0 3mm;break-after:avoid}

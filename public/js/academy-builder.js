@@ -213,7 +213,17 @@ if(root){
   demoData.steps[id]=values;
  }
  function focusDemoStep(){
-  const heading=$('demo-step-title');heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
+  const heading=$('demo-step-title');
+  heading.tabIndex=-1;heading.focus({preventScroll:true});
+  const scroller=document.scrollingElement||document.documentElement;
+  const previous=scroller.style.overflowAnchor;
+  scroller.style.overflowAnchor='none';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   const header=document.querySelector('header');
+   const offset=Math.max(24,Math.min(160,(header?.getBoundingClientRect().bottom||0)+16));
+   window.scrollTo({top:window.scrollY+heading.getBoundingClientRect().top-offset,behavior:'instant'});
+   scroller.style.overflowAnchor=previous;
+  }));
  }
  function renderDemo(){
   $('demo-ai-feedback').textContent=aiReviews[ids[demoStage]]?aiText.completed:'';
@@ -303,7 +313,7 @@ if(root){
     sitekey:aiSiteKey,action:'academy-ai',language:de?'de':'sr',theme:'auto'
    });
    // Preserve edits made while the availability request/Turnstile script loaded.
-   captureDemo();renderDemo();
+   if(!$('demo-form').hidden){captureDemo();renderDemo();}
   }catch{
    aiAvailable=false;show('demo-ai-controls',false);
   }

@@ -94,7 +94,7 @@ async function scenario(browser, language, width) {
     assert.equal(await tabs.nth(n).getAttribute('aria-pressed'),'true');
     await page.locator('#field-a').fill(`Original ${expected[n]} pitanje`);
     await page.locator('#field-b').fill(`Informacija ${n}`);
-    await page.locator('#step-form button').click();
+    await page.locator('#step-save').click();
     await page.waitForFunction(index=>document.querySelectorAll('.bb-tab')[index]?.textContent.includes('✓'),n);
     assert.equal(await tabs.nth(n).getAttribute('aria-pressed'),'true',`Save moved away from ${expected[n]}`);
   }
@@ -172,7 +172,7 @@ async function preview(browser,language,width){
   if(i<5)assert.equal(await page.evaluate(()=>document.activeElement.id),'demo-step-title','Step focus not restored');
  }
  await page.locator('#demo-result').waitFor({state:'visible'});
- assert.equal(await page.locator('.bb-export-brand img').evaluate(img=>img.complete&&img.naturalWidth>0),true,'DANINI logo missing');
+ assert.equal(await page.locator('#demo-result .bb-export-brand img').evaluate(img=>img.complete&&img.naturalWidth>0),true,'DANINI logo missing');
  assert.equal(await page.locator('.bb-export-badge').count(),0,'AI badge without AI use');
  assert.equal(await page.locator('.bb-dossier-title').innerText(),language==='de'?'Vorläufiges Projektdossier':'Preliminarni poslovni dosije');
  assert.equal(await page.locator('.bb-dossier-project').innerText(),projectTitle);

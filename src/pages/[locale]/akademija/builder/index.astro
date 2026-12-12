@@ -1,5 +1,8 @@
 ---
 import Base from "../../../../layouts/Base.astro";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+const builderAssetHash = createHash("sha256").update(readFileSync("public/js/academy-builder.js")).digest("hex").slice(0,12);
 import { daniniBrandLogo } from "../../../../lib/danini-brand-logo";
 export function getStaticPaths(){return ["de","sr"].map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale as "de"|"sr";
@@ -91,7 +94,7 @@ const de=locale==="de";
  </section>
  <p class="bb-fine">{de?"Ohne Erfolgsgarantie. Daten werden nur nach Anmeldung gespeichert; bei abgeschalteter Pilotfunktion werden keine Projekte angenommen. Teilen Sie keine fremden personenbezogenen Daten, Passwörter oder Geschäftsgeheimnisse.":"Bez garancije uspeha. Podaci se čuvaju tek nakon prijave; kada je pilot isključen, projekti se ne primaju. Ne unosite tuđe lične podatke, lozinke niti poslovne tajne."}</p>
 </div>
-<script is:inline src="/js/academy-builder.js" defer></script>
+<script is:inline src={`/js/academy-builder.js?v=${builderAssetHash}`} defer></script>
 <style>
 .bb-hero{background:linear-gradient(115deg,#0b2437,#0c5862);color:white;padding:clamp(50px,7vw,90px) 0}.bb-hero .wrap{max-width:1070px}.bb-eyebrow{font-size:.78rem;font-weight:850;letter-spacing:.15em;color:#f5d98d}.bb-hero h1{font-size:clamp(2rem,4.5vw,3.4rem);line-height:1.13;color:#fff;max-width:850px}.bb-hero p:last-of-type{color:#e9f4f7;max-width:780px;font-size:1.13rem}.bb-start-link{display:inline-flex;margin-top:12px;border-radius:9px;background:#f7d87e;color:#122f40!important;font-weight:850;text-decoration:none;padding:14px 20px}.bb-start-link:hover,.bb-start-link:focus-visible{background:#fff0b0}
 .bb-shell{max-width:1070px;padding:35px 22px 70px}.bb-notice{background:#e6f4f5;color:#16444a;border-left:4px solid #0d727a;padding:13px 17px;border-radius:5px}

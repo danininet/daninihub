@@ -341,6 +341,8 @@ if(root){
  function showDemoResult(){
   const result=$('demo-summary');result.replaceChildren();
   result.append(append('h4',packageCopy.title+' — '+demoData.name));
+  if(Object.keys(aiReviews).length)result.append(append('p',de?'KI-GESTÜTZT':'AI KORIŠĆEN','bb-export-badge'));
+  result.append(append('p',new Date().toLocaleDateString(de?'de-DE':'sr-Latn-RS'),'bb-export-date'));
   result.append(append('p',aiDisclaimer(),'bb-evidence-note'));
   for(let i=0;i<6;i++){
     const step=append('section',null,'bb-demo-row');step.append(append('h3',(i+1)+'. '+i18n.labels[i][0]));

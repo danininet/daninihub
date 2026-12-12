@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {academyAiRoute} from '../../workers/danini-academy-ai.mjs';
+import {academyAiRoute,review} from '../../workers/danini-academy-ai.mjs';
 
 const origin='https://daninihub.com';
 function db(){
@@ -102,4 +102,14 @@ test('provider, invalid model JSON and storage errors never claim successful ana
   try{const r=await academyAiRoute(req(),state);assert.equal(r.status,503);assert.equal((await r.json()).error,'academy_ai_quota_unavailable')}
   finally{engine.close()}
  }finally{f.restore()}
+});
+
+test('review rejects unsupported claims and non-questions in both languages',()=>{
+ const sr={questions:['Kako proveriti potražnju?'],assumptions:['Potražnja je potvrđena'],nextStep:'Proveri podatke razgovorom sa firmama.'};
+ assert.equal(review({response:sr},'sr'),null);
+ assert.equal(review({response:{...sr,assumptions:[],questions:['Potrebno je proveriti podatke']}},'sr'),null);
+ assert.ok(review({response:{...sr,assumptions:['Potražnja nije potvrđena']}},'sr'));
+ const de={questions:['Wie prüfen Sie die Nachfrage?'],assumptions:['Nachfrage ist bestätigt'],nextStep:'Prüfen Sie die Nachfrage durch Gespräche.'};
+ assert.equal(review({response:de},'de'),null);
+ assert.ok(review({response:{...de,assumptions:['Nachfrage ist noch ungeprüft']}},'de'));
 });

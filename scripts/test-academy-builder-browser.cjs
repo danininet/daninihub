@@ -3,7 +3,8 @@
 // No real OTP emails, purchases, AI calls, secrets or public registration.
 const assert = require('node:assert/strict');
 const {randomUUID} = require('node:crypto');
-const {readFileSync} = require('node:fs');
+const {readFileSync,mkdirSync,writeFileSync} = require('node:fs');
+function savePdf(name,pdf){mkdirSync('outputs/academy-pdf',{recursive:true});writeFileSync('outputs/academy-pdf/'+name+'.pdf',pdf);}
 const {chromium} = require('@playwright/test');
 const BASE = process.env.ACADEMY_BUILDER_TEST_ORIGIN || 'http://127.0.0.1:4321';
 const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
@@ -165,8 +166,11 @@ async function preview(browser,language,width){
   await page.locator('#demo-field-a').fill('Napisani podatak '+i);
   await page.locator('#demo-field-b').fill('Pretpostavka '+i);
   await page.locator('#demo-next').click();
+  if(i<5)assert.equal(await page.evaluate(()=>document.activeElement.id),'demo-step-title','Step focus not restored');
  }
  await page.locator('#demo-result').waitFor({state:'visible'});
+ assert.equal(await page.locator('.bb-export-brand img').evaluate(img=>img.complete&&img.naturalWidth>0),true,'DANINI logo missing');
+ assert.equal(await page.locator('.bb-export-badge').count(),0,'AI badge without AI use');
  assert.match(await page.locator('#demo-summary').innerText(),/Napisani podatak 0/);
  assert.match(await page.locator('#demo-summary').innerText(),/Napisani podatak 5/);
  const downloadEvent=page.waitForEvent('download');
@@ -201,6 +205,7 @@ async function preview(browser,language,width){
  assert.equal(visibility.result,'visible','Dossier hidden in print');
  assert.equal(visibility.actions,'none','Interactive controls appeared in print');
  const pdf=await page.pdf({format:'A4',printBackground:true});
+ savePdf(language+'-'+width+'-without-ai',pdf);
  assert.equal(pdf.subarray(0,5).toString(),'%PDF-','Invalid PDF');
  assert.ok(pdf.length>2000,'PDF unexpectedly empty');
  await page.emulateMedia({media:'screen'});
@@ -274,9 +279,17 @@ async function optionalAi(browser,language){
   assert.equal(requests.length,1,'AI must be explicitly requested exactly once');
   assert.ok((await page.locator('#demo-fields .bb-ai-result').innerText()).includes('Potražnja nije potvrđena'));
   assert.equal(await page.locator('#demo-field-a').inputValue(),'Mala firma u Nemačkoj');
+  for(let i=0;i<6;i++)await page.locator('#demo-next').click();
+  assert.equal(await page.locator('.bb-export-badge').innerText(),language==='de'?'KI-GESTÜTZT':'AI KORIŠĆEN');
+  await page.emulateMedia({media:'print'});
+  savePdf(language+'-with-ai',await page.pdf({format:'A4',printBackground:true}));
+  await page.emulateMedia({media:'screen'});
+  await page.locator('#demo-edit').click();
+  for(let i=0;i<5;i++)await page.locator('#demo-back').click();
   // Editing after AI invalidates the stale previous review, before final document.
   await page.locator('#demo-field-a').fill('Mala firma sa novim podacima');
   await page.locator('#demo-next').click();
+  assert.equal(await page.locator('#demo-ai-feedback').innerText(),'','Stale AI status on next step');
   await page.locator('#demo-back').click();
   assert.equal(await page.locator('#demo-fields .bb-ai-result').count(),0,'Stale AI result must not persist after source edit');
   console.log('PASS Academy opt-in mocked AI '+language+': explicit consent, quota-safe payload, result, invalidation');

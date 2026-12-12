@@ -210,7 +210,11 @@ if(root){
   if(JSON.stringify(demoData.steps[id]||{})!==JSON.stringify(values))delete aiReviews[id];
   demoData.steps[id]=values;
  }
+ function focusDemoStep(){
+  const heading=$('demo-step-title');heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
+ }
  function renderDemo(){
+  $('demo-ai-feedback').textContent=aiReviews[ids[demoStage]]?aiText.completed:'';
   $('demo-title').value=demoData.name;
   const labels=i18n.labels[demoStage];
   $('demo-count').textContent=demoCopy.count(demoStage);
@@ -314,15 +318,19 @@ if(root){
   aiBusy=true;$('demo-ai-review').disabled=true;
   $('demo-ai-feedback').textContent=aiText.inProgress;
   const id=ids[demoStage];
+  const requestName=demoData.name;
   try{
    const x=await api('ai/review','POST',{language:de?'de':'sr',step:id,projectName:demoData.name,fields,turnstileToken:token});
    if(x.aiUsed!==true||x.unverified!==true||!Array.isArray(x.questions)||typeof x.nextStep!=='string')throw Error('invalid_ai_output');
+   if(demoData.name!==requestName||JSON.stringify(demoData.steps[id])!==JSON.stringify(fields))return;
    aiReviews[id]={questions:x.questions.slice(0,3),assumptions:(x.assumptions||[]).slice(0,3),nextStep:x.nextStep};
+   if(ids[demoStage]!==id||$('demo-form').hidden)return;
    $('demo-ai-feedback').textContent=aiText.completed;
    const prior=$('demo-fields').querySelector('.bb-ai-result');
    if(prior)prior.remove();
    $('demo-fields').append(renderAiReview(aiReviews[id]));
   }catch(error){
+   if(ids[demoStage]!==id||$('demo-form').hidden)return;
    const message=String(error?.message||'');
    $('demo-ai-feedback').textContent=message==='academy_ai_daily_limit'?aiText.limit:message==='academy_ai_disabled'?aiText.disabled:aiText.error;
   }finally{
@@ -333,9 +341,11 @@ if(root){
  function showDemoResult(){
   const result=$('demo-summary');result.replaceChildren();
   result.append(append('h4',packageCopy.title+' — '+demoData.name));
+  if(Object.keys(aiReviews).length)result.append(append('p',de?'KI-GESTÜTZT':'AI KORIŠĆEN','bb-export-badge'));
+  result.append(append('p',new Date().toLocaleDateString(de?'de-DE':'sr-Latn-RS'),'bb-export-date'));
   result.append(append('p',aiDisclaimer(),'bb-evidence-note'));
   for(let i=0;i<6;i++){
-    const step=append('section',null,'bb-demo-row');step.append(append('strong',(i+1)+'. '+i18n.labels[i][0]));
+    const step=append('section',null,'bb-demo-row');step.append(append('h3',(i+1)+'. '+i18n.labels[i][0]));
     const vals=demoData.steps[ids[i]]||{};
     for(let n=0;n<3;n++){
       const key=['a','b','c'][n];
@@ -357,10 +367,10 @@ if(root){
   event.preventDefault();
   captureDemo();
   if(!demoData.name){$('demo-title').focus();notice(demoCopy.nameError);return;}
-  if(demoStage<5){demoStage++;renderDemo();}
+  if(demoStage<5){demoStage++;renderDemo();focusDemoStep();}
   else showDemoResult();
  });
- $('demo-back').addEventListener('click',()=>{if(demoStage>0){captureDemo();demoStage--;renderDemo();}});
+ $('demo-back').addEventListener('click',()=>{if(demoStage>0){captureDemo();demoStage--;renderDemo();focusDemoStep();}});
  $('demo-edit').addEventListener('click',()=>{show('demo-result',false);show('demo-form',true);renderDemo();});
  $('demo-reset').addEventListener('click',()=>{
   if(!confirm(demoCopy.resetConfirm))return;

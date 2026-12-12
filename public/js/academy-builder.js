@@ -344,20 +344,25 @@ if(root){
  });
  function showDemoResult(){
   const result=$('demo-summary');result.replaceChildren();
-  result.append(append('h4',packageCopy.title+' — '+demoData.name));
-  if(Object.keys(aiReviews).length)result.append(append('p',de?'KI-GESTÜTZT':'AI KORIŠĆEN','bb-export-badge'));
-  result.append(append('p',new Date().toLocaleDateString(de?'de-DE':'sr-Latn-RS'),'bb-export-date'));
-  result.append(append('p',aiDisclaimer(),'bb-evidence-note'));
+  const masthead=append('div',null,'bb-dossier-heading');
+  masthead.append(append('p','ONLINE BUSINESS BUILDER','bb-dossier-kicker'),
+    append('h2',de?'Vorläufiges Projektdossier':'Preliminarni poslovni dosije','bb-dossier-title'),
+    append('h3',demoData.name,'bb-dossier-project'),
+    append('p',packageCopy.title,'bb-dossier-subtitle'));
+  const meta=append('div',null,'bb-dossier-meta');
+  if(Object.keys(aiReviews).length)meta.append(append('span',de?'KI-GESTÜTZT':'AI KORIŠĆEN','bb-export-badge'));
+  meta.append(append('span',new Date().toLocaleDateString(de?'de-DE':'sr-Latn-RS'),'bb-export-date'));
+  masthead.append(meta,append('p',aiDisclaimer(),'bb-evidence-note'));result.append(masthead);
   for(let i=0;i<6;i++){
-    const step=append('section',null,'bb-demo-row');step.append(append('h3',(i+1)+'. '+i18n.labels[i][0]));
+    const step=append('section',null,'bb-demo-row');step.append(append('h3',String(i+1).padStart(2,'0')+'  '+i18n.labels[i][0]));
     const vals=demoData.steps[ids[i]]||{};
     for(let n=0;n<3;n++){
       const key=['a','b','c'][n];
       const value=(vals[key]||'').trim();
-      if(value){step.append(append('strong',i18n.labels[i][n+1]),append('p',value));}
+      const field=append('div',null,'bb-dossier-field');field.append(append('strong',i18n.labels[i][n+1]),append('p',value||packageCopy.empty));step.append(field);
     }
+    if(aiReviews[ids[i]])step.append(renderAiReview(aiReviews[ids[i]]));
     result.append(step);
-    if(aiReviews[ids[i]])result.append(renderAiReview(aiReviews[ids[i]]));
   }
   for(const [heading,items] of packageEvidence()){
    const section=append('section',null,'bb-evidence-section');

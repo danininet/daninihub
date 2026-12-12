@@ -2,7 +2,7 @@
 import Base from "../../../../layouts/Base.astro";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-const builderAssetHash = createHash("sha256").update(readFileSync(new URL("../../../../../public/js/academy-builder.js", import.meta.url))).digest("hex").slice(0,12);
+const builderAssetHash = createHash("sha256").update(readFileSync("public/js/academy-builder.js")).digest("hex").slice(0,12);
 import { daniniBrandLogo } from "../../../../lib/danini-brand-logo";
 export function getStaticPaths(){return ["de","sr"].map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale as "de"|"sr";

@@ -184,13 +184,20 @@ const de=locale==="de";
 #demo-summary :global(.bb-demo-row h3){display:block;margin:0 0 12px;color:#12394b;font-size:1.2rem}
 #demo-summary :global(.bb-export-badge){display:inline-block;border:1px solid #0b6974;border-radius:4px;padding:4px 10px;font-weight:800;color:#12394b}
 @media print{
- @page{size:A4;margin:14mm}
+ @page{size:A4;margin:14mm 14mm 19mm;
+   @bottom-center{content:counter(page) " / " counter(pages);font-family:Arial,sans-serif;font-size:9pt;color:#334155}
+   @bottom-left{content:"DANINI · daninihub.com";font-family:Arial,sans-serif;font-size:8pt;color:#334155}
+ }
  #demo-result{padding:0!important;position:relative!important;width:auto!important;min-height:0!important;margin:0!important;overflow:visible!important}
  #demo-result::before{content:"DANINI";position:fixed;top:45%;left:18%;font-size:70pt;font-weight:800;transform:rotate(-30deg);color:rgba(18,57,75,.045);pointer-events:none;z-index:0}
  #demo-summary{position:relative;z-index:1;font-size:10pt;line-height:1.4}
  #demo-summary :global(.bb-demo-row),#demo-summary :global(.bb-evidence-section),#demo-summary :global(.bb-ai-result){break-inside:auto!important}
  #demo-summary :global(h3),#demo-summary :global(h5),#demo-summary :global(strong){break-after:avoid}
- #demo-summary :global(p){orphans:3;widows:3}
+ #demo-summary :global(p){orphans:3;widows:3;overflow-wrap:anywhere}
+ #demo-summary :global(.bb-demo-row){padding:8px 0}
+ #demo-summary :global(.bb-ai-result){margin:10px 0;padding:9px 12px}
+ #demo-summary :global(.bb-evidence-section h5),#demo-summary :global(.bb-ai-result h5){margin-top:8px;break-after:avoid-page}
+ #demo-summary :global(.bb-demo-row h3),#demo-summary :global(.bb-demo-row strong){break-after:avoid-page}
 }
 </style>
 </Base>

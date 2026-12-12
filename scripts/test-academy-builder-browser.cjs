@@ -165,8 +165,11 @@ async function preview(browser,language,width){
   await page.locator('#demo-field-a').fill('Napisani podatak '+i);
   await page.locator('#demo-field-b').fill('Pretpostavka '+i);
   await page.locator('#demo-next').click();
+  if(i<5)assert.equal(await page.evaluate(()=>document.activeElement.id),'demo-step-title','Step focus not restored');
  }
  await page.locator('#demo-result').waitFor({state:'visible'});
+ assert.equal(await page.locator('.bb-export-brand img').evaluate(img=>img.complete&&img.naturalWidth>0),true,'DANINI logo missing');
+ assert.equal(await page.locator('.bb-export-badge').count(),0,'AI badge without AI use');
  assert.match(await page.locator('#demo-summary').innerText(),/Napisani podatak 0/);
  assert.match(await page.locator('#demo-summary').innerText(),/Napisani podatak 5/);
  const downloadEvent=page.waitForEvent('download');
@@ -274,9 +277,14 @@ async function optionalAi(browser,language){
   assert.equal(requests.length,1,'AI must be explicitly requested exactly once');
   assert.ok((await page.locator('#demo-fields .bb-ai-result').innerText()).includes('Potražnja nije potvrđena'));
   assert.equal(await page.locator('#demo-field-a').inputValue(),'Mala firma u Nemačkoj');
+  for(let i=0;i<6;i++)await page.locator('#demo-next').click();
+  assert.equal(await page.locator('.bb-export-badge').innerText(),language==='de'?'KI-GESTÜTZT':'AI KORIŠĆEN');
+  await page.locator('#demo-edit').click();
+  for(let i=0;i<5;i++)await page.locator('#demo-back').click();
   // Editing after AI invalidates the stale previous review, before final document.
   await page.locator('#demo-field-a').fill('Mala firma sa novim podacima');
   await page.locator('#demo-next').click();
+  assert.equal(await page.locator('#demo-ai-feedback').innerText(),'','Stale AI status on next step');
   await page.locator('#demo-back').click();
   assert.equal(await page.locator('#demo-fields .bb-ai-result').count(),0,'Stale AI result must not persist after source edit');
   console.log('PASS Academy opt-in mocked AI '+language+': explicit consent, quota-safe payload, result, invalidation');

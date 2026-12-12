@@ -187,7 +187,7 @@ if(root){
   return ['',aiText.questions,...x.questions.map(y=>'- '+y),aiText.assumptions,...x.assumptions.map(y=>'- '+y),aiText.next,x.nextStep,''];
  }
  function packageText(){
-  const lines=[packageCopy.title,demoData.name,'',aiDisclaimer(),''];
+  const lines=[packageCopy.title,demoData.name,...(Object.keys(aiReviews).length?[de?'KI-GESTÜTZT':'AI KORIŠĆEN']:[]),'',aiDisclaimer(),''];
   ids.forEach((id,i)=>{
    lines.push((i+1)+'. '+i18n.labels[i][0]);
    ['a','b','c'].forEach((key,j)=>lines.push(i18n.labels[i][j+1]+': '+(demoData.steps[id]?.[key]?.trim()||packageCopy.empty)));
@@ -203,7 +203,9 @@ if(root){
  }
 
  function captureDemo(){
-  demoData.name=$('demo-title').value.trim();
+  const name=$('demo-title').value.trim();
+  if(demoData.name!==name)for(const key of Object.keys(aiReviews))delete aiReviews[key];
+  demoData.name=name;
   const values={};
   for(const field of $('demo-fields').querySelectorAll('textarea[name="a"],textarea[name="b"],textarea[name="c"]'))if(field.value.trim())values[field.name]=field.value.trim();
   const id=ids[demoStage];
@@ -322,9 +324,11 @@ if(root){
   try{
    const x=await api('ai/review','POST',{language:de?'de':'sr',step:id,projectName:demoData.name,fields,turnstileToken:token});
    if(x.aiUsed!==true||x.unverified!==true||!Array.isArray(x.questions)||typeof x.nextStep!=='string')throw Error('invalid_ai_output');
+   if(!$('demo-form').hidden)captureDemo();
    if(demoData.name!==requestName||JSON.stringify(demoData.steps[id])!==JSON.stringify(fields))return;
    aiReviews[id]={questions:x.questions.slice(0,3),assumptions:(x.assumptions||[]).slice(0,3),nextStep:x.nextStep};
-   if(ids[demoStage]!==id||$('demo-form').hidden)return;
+   if($('demo-form').hidden){showDemoResult();return;}
+   if(ids[demoStage]!==id)return;
    $('demo-ai-feedback').textContent=aiText.completed;
    const prior=$('demo-fields').querySelector('.bb-ai-result');
    if(prior)prior.remove();

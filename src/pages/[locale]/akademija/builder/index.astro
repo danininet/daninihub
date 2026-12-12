@@ -170,7 +170,9 @@ const de=locale==="de";
 @media print{header,.bb-hero,.bb-demo>p,.bb-demo>form,.bb-demo-progress,.bb-demo-meter,.bb-demo-actions,.bb-fine,.bb-notice,footer{display:none!important}.bb-demo{box-shadow:none;border:none}.bb-demo-row{break-inside:avoid}#demo-result{display:block!important}}
 
 @media print{
- :global(body *){visibility:hidden!important}
+ :global(body:has(#demo-result:not([hidden])) *:not(:has(#demo-result)):not(#demo-result):not(#demo-result *)){display:none!important}
+ :global(html),:global(body){background:#fff!important;color:#111!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important}
+ :global(body *:has(#demo-result)){display:block!important;background:transparent!important;position:static!important;overflow:visible!important;min-height:0!important;height:auto!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
  #demo-result,#demo-result :global(*){visibility:visible!important}
  #demo-result{position:absolute!important;top:0!important;left:0!important;width:100%!important;padding:10mm!important;background:#fff!important;color:#111!important}
  #demo-result .bb-demo-actions{display:none!important}
@@ -183,7 +185,7 @@ const de=locale==="de";
 #demo-summary :global(.bb-export-badge){display:inline-block;border:1px solid #0b6974;border-radius:4px;padding:4px 10px;font-weight:800;color:#12394b}
 @media print{
  @page{size:A4;margin:14mm}
- #demo-result{padding:0!important;position:relative!important;width:auto!important}
+ #demo-result{padding:0!important;position:relative!important;width:auto!important;min-height:0!important;margin:0!important;overflow:visible!important}
  #demo-result::before{content:"DANINI";position:fixed;top:45%;left:18%;font-size:70pt;font-weight:800;transform:rotate(-30deg);color:rgba(18,57,75,.045);pointer-events:none;z-index:0}
  #demo-summary{position:relative;z-index:1;font-size:10pt;line-height:1.4}
  #demo-summary :global(.bb-demo-row),#demo-summary :global(.bb-evidence-section),#demo-summary :global(.bb-ai-result){break-inside:auto!important}

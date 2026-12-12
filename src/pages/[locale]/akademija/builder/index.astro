@@ -70,7 +70,8 @@ const de=locale==="de";
   <form id="new-project" class="bb-card bb-new"><label for="project-title">{de?"Projektname":"Naziv projekta"}</label><input id="project-title" name="title" required maxlength="120" placeholder={de?"z. B. Online-Büroservice":"npr. Online administrativna podrška"} /><button class="bb-btn" type="submit">{de?"Projekt erstellen":"Kreiraj projekat"}</button></form>
   <div class="bb-layout"><nav id="project-list" class="bb-card" aria-label={de?"Gespeicherte Projekte":"Sačuvani projekti"}></nav>
    <section id="editor" class="bb-card" hidden><div class="bb-top"><h3 id="selected-title"></h3><button type="button" class="bb-outline" id="export">{de?"JSON exportieren":"Izvezi JSON"}</button></div>
-    <div class="bb-demo-actions"><button type="button" class="bb-outline" id="editor-text">{de?"TXT exportieren":"Izvezi TXT"}</button><button type="button" class="bb-outline" id="editor-print">{de?"PDF drucken":"Sačuvaj kao PDF"}</button></div>
+    <div class="bb-demo-actions"><button type="button" class="bb-outline" id="editor-text">{de?"TXT exportieren":"Izvezi TXT"}</button><button type="button" class="bb-btn" id="editor-pdf">{de?"PDF herunterladen":"Preuzmi PDF"}</button><button type="button" class="bb-outline" id="editor-print">{de?"PDF drucken":"Štampaj"}</button></div>
+    <p id="pdf-status" role="status" aria-live="polite"></p>
     <div id="editor-dossier" hidden><div class="bb-export-brand"><img src={daniniBrandLogo} alt="DANINI" width="180" height="60"/><span>daninihub.com</span></div><div id="editor-dossier-summary"></div></div>
     <div id="step-tabs" class="bb-tabs" role="group" aria-label={de?"Projektphasen":"Faze projekta"}></div>
     <h4 id="stage-title"></h4><p id="stage-help"></p>

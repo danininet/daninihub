@@ -102,6 +102,13 @@ jobs:
           grep -q '"enabled":false' /tmp/assistant-off.json
           node scripts/test-academy-builder-browser.cjs
           node scripts/test-site-assistant-browser.cjs
+      - name: Upload Builder PDF samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: academy-builder-pdf-review
+          path: outputs/academy-pdf/
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload diagnostic log on failure
         if: failure()
         uses: actions/upload-artifact@v4

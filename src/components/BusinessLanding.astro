@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import DaniniIcon from "./DaniniIcon.astro";
 import TenderQuickAudit from "./TenderQuickAudit.astro";
+import OfferDraft from "./OfferDraft.astro";
 import type { Locale } from "../lib/content";
 const { locale } = Astro.props as { locale: Locale };
 const de = locale === "de";
@@ -25,7 +26,7 @@ const offerings = de ? [
         <h1>{de ? "Geschäfte mit Deutschland vorbereiten. Anfragen, Unterlagen und Antworten im Griff." : "Poslujete ili želite saradnju sa Nemačkom? Sredimo upite i dokumentaciju."}</h1>
         <p class="b-intro">{de ? "Sie sind ein Unternehmen in Deutschland und suchen einen Lieferanten auf dem Balkan – oder Sie möchten vom Balkan aus deutsche Einkäufer und Geschäftspartner ansprechen? DANINI unterstützt beide Richtungen: Anforderungen klären, Unterlagen strukturieren und deutschsprachige Anfragen oder Antwortentwürfe vorbereiten. Jede Kontaktaufnahme erfolgt erst nach Ihrer Freigabe. Keine Vermittlungs- oder Abschlussgarantie." : "Tražite kupca ili partnera u Nemačkoj, ili kao nemačka firma želite da razmotrite dobavljača na Balkanu? DANINI pomaže u oba smera: definišemo zahteve, sređujemo dokumentaciju i pripremamo dvojezične poslovne upite i nacrte odgovora. Kontaktiranje trećih lica tek uz vaše odobrenje; ne garantujemo pronalazak partnera ili ugovor."}</p>
         <div class="b-actions">
-          <a class="b-btn" href="#anfrage">{de ? "Frage oder Feedback senden" : "Pošalji pitanje ili utisak"}</a>
+          <a class="b-btn" href="#offer-draft">{de ? "Kostenlosen Angebotsentwurf erstellen" : "Napravi besplatan nacrt ponude"}</a>
           <a class="b-secondary" href={de ? "/de/danini-methode/" : "/sr/danini-metoda/"}>{de ? "Unsere Methode" : "Naša metoda"} →</a>
         </div>
         <p class="b-note">{de ? "Kostenlose Lern- und Demonstrationsangebote. Eine Nachricht ist keine Bestellung." : "Besplatni edukativni i demonstracioni sadržaji. Poruka nije narudžbina."}</p>
@@ -88,6 +89,7 @@ const offerings = de ? [
       <div class="b-extra-actions"><a class="b-extra-link" href="#anfrage">{de ? "Frage zu den Lernmaterialien stellen" : "Postavite pitanje o edukativnim materijalima"} →</a><small class="b-extra-limits">{de ? "Die Lernbeispiele zeigen, wie Sie Anforderungen und Rückfragen für eine Lieferantenanfrage vorbereiten können." : "Edukativni primeri pokazuju kako možete da pripremite zahteve i dodatna pitanja za dobavljače."}</small></div>
     </div>
   </section>
+  <OfferDraft locale={locale} />
   <TenderQuickAudit locale={locale} />
 <section class="b-section b-extra"><div class="wrap"><h2>{de?"Internationales Geschäft und Regulierung":"Međunarodno poslovanje i regulativa"}</h2><a class="b-extra-link" href={`/${locale}/wissen/dokumente/#regulatory-navigator`}>{de?"Kostenlosen Regulierungsnavigator öffnen":"Otvori besplatni regulatorni navigator"}</a></div></section>
   <section class="b-section b-extra" data-tender-demo-entry aria-labelledby="tender-demo-title">

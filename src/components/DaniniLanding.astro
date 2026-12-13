@@ -8,6 +8,8 @@ const business = "/" + locale + "/business/";
 const auto = "/" + locale + "/auto-check/";
 const sellerTool = "/" + locale + "/wissen/checkliste/#seller-message";
 const academy = "/" + locale + "/akademija/";
+const checklist = "/" + locale + "/wissen/checkliste/";
+const builder = academy + "builder/";
 const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
 ---
 <Base locale={locale}
@@ -19,30 +21,26 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
       <div>
         <p class="d-eyebrow">DANINI · DACH ↔ BALKAN · {de ? "LERNEN · FAHRZEUGKAUF · GESCHÄFTSANFRAGEN" : "UČENJE · KUPOVINA VOZILA · POSLOVNI UPITI"}</p>
         <h1 id="danini-home-title">{de ? "Besser entscheiden. Digital arbeiten. KI verstehen." : "Bolje odlučuj. Posluj digitalno. Razumi AI."}</h1>
-        <p class="d-lead">{de ? "Praktische Unterstützung beim Fahrzeugkauf und im Geschäftsalltag. In der kostenlosen DANINI Akademie lernen Sie, wie Sie mit KI Schritt für Schritt ein eigenes Online-Business entwickeln." : "Praktična podrška pri kupovini vozila i svakodnevnom poslovanju. U besplatnoj DANINI Akademiji učiš kako da uz AI korak po korak razviješ sopstveno online poslovanje."}</p>
-        <div class="d-actions">
-          <a class="d-btn primary" href={academy}>{de ? "Kostenlos KI lernen" : "Uči AI besplatno"}</a>
-          <a class="d-btn outline" href="#arbeitsbereiche">{de ? "Lernbereiche entdecken" : "Pogledaj edukativne oblasti"}</a>
-        </div>
+        <p class="d-lead">{de ? "Drei kostenlose Werkzeuge: für den Autokauf, für Kundenanfragen und für die eigene Geschäftsidee." : "Tri besplatna alata: za kupovinu auta, za poslovne upite i za tvoju poslovnu ideju."}</p>
         <p class="d-small">{de ? "Frag KI — KI fragt zurück." : "Pitaj AI — AI pita tebe!"}</p>
         <p class="d-small"><strong>{de?"KI-GESTÜTZT":"AI KORIŠĆEN"}</strong> · <a href={"/"+locale+"/ai-transparenz/"} style="color:inherit;text-decoration:underline">{de?"KI-Transparenz":"AI transparentnost"}</a></p>
       </div>
       <div class="d-visual" aria-label={de ? "DANINI Geschäftsbereiche" : "DANINI poslovne oblasti"}>
         <div class="d-visual-head"><span>DANINI / AUTO · BUSINESS · AKADEMIE</span><span>DACH ↔ BALKAN</span></div>
-        <div class="d-visual-title">{de ? "Drei kostenlose Lernbereiche – eine gemeinsame Methode." : "Tri besplatne edukativne oblasti – jedan način rada."}</div>
-        <a class="d-visual-service" href={sellerTool}>
+        <div class="d-visual-title">{de ? "Was möchten Sie heute erledigen?" : "Šta želiš da rešiš danas?"}</div>
+        <a class="d-visual-service" href={checklist}>
           <span class="d-visual-icon"><DaniniIcon name="car" size={23} /></span>
-          <span><strong>AUTODANINI</strong><small>{de ? "Fragen wählen → Verkäufernachricht kopieren" : "Izaberi pitanja → kopiraj nemačku poruku"}</small></span>
+          <span><strong>{de ? "Gebrauchtwagen vor der Anzahlung prüfen" : "Proveri auto pre kapare"}</strong><small>{de ? "Checkliste und Fragen an den Verkäufer" : "Kontrolna lista i pitanja za prodavca"}</small></span>
           <span class="d-visual-arrow" aria-hidden="true">↗</span>
         </a>
-        <a class="d-visual-service" href={business}>
+        <a class="d-visual-service" href={business + "#offer-draft"}>
           <span class="d-visual-icon"><DaniniIcon name="business" size={23} /></span>
-          <span><strong>DANINI BUSINESS</strong><small>{de ? "Anfrage → Einordnung → Antwortentwurf" : "Upit → analiza → nacrt odgovora"}</small></span>
+          <span><strong>{de ? "Antwort auf eine Kundenanfrage vorbereiten" : "Pripremi odgovor nemačkom kupcu"}</strong><small>{de ? "Rückfragen oder Angebotsentwurf auf Deutsch" : "Potpitanja ili nacrt ponude na nemačkom"}</small></span>
           <span class="d-visual-arrow" aria-hidden="true">↗</span>
         </a>
-        <a class="d-visual-service" href={academy}>
+        <a class="d-visual-service" href={builder}>
           <span class="d-visual-icon"><DaniniIcon name="academy" size={23} /></span>
-          <span><strong>{de?"DANINI AKADEMIE":"DANINI AKADEMIJA"}</strong><small>{de ? "Nische → KI-Übung → überprüfbares Angebot" : "Niša → AI zadatak → proverljiva ponuda"}</small></span>
+          <span><strong>{de ? "Geschäftsidee prüfen" : "Proveri poslovnu ideju"}</strong><small>{de ? "Erster Entwurf im Business Builder" : "Prvi nacrt u Business Builderu"}</small></span>
           <span class="d-visual-arrow" aria-hidden="true">↗</span>
         </a>
         <div class="d-visual-foot"><span class="d-online-dot"></span>{de ? "Fahrzeugprüfung, Geschäftsanfragen und KI-Lernen – eine gemeinsame Methode" : "Provera vozila, poslovni upiti i učenje AI — jedan DANINI metod"}</div>
@@ -156,7 +154,7 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
 .d-visual-service{display:flex;align-items:center;gap:16px;background:#ffffff0c;border:1px solid #b3d6e029;border-radius:15px;margin-top:12px;padding:19px 16px;color:#fff;transition:background .15s ease,transform .15s ease}
 .d-visual-service:hover,.d-visual-service:focus-visible{background:#ffffff1d;transform:translateY(-2px)}
 .d-visual-icon{background:#facc15;color:#0a1c2b;border-radius:12px;width:43px;height:43px;flex:none;display:grid;place-items:center;font-weight:850;font-size:.8rem}
-.d-visual-service strong,.d-visual-service small{display:block}.d-visual-service strong{font-size:.85rem;letter-spacing:.04em}.d-visual-service small{font-size:.72rem;color:#c3d4e0;margin-top:7px;line-height:1.4}
+.d-visual-service strong,.d-visual-service small{display:block}.d-visual-service strong{font-size:1rem;line-height:1.3}.d-visual-service small{font-size:.72rem;color:#c3d4e0;margin-top:7px;line-height:1.4}
 .d-visual-arrow{margin-left:auto;color:#facc15;font-size:1.25rem}
 .d-visual-foot{display:flex;align-items:center;gap:9px;font-size:.72rem;color:#b9ced9;margin-top:24px}.d-online-dot{height:8px;width:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 12px #4ade8080}
 .d-eyebrow{font-size:.74rem;font-weight:800;letter-spacing:.13em;color:#0b7669;margin:0 0 18px}
@@ -213,7 +211,7 @@ const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
 .d-contact-actions .d-email-link{color:#e4edf7;font-weight:730;text-decoration:underline;text-underline-offset:4px}
 .d-contact-actions .d-btn.outline{border-color:#a7b8c5}
 @media(max-width:900px){.d-hero-grid,.d-trust-grid{grid-template-columns:1fr}.d-panel{max-width:720px}.d-contact-grid{grid-template-columns:1fr}}
-@media(max-width:600px){.d-cards{grid-template-columns:1fr}.d-hero{padding-top:54px}.d-btn{width:100%}.d-contact-grid .d-btn{width:100%}.d-section{padding:58px 0}.d-visual{padding:21px}.d-visual-title{margin:24px 0 18px}.d-card-media{height:170px}.d-hero-benefits span{font-size:.7rem}}
+@media(max-width:600px){.d-hero-grid{gap:20px}.d-hero h1{margin-bottom:14px}.d-visual-service{padding:13px 12px;gap:12px}.d-cards{grid-template-columns:1fr}.d-hero{padding-top:28px}.d-btn{width:100%}.d-contact-grid .d-btn{width:100%}.d-section{padding:58px 0}.d-visual{padding:21px}.d-visual-title{margin:24px 0 18px}.d-card-media{height:170px}.d-hero-benefits span{font-size:.7rem}}
 @media(prefers-reduced-motion:reduce){.d-visual-service,.d-card{transition:none}}
 .pilot-entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:26px 0}.pilot-entry-grid article{min-width:0;background:#f8fbfc;color:#142e41;border:1px solid #c6d7df;border-radius:12px;padding:18px;overflow-wrap:anywhere}.pilot-entry-grid p{color:#38576a}.pilot-entry-grid h3{font-size:1.12rem;margin:0 0 8px}.pilot-entry-grid a{color:#075e65;text-decoration:underline;font-weight:750}.pilot-entry-grid a:focus-visible{outline:3px solid #0d7377;outline-offset:3px}@media(max-width:900px){.pilot-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.pilot-entry-grid{grid-template-columns:minmax(0,1fr)}}
 .d-example{background:#f1f6f7;border:1px solid #c6d7df;border-radius:12px;padding:16px;margin-top:12px;color:#18364d;overflow-wrap:anywhere}.d-example strong{color:#075e65;font-size:.84rem}.d-example p,.d-example li,.d-example small{color:#38576a;font-size:.84rem;line-height:1.5}.d-example p{margin:8px 0}.d-example ul{padding-left:18px;margin:8px 0}.d-example small{display:block}.d-education .d-small{color:#38576a}

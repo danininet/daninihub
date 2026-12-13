@@ -1,0 +1,69 @@
+---
+import type { Locale } from "../lib/content";
+const {locale}=Astro.props as {locale:Locale};
+const de=locale==="de";
+---
+<section id="offer-draft" class="offer-section" aria-labelledby="offer-title">
+<div class="wrap">
+<h2 id="offer-title">{de?"Anfrage klären oder Angebot entwerfen":"Razjasni upit ili napravi nacrt ponude"}</h2>
+<p>{de?"Ohne Preis erhalten Sie einen deutschen Antwortentwurf. Mit eingegebenem Preis berechnet das Werkzeug ein Angebot. Alles bleibt im Browser.":"Bez cene dobijate nemački nacrt odgovora. Ako unesete cenu, alat obračunava nacrt ponude. Podaci ostaju u pregledaču."}</p>
+<div data-offer-tool data-invalid={de?"Bitte gültige Werte eingeben.":"Unesite ispravne vrednosti."} data-clarification={de?"Rückfragen vor dem Angebot. Kein Preis und keine Lieferzusage.":"Potpitanja pre ponude. Bez cene i bez obećanja isporuke."} data-copied={de?"Kopiert.":"Kopirano."} data-copy-error={de?"Bitte Text manuell kopieren.":"Kopirajte tekst ručno."}>
+<div class="offer-fields">
+<label>{de?"Artikel oder Leistung auf Deutsch":"Artikal ili usluga na nemačkom"}<textarea data-service maxlength="500" rows="3"></textarea></label>
+<label>{de?"Menge / Stunden":"Količina / sati"}<input data-quantity inputmode="decimal"/></label>
+<label>{de?"Lieferort (falls bekannt)":"Mesto isporuke (ako je poznato)"}<input data-destination maxlength="120"/></label>
+<label>{de?"Gewünschter Liefertermin (falls bekannt)":"Željeni rok na nemačkom (ako je poznat)"}<input data-requested-date maxlength="80"/></label>
+<label>{de?"Einzelpreis netto (EUR)":"Jedinična cena bez PDV-a (EUR)"}<input data-unit inputmode="decimal"/></label>
+<label>{de?"Zusatzkosten netto (EUR)":"Dodatni troškovi bez PDV-a (EUR)"}<input data-extra inputmode="decimal" value="0"/></label>
+</div>
+<div class="offer-result">
+<p data-total-row hidden>{de?"Gesamtbetrag netto":"Ukupno bez PDV-a"}: <strong data-total>—</strong></p>
+<label>{de?"Deutscher Entwurf":"Nemački nacrt"}<textarea data-draft readonly rows="12"></textarea></label>
+<button type="button" data-copy disabled>{de?"Kopieren":"Kopiraj"}</button>
+<button type="button" data-download disabled>{de?"TXT herunterladen":"Preuzmi TXT"}</button>
+<p data-status role="status"></p>
+</div></div>
+<small>{de?"Lernwerkzeug, mit KI entwickelt. Keine steuerliche Prüfung. Entwurf vor Verwendung prüfen.":"Edukativni alat, razvijen uz AI. Bez poreske provere. Proverite nacrt pre korišćenja."}</small>
+<noscript>{de?"JavaScript erforderlich.":"Potreban je JavaScript."}</noscript>
+</div></section>
+<script>
+import {offerDraft} from "../lib/offer-draft.mjs";
+for(const root of document.querySelectorAll<HTMLElement>("[data-offer-tool]")){
+const service=root.querySelector<HTMLTextAreaElement>("[data-service]")!;
+const quantity=root.querySelector<HTMLInputElement>("[data-quantity]")!;
+const unit=root.querySelector<HTMLInputElement>("[data-unit]")!;
+const destination=root.querySelector<HTMLInputElement>("[data-destination]")!;
+const requestedDate=root.querySelector<HTMLInputElement>("[data-requested-date]")!;
+const totalRow=root.querySelector<HTMLElement>("[data-total-row]")!;
+const extra=root.querySelector<HTMLInputElement>("[data-extra]")!;
+const draft=root.querySelector<HTMLTextAreaElement>("[data-draft]")!;
+const total=root.querySelector<HTMLElement>("[data-total]")!;
+const copy=root.querySelector<HTMLButtonElement>("[data-copy]")!;
+const download=root.querySelector<HTMLButtonElement>("[data-download]")!;
+const status=root.querySelector<HTMLElement>("[data-status]")!;
+let draftKind="offer";
+function update(){
+ const result=offerDraft(service.value,quantity.value,unit.value,extra.value,{destination:destination.value,requestedDate:requestedDate.value});
+ draft.value=result?.text??"";
+ draftKind=result?.kind??"offer";
+ totalRow.hidden=result?.kind!=="offer";
+ total.textContent=result?.total??"—";
+ copy.disabled=download.disabled=!result;
+ const started=[service,quantity,unit,destination,requestedDate].some(field=>field.value.trim());
+ status.textContent=result?.kind==="clarification"?(root.dataset.clarification??""):!result&&started?(root.dataset.invalid??""):"";
+}
+root.addEventListener("input",update);
+copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(draft.value);status.textContent=root.dataset.copied??"";}catch{draft.select();status.textContent=root.dataset.copyError??"";}});
+download.addEventListener("click",()=>{const url=URL.createObjectURL(new Blob([draft.value],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=draftKind==="clarification"?"DANINI-Rueckfrage.txt":"DANINI-Angebotsentwurf.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+update();
+}
+</script>
+<style>
+.offer-section{padding:48px 0;background:#eaf1f6;color:#142b43;scroll-margin-top:100px}
+[data-offer-tool]{display:grid;grid-template-columns:1fr 1fr;gap:24px;background:white;border:1px solid #cad7e2;border-radius:16px;padding:clamp(16px,3vw,32px)}
+.offer-fields,.offer-result{min-width:0}.offer-section label{display:block;font-weight:700;margin-bottom:12px}
+.offer-section input,.offer-section textarea{display:block;width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #829ba8;border-radius:8px;color:#142b43;background:white}
+.offer-section button{font:inherit;padding:12px;margin:4px;border:1px solid #07584f;border-radius:8px;background:#07584f;color:white;cursor:pointer}
+.offer-section button:disabled{opacity:.55;cursor:not-allowed}.offer-section :is(input,textarea,button):focus-visible{outline:3px solid #146ba2;outline-offset:3px}
+[data-total]{font-size:1.6rem}@media(max-width:680px){[data-offer-tool]{grid-template-columns:minmax(0,1fr)}}
+</style>

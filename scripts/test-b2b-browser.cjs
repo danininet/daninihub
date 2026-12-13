@@ -51,7 +51,7 @@ const assert = require("node:assert/strict");
           lang: document.documentElement.lang,
           choices: document.querySelectorAll(".d-card").length,
           demos: document.querySelectorAll("[data-home-demo]").length,
-          academyPrimary: !!document.querySelector('.d-actions .primary[href$="/akademija/"]'),
+          quickTools: [...document.querySelectorAll(".d-hero .d-visual-service")].map(link => link.getAttribute("href")),
           businessLink: !!document.querySelector('main a[href$="/business/"]'),
           autoLink: !!document.querySelector('main a[href$="/auto-check/"]')
         }));
@@ -60,7 +60,14 @@ const assert = require("node:assert/strict");
         assert.equal(home.lang, locale);
         assert.equal(home.choices, 2, locale + " two offers");
         assert.equal(home.demos, 2, locale + " two illustrative outcomes");
-        assert.ok(home.academyPrimary, locale + " primary education entry");
+        assert.deepEqual(home.quickTools, [
+          "/" + locale + "/wissen/checkliste/",
+          "/" + locale + "/business/#offer-draft",
+          "/" + locale + "/akademija/builder/"
+        ], locale + " direct checklist, reply draft and Business Builder entries at " + width + "px");
+        for (const entry of await page.locator(".d-hero .d-visual-service").all()) {
+          assert.ok(await entry.isVisible(), locale + " direct tool link is visible at " + width + "px");
+        }
         assert.ok(home.businessLink && home.autoLink, locale + " business/auto choice");
         await page.screenshot({ path: "outputs/b2b/" + locale + "-danini-" + width + ".png", fullPage: true });
         let leadPosts = 0;

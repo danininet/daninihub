@@ -1,5 +1,6 @@
 ---
 import type { Locale } from "../lib/content";
+import { editorialLanguageSlug } from "../lib/editorial-language-pairs";
 import {daniniBrandLogo} from "../lib/danini-brand-logo";
 import {originalEvergreen} from "../lib/original-evergreen";
 import {srBusinessEvergreen} from "../lib/sr-business-evergreen";
@@ -10,6 +11,8 @@ const home = "/" + locale + "/";
 const altSlug = (language: "de" | "sr") => {
   if (["ueber-danini", "o-danini"].includes(slug)) return language === "de" ? "ueber-danini" : "o-danini";
   if (["danini-methode", "danini-metoda"].includes(slug)) return language === "de" ? "danini-methode" : "danini-metoda";
+  const paired = editorialLanguageSlug(slug, language);
+  if (paired) return paired;
   if ([...originalEvergreen,...srBusinessEvergreen].some(a => "wissen/" + a.slug === slug && a.locale !== language)) return "wissen";
   return slug;
 };

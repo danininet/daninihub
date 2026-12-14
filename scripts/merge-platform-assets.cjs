@@ -1,6 +1,7 @@
 "use strict";
 const fs = require("node:fs"),
   path = require("node:path");
+const retiredPublicPrices = "cenovnik.html";
 const source = path.resolve("autodanini-auto-dist"),
   dest = path.resolve("dist");
 if (
@@ -8,11 +9,16 @@ if (
   !fs.existsSync(path.join(dest, "de/index.html"))
 )
   throw Error("Build both frontends first");
+function replaceRetiredPricingLinks(html) {
+  return html.replace(/(<a\b[^>]*href=["'])(?:\/auto\/|\/)?cenovnik\.html(?:[#?][^"']*)?(["'][^>]*>)[\s\S]*?<\/a>/gi,
+    (_m, start, end) => start + "/sr/wissen/produkte/" + end + "Besplatni alati / Kostenlose Werkzeuge</a>");
+}
 // Preserve existing absolute asset/API URLs and legacy payment return paths.
 for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
   if (
     [
       "index.html",
+      retiredPublicPrices,
       "de",
       "sr",
       "sitemap.xml",
@@ -49,10 +55,12 @@ const pages = fs
   .readdirSync(source)
   .filter(
     (n) =>
-      n.endsWith(".html") && !["danini.html", "danini-sr.html"].includes(n),
+      n.endsWith(".html") && !["danini.html", "danini-sr.html", retiredPublicPrices].includes(n),
   );
 for (const name of pages) {
   let html = fs.readFileSync(path.join(source, name), "utf8");
+  const legacyRoot = path.join(dest, name);
+  if (name !== "index.html" && fs.existsSync(legacyRoot)) fs.writeFileSync(legacyRoot, replaceRetiredPricingLinks(fs.readFileSync(legacyRoot, "utf8")));
   // Legacy AutoDanini utilities remain available for existing bookmarks and payments.
   // Give every legacy page a clear route back to the current DANINI experience.
   const legacyBridge = '<nav aria-label="DANINI aktuelle Plattform / Aktuelna platforma" class="danini-current-platform-bridge">' +
@@ -79,6 +87,7 @@ for (const name of pages) {
         ? `href="/auto/${slug === "index" ? "" : slug + ".html"}${query}"`
         : whole,
   );
+  html = replaceRetiredPricingLinks(html);
   // Canonicals belong to AutoDanini's namespace; omit stale locale alternates.
   html = html.replace(/<link\b[^>]*rel="(?:canonical|alternate)"[^>]*>/g, "");
   html = html.replace(

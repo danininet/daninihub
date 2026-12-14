@@ -13,7 +13,7 @@ document.querySelectorAll('a.wa').forEach(link=>link.remove());
 function addCommerceNavigation(): void {
   function makeAnchor(path: string, sr: string, de: string): HTMLAnchorElement {
     const a = document.createElement('a');
-    a.href = '/' + path + '.html';
+    a.href = path === 'free-resources' ? '/' + (lang === 'de' ? 'de' : 'sr') + '/wissen/produkte/' : '/' + path + '.html';
     a.dataset.sr = sr;
     a.dataset.de = de;
     a.textContent = lang === 'de' ? de : sr;
@@ -39,7 +39,7 @@ function addCommerceNavigation(): void {
       ['dealers','Auto B2B','Auto B2B'],
       ['ai-solutions','AI i automatizacija','KI & Automatisierung'],
       ['digital','Digitalni proizvodi','Digitale Produkte'],
-      ['cenovnik','Cenovnik','Preise'],
+      ['free-resources','Besplatni alati','Kostenlose Werkzeuge'],
       ['support','Podrška','Support'],
       ['about','O nama','Über uns']
     ];
@@ -52,7 +52,7 @@ function addCommerceNavigation(): void {
       makeAnchor('business','DANINI Business','DANINI Business'),
       makeAnchor('digital','Digitalni proizvodi','Digitale Produkte'),
       makeAnchor('ai-solutions','AI i automatizacija','KI & Automatisierung'),
-      makeAnchor('cenovnik','Cenovnik','Preise')
+      makeAnchor('free-resources','Besplatni alati','Kostenlose Werkzeuge')
     );
   }
   if (footerCols.length > 2) {

@@ -88,7 +88,8 @@ const expectedRedirects = [
   "/de/autoimport /de/wissen/auto-deutschland-serbien/ 301",
   "/sr/vodic/uvoz-zoll-eur1-i-dovoz /auto/uvoz-vodic/ 301",
   "/wiki/javne-nabavke-nemacka-balkan-vodic /sr/wissen/javne-nabavke-nemacka-balkan-vodic/ 301",
-  "/wiki/javne-nabavke-nemacka-balkan-vodic/ /sr/wissen/javne-nabavke-nemacka-balkan-vodic/ 301"
+  "/wiki/javne-nabavke-nemacka-balkan-vodic/ /sr/wissen/javne-nabavke-nemacka-balkan-vodic/ 301",
+  ...["/cenovnik","/cenovnik/","/cenovnik.html","/auto/cenovnik","/auto/cenovnik/","/auto/cenovnik.html"].map(from=>from+" /sr/wissen/produkte/ 301")
 ].map(line => line.split(/\s+/));
 assert.deepEqual(redirects, expectedRedirects, "Existing redirects and procurement aliases must remain intact");
 const map = new Map(redirects.map(([a, b]) => [a, b]));
@@ -119,3 +120,31 @@ for(const locale of locales){
  assert.ok(business.includes('href="/sr/wissen/javne-nabavke-nemacka-balkan-vodic/demo.pdf"'),locale+" public PDF missing");
  assert.ok(business.includes('href="#anfrage"'),locale+" existing inquiry missing");
 }
+
+
+const sitemapAfterAudit=fs.readFileSync(path.join(root,"sitemap.xml"),"utf8");
+const doc=(relative)=>fs.readFileSync(path.join(root,relative,"index.html"),"utf8");
+assert.ok(!sitemapAfterAudit.includes("<loc>https://daninihub.com/</loc>"));
+assert.ok(!sitemapAfterAudit.includes("/auto/cenovnik/"));
+for(const stale of ["cenovnik.html","auto/cenovnik.html"]) assert.ok(!fs.existsSync(path.join(root,stale)),stale+" must be retired");
+for (const locale of locales) {
+  const localHome=doc(locale);
+  assert.ok(localHome.includes('id="kontakt"'));
+  for(const vertical of ["cbam","nearshoring","subcontractor"]) {
+    assert.ok(doc(locale+"/"+vertical).includes('href="/'+locale+'/#kontakt"'));
+    assert.ok(!doc(locale+"/"+vertical).includes('href="/'+locale+'/#contact"'));
+  }
+  assert.ok(sitemapAfterAudit.includes("<loc>https://daninihub.com/"+locale+"/akademija/builder/</loc>"));
+  for (const guide of ["kundenanfragen","fahrzeugpapiere"]) assert.ok(!doc(locale+"/wissen/"+guide).includes("hreflang="));
+}
+for(const [de,sr] of [["anfragemanagement-kleine-unternehmen","upravljanje-upitima-malih-firmi"],["ki-angebotsvorbereitung","ai-priprema-poslovne-ponude"]]) {
+  for(const [locale,slug,otherLang,other] of [["de",de,"sr",sr],["sr",sr,"de",de]]) {
+    const page=doc(locale+"/wissen/"+slug);
+    assert.ok(page.includes('hreflang="'+otherLang+'" href="https://daninihub.com/'+otherLang+'/wissen/'+other+'/"'),slug);
+    assert.ok(page.includes('href="/'+otherLang+'/wissen/'+other+'/" lang="'+otherLang+'"'),slug+" visible language switch");
+  }
+}
+const eur1="/sr/wissen/eur1-poreklo-vozila-uvoz-nemacka-srbija/";
+assert.ok(doc("sr/wissen/auto-deutschland-serbien").includes('href="'+eur1+'"'));
+for(const target of ["/auto/import/","/sr/wissen/auto-deutschland-serbien/","/sr/wissen/checkliste/"]) assert.ok(doc(eur1).includes('href="'+target+'"'));
+console.log("PASS audit fixes in built HTML: 6 contacts, 6 price redirects, sitemap, language links and EUR.1.");

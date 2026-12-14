@@ -82,19 +82,25 @@ test('DANINI navigation keeps both commercial lines and languages',()=>{
  assert.match(route,/slug="auto-check"/);
 });
 
-test('DANINI umbrella homepage prioritizes education and keeps both learning areas accessible',()=>{
+test('DANINI homepage opens one existing tool per visitor goal in DE and SR',()=>{
  const landing=readFileSync('src/components/DaniniLanding.astro','utf8');
  assert.match(landing,/Besser entscheiden\. Digital arbeiten\. KI verstehen\./);
  assert.match(landing,/Bolje odlučuj\. Posluj digitalno\. Razumi AI\./);
- assert.match(landing,/<a class="d-btn primary" href=\{academy\}/);
- assert.match(landing,/<a class="d-btn outline" href="#arbeitsbereiche"/);
  assert.match(landing,/const sellerTool = "\/" \+ locale \+ "\/wissen\/checkliste\/#seller-message";/);
  assert.match(landing,/<a href=\{sellerTool\}>/);
- assert.match(landing,/<a class="d-visual-service" href=\{sellerTool\}>/);
   assert.match(landing,/id="pilot-auto-beispiel"/);
  assert.ok(landing.includes('href={business + "#offer-draft"}'));
   assert.match(landing,/id="pilot-business-beispiel"/);
- assert.match(landing,/href=\{business\}/);
+ const top=landing.split('<section class="d-hero"')[1].split('</section>')[0];
+ const actions=[...top.matchAll(/<a class="d-visual-service" ([^>\n]+)>([\s\S]*?)<\/a>/g)];
+ assert.equal(actions.length,3);
+ for (const [i,[href,de,sr]] of [["href={checklist}","Gebrauchtwagen vor der Anzahlung prüfen","Proveri auto pre kapare"],["href={business + \"#offer-draft\"}","Antwort auf eine Kundenanfrage vorbereiten","Pripremi odgovor nemačkom kupcu"],["href={builder}","Geschäftsidee prüfen","Proveri poslovnu ideju"]].entries()){
+  assert.equal(actions[i][1],href);
+  assert.ok(actions[i][2].includes(de));
+  assert.ok(actions[i][2].includes(sr));
+ }
+ assert.ok(landing.includes('const checklist = "/" + locale + "/wissen/checkliste/";'));
+ assert.ok(landing.includes('const builder = academy + "builder/";'));
  assert.match(landing,/derzeit keine kostenpflichtigen Leistungen/);
  assert.match(landing,/trenutno ne nudimo usluge uz naplatu/);
  assert.match(landing,/class="d-card d-card-auto"/);

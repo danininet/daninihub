@@ -175,7 +175,8 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
   }
   const offer = document.querySelector<HTMLElement>('[data-home-demo="business"]');
   if (offer) {
-    const choice = offer.querySelector<HTMLSelectElement>("#home-offer-case");
+    const choiceNode = offer.querySelector("#home-offer-case");
+    const choice = choiceNode instanceof HTMLSelectElement ? choiceNode : null;
     const result = offer.querySelector<HTMLTextAreaElement>("#home-offer-preview");
     const status = offer.querySelector<HTMLElement>("[data-home-offer-status]");
     const updateOffer = () => {

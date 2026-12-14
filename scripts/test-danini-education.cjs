@@ -25,7 +25,7 @@ for(const lang of ['de','sr']){
  if(lang==='de')assert.ok(!home.includes('DANINI AKADEMIJA / KOSTENLOSE BILDUNG'),'wrong German heading');
  assert.ok(hub.includes('/'+lang+'/akademija/'),'knowledge hub backlink missing '+lang);
  assert.ok(academy.includes('DANINI')&&academy.includes('AutoDanini'),'education examples missing '+lang);
- assert.ok(academy.includes('data-education-print'),'printable worksheet missing '+lang);
+ assert.ok(academy.includes('data-education-pdf'),'printable worksheet missing '+lang);
  assert.equal((academy.match(/class="ed-prompt"/g)||[]).length,3,'expected three AI prompts '+lang);
  const worksheetFields=(academy.match(/<textarea[^>]*maxlength=/g)||[]).filter(tag=>!tag.includes('danini-assistant-question'));
  assert.equal(worksheetFields.length,5,'expected five worksheet fields (excluding shared assistant) '+lang);

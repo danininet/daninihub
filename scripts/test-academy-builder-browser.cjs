@@ -111,6 +111,14 @@ async function scenario(browser, language, width) {
   exported=JSON.parse(readFileSync(await download.path(),'utf8'));
   assert.equal(exported.project.steps.length,6);
   assert.equal(exported.project.steps[0].fields.a,'Original niche pitanje');
+  const directPdf=page.waitForEvent('download');
+  await page.locator('#editor-pdf').click();
+  const projectDownload=await directPdf;
+  assert.equal(projectDownload.suggestedFilename(),'DANINI-Builder-'+language.toUpperCase()+'.pdf');
+  const bytes=readFileSync(await projectDownload.path());
+  assert.equal(bytes.subarray(0,8).toString(),'%PDF-1.7');
+  assert.ok(bytes.includes(Buffer.from('/ActualText <FEFF')));
+  savePdf('registered-'+language+'-'+width,bytes);
   await page.locator('#logout').click();
   await page.locator('#signin').waitFor({state:'visible'});
   assert.equal(await page.locator('#dashboard').isVisible(),false);

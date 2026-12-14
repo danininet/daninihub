@@ -1,5 +1,8 @@
 ---
 import Base from "../../layouts/Base.astro";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+const advisorAssetHash = createHash("sha256").update(readFileSync("public/danini-advisor-client.js")).digest("hex").slice(0,12);
 const locale = Astro.params.locale as "de" | "sr";
 export function getStaticPaths() {
  return ["de","sr"].map(locale => ({params:{locale}}));
@@ -106,13 +109,17 @@ const questions=de?[
      {[0,1,2].map(i=>(<div class="advisor-risk" data-risk-row={i}><i class="dot neutral"></i><span data-risk-label>{de?"Ungeprüft":"Nije provereno"}</span></div>))}
      <p id="advisor-status" role="status" aria-live="polite"></p>
      <details><summary>{de?"Kostenübersicht":"Pregled troškova"}</summary>
-      <p>{de?"Unverbindliche Summe nur aus Ihren eingetragenen Euro-Beträgen. Nicht erfasste Steuern und Gebühren sind nicht enthalten.":"Neobavezujući zbir iznosa koje sami unesete u evrima. Nepoznati porezi i dažbine nisu uključeni."}</p>
+      <p>{de?"Nur Ihre eingetragenen Euro-Beträge werden addiert. Lassen Sie unbekannte Beträge leer; 0 bedeutet ausdrücklich keine Kosten in dieser Kategorie. Weitere Kosten können hinzukommen.":"Sabiraju se samo iznosi koje unesete u evrima. Nepoznate iznose ostavite prazne; 0 znači da u toj kategoriji izričito nema troška. Mogu nastati i drugi troškovi."}</p>
       <div class="advisor-costs" id="advisor-costs">
         <label for="cost-price">{de?"Kaufpreis (€)":"Cena vozila (€)"}</label><input id="cost-price" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" />
         <label for="cost-transport">{de?"Transport (€)":"Prevoz (€)"}</label><input id="cost-transport" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" />
         <label for="cost-fees">{de?"Steuern / Abgaben (nur bekannter Betrag, €)":"Porezi / dažbine (samo poznat iznos, €)"}</label><input id="cost-fees" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" />
         <label for="cost-check">{de?"Fahrzeugprüfung (€)":"Pregled vozila (€)"}</label><input id="cost-check" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" />
+        <label for="cost-budget">{de?"Ihr Gesamtbudget (optional, €)":"Tvoj ukupni budžet (opciono, €)"}</label><input id="cost-budget" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="0,00" />
         <output id="cost-total" aria-live="polite">{de?"Beträge eingeben":"Unesite iznose"}</output>
+        <p id="cost-completeness" class="advisor-cost-note" role="status">{de?"0 von 4 Kostenangaben erfasst.":"Uneto 0 od 4 troška."}</p>
+        <p id="cost-budget-result" class="advisor-cost-note" role="status">{de?"Optionales Budget für den Vergleich eingeben.":"Za poređenje unesi opcioni budžet."}</p>
+        <p class="advisor-cost-note">{de?"Rechenhilfe, keine Zoll- oder Steuerberechnung und keine vollständige Kaufkostenprognose. Die Eingaben bleiben im Browser.":"Računska pomoć, nije obračun carine ili poreza niti potpuna prognoza troškova kupovine. Unosi ostaju u pregledaču."}</p>
       </div>
      </details>
      <div id="advisor-contact" class="advisor-contact">
@@ -129,7 +136,7 @@ const questions=de?[
  </section>
 </Base>
 <script is:inline src="/danini-problem-guide.js"></script>
-<script is:inline src="/danini-advisor-client.js"></script>
+<script is:inline src={`/danini-advisor-client.js?v=${advisorAssetHash}`}></script>
 <script>
  const root=document.querySelector('[data-advisor]');
  const source=root?.querySelector('#listing') as HTMLTextAreaElement|null;
@@ -203,7 +210,10 @@ const questions=de?[
 .advisor-panel summary{cursor:pointer;font-weight:800;color:#0f766e;padding:13px 0;font-size:1rem}
 .advisor-costs{display:grid;grid-template-columns:1fr 1fr;gap:9px 16px;margin-top:16px}
 .advisor-costs label{margin:8px 0 0}
-.advisor-costs input{max-width:100%;grid-row:auto}
+.advisor-costs input{max-width:100%;grid-row:auto;min-width:0}
+.advisor-cost-note{grid-column:1/-1;margin:0;color:#36566a;font-size:.88rem;line-height:1.55;overflow-wrap:anywhere}
+.advisor-cost-note[data-state="over"],.advisor-cost-note[data-state="invalid"]{color:#8e2929;font-weight:750}
+.advisor-cost-note[data-state="within"]{color:#07564e;font-weight:750}
 .advisor-costs output{grid-column:1/-1;font-size:1.12rem;font-weight:800;padding:19px;background:#e4f6ef;color:#07564e;border-radius:11px;margin-top:12px}
 .advisor-contact{display:grid;gap:5px;margin:0}
 .advisor-contact a{text-decoration:underline;color:#0f766e;font-size:.85rem}

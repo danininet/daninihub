@@ -292,23 +292,66 @@
   input.dispatchEvent(new Event('input', { bubbles: true }));
   const costs = ['cost-price','cost-transport','cost-fees','cost-check'].map(el);
   const total = el('cost-total');
+  const completeness = el('cost-completeness');
+  const budget = el('cost-budget');
+  const budgetResult = el('cost-budget-result');
   if (total && costs.every(Boolean)) {
-    const numberFormat = new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'sr-RS', { style:'currency', currency:'EUR' });
+    const de = lang === 'de';
+    const numberFormat = new Intl.NumberFormat(de ? 'de-DE' : 'sr-RS', { style:'currency', currency:'EUR' });
+    const names = de ? ['Kaufpreis','Transport','Steuern / Abgaben','Fahrzeugprüfung'] : ['cena vozila','prevoz','porezi / dažbine','pregled vozila'];
+    // Null means unknown, not zero. Reject bad number input and fractions of a cent.
+    const parse = field => {
+      if (!field.validity.valid) return NaN;
+      const value = field.value.trim();
+      if (value === '') return null;
+      const n = Number(value);
+      return Number.isFinite(n) && n >= 0 && n <= 10000000 ? Math.round(n * 100) : NaN;
+    };
+    const showBudget = (message,state='') => {
+      if (!budgetResult) return;
+      budgetResult.textContent = message;
+      budgetResult.dataset.state = state;
+    };
     const recalculate = () => {
-      const values = costs.map(field => field.value.trim());
-      if (values.every(value => value === '')) {
-        total.textContent = lang === 'de' ? 'Beträge eingeben' : 'Unesite iznose';
+      const nums = costs.map(parse);
+      const invalid = nums.some(n => Number.isNaN(n));
+      if (invalid) {
+        total.textContent = de ? 'Ungültiger Betrag' : 'Neispravan iznos';
+        if (completeness) completeness.textContent = de ? 'Bitte ungültige Kostenangaben korrigieren.' : 'Ispravi neispravne iznose troškova.';
+        showBudget(de ? 'Budgetvergleich erst nach Korrektur möglich.' : 'Poređenje sa budžetom je moguće nakon ispravke.', 'invalid');
         return;
       }
-      const nums = values.map(value => value === '' ? 0 : Number(value));
-      if (nums.some(n => !Number.isFinite(n) || n < 0 || n > 10000000)) {
-        total.textContent = lang === 'de' ? 'Ungültiger Betrag' : 'Neispravan iznos';
-        return;
+      const missing = names.filter((_,i) => nums[i] === null);
+      const known = nums.length - missing.length;
+      const cents = nums.reduce((sum,n) => sum + (n ?? 0), 0);
+      total.textContent = known === 0
+        ? (de ? 'Beträge eingeben' : 'Unesite iznose')
+        : (de ? 'Zwischensumme: ' : 'Zbir poznatih troškova: ') + numberFormat.format(cents / 100);
+      if (completeness) {
+        const progress = de ? known + ' von 4 Kostenangaben erfasst.' : 'Uneto ' + known + ' od 4 troška.';
+        completeness.textContent = progress + (missing.length
+          ? (de ? ' Noch offen: ' : ' Još nepoznato: ') + missing.join(', ') + '.'
+          : (de ? ' Weitere Kosten sind weiterhin möglich.' : ' I dalje su mogući drugi troškovi.'));
       }
-      const cents = nums.reduce((sum,n) => sum + Math.round(n * 100), 0);
-      total.textContent = (lang === 'de' ? 'Zwischensumme: ' : 'Zbir poznatih troškova: ') + numberFormat.format(cents / 100);
+      const budgetCents = budget ? parse(budget) : null;
+      if (Number.isNaN(budgetCents)) {
+        showBudget(de ? 'Ungültiges Budget.' : 'Neispravan budžet.', 'invalid');
+      } else if (budgetCents === null) {
+        showBudget(de ? 'Optionales Budget für den Vergleich eingeben.' : 'Za poređenje unesi opcioni budžet.');
+      } else if (known === 0) {
+        showBudget(de ? 'Für den Vergleich mindestens einen Kostenbetrag eingeben.' : 'Za poređenje unesi najmanje jedan trošak.');
+      } else {
+        const difference = budgetCents - cents;
+        const amount = numberFormat.format(Math.abs(difference) / 100);
+        if (difference < 0) {
+          showBudget((de ? 'Bekannte Kosten überschreiten das Budget um ' : 'Poznati troškovi premašuju budžet za ') + amount + '.', 'over');
+        } else {
+          showBudget((de ? 'Budget abzüglich bekannter Kosten: ' : 'Budžet umanjen za poznate troškove: ') + amount + (de ? '. Offene und weitere Kosten nicht berücksichtigt.' : '. Nepoznati i dodatni troškovi nisu uračunati.'), 'within');
+        }
+      }
     };
     costs.forEach(field => field.addEventListener('input', recalculate));
+    if (budget) budget.addEventListener('input', recalculate);
     recalculate();
   }
   update();

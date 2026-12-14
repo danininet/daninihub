@@ -163,11 +163,42 @@ try {
     for(let i=0;i<3;i++)await page.locator('[data-question]').nth(i).locator('button[data-answer]').first().click();
     assert.match(await page.locator('#advisor-status').textContent(),locale==='de'?/Alle drei Antworten/:/Sva tri odgovora/);
     await page.locator('.advisor-panel details').evaluate(el=>el.open=true);
+    // An empty category is unknown; explicit zero counts as a known amount.
+    const completeness=page.locator('#cost-completeness');
+    const budgetResult=page.locator('#cost-budget-result');
+    const costWrites=[];
+    const costMonitor=request=>{if(!['GET','HEAD','OPTIONS'].includes(request.method()))costWrites.push(request.url());};
+    page.on('request',costMonitor);
+    await page.locator('#cost-budget').fill('12500');
+    assert.match(await completeness.textContent(),locale==='de'?/0 von 4/:/0 od 4/);
+    assert.match(await budgetResult.textContent(),locale==='de'?/mindestens einen/:/najmanje jedan/);
     await page.locator('#cost-price').fill('12000');
+    assert.match(await completeness.textContent(),locale==='de'?/1 von 4.*Steuern/:/1 od 4.*porezi/);
+    assert.match(await budgetResult.textContent(),/500,00/);
+    await page.locator('#cost-fees').fill('0');
+    assert.match(await completeness.textContent(),locale==='de'?/2 von 4/:/2 od 4/);
+    assert.doesNotMatch(await completeness.textContent(),locale==='de'?/Steuern/:/porezi/);
+    await page.locator('#cost-fees').fill('-1');
+    assert.match(await page.locator('#cost-total').textContent(),locale==='de'?/Ungültig/:/Neispravan/);
+    assert.equal(await budgetResult.getAttribute('data-state'),'invalid');
+    await page.locator('#cost-fees').fill('');
+
     await page.locator('#cost-transport').fill('250');
     await page.locator('#cost-fees').fill('90');
     await page.locator('#cost-check').fill('120');
     assert.match(await page.locator('#cost-total').textContent(),/12[.\s\u00a0]?460,00|12[,.]460/);
+    assert.match(await completeness.textContent(),locale==='de'?/4 von 4.*Weitere Kosten/:/4 od 4.*drugi troškovi/);
+    assert.match(await budgetResult.textContent(),/40,00/);
+    await page.locator('#cost-budget').fill('12000');
+    assert.equal(await budgetResult.getAttribute('data-state'),'over');
+    assert.match(await budgetResult.textContent(),/460,00/);
+    await page.locator('#cost-budget').fill('12460');
+    assert.equal(await budgetResult.getAttribute('data-state'),'within');
+    assert.match(await budgetResult.textContent(),/0,00/);
+    await page.locator('#cost-budget').fill('');
+    assert.equal(await budgetResult.getAttribute('data-state'),'');
+    assert.deepEqual(costWrites,[],'Cost calculator must not submit data');
+    page.off('request',costMonitor);
     if(example.key==='market')await page.screenshot({path:'qa-screenshots/'+locale+'-'+viewport.name+'-advisor.png',fullPage:true});
     passed++;
    }

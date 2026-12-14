@@ -75,7 +75,7 @@ function statusState(form:HTMLFormElement,state:'ready'|'sending'|'success'|'err
 }
 function manualEmailFallback(form:HTMLFormElement,kind:IntakeKind,payload:ReturnType<typeof collect>){
  const status=statusNode(form);
- const destination=kind==='support'?'support@daninihub.com':kind==='business'?'business@daninihub.com':kind==='vehicle'?'auto@daninihub.com':'kontakt@daninihub.com';
+ const destination=kind==='support'?'support@daninihub.com':kind==='business'?'business@daninihub.com':kind==='vehicle'?'info@daninihub.com':'kontakt@daninihub.com';
  const subject='DANINI '+kind.toUpperCase()+' / '+payload.topic;
  const message=['Name: '+payload.name,'Email: '+payload.email,payload.company?'Company: '+payload.company:'','Topic: '+payload.topic,'','Message:',payload.message].filter(Boolean).join('\n').slice(0,1600);
  const a=document.createElement('a');
@@ -115,7 +115,7 @@ function makeFallback(form:HTMLFormElement){
  const status=statusNode(form);
  const address=form.id==='autodanini-support-form'?'support@daninihub.com':
   form.dataset.dealer==='true'?'business@daninihub.com':
-  form.classList.contains('rfq')?'auto@daninihub.com':'kontakt@daninihub.com';
+  form.classList.contains('rfq')?'info@daninihub.com':'kontakt@daninihub.com';
  statusState(form,'offline');
  status.textContent=translate(
   'Automatski obrazac trenutno nije aktivan. Upit možete poslati direktno na poslovnu e-mail adresu:',

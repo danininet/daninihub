@@ -27,7 +27,7 @@ if(button){
    blocks.join('\n\n'+('-'.repeat(45))+'\n\n'),
    '',
    de?'Information, kein technischer Befund, keine verbindliche Preis- oder Zollauskunft.':'Informativan sadržaj, nije stručni nalaz, konačna ponuda niti carinsko rešenje.',
-   de?'Direkte Anfrage: auto@daninihub.com':'Direktan upit: auto@daninihub.com'
+   de?'Direkte Anfrage: info@daninihub.com':'Direktan upit: info@daninihub.com'
   ].join('\n');
   const url=URL.createObjectURL(new Blob(['\ufeff',documentText],{type:'text/plain;charset=utf-8'}));
   const a=document.createElement('a');

@@ -173,7 +173,7 @@ try{
  assert.match(inquiry,/Dokumenta nepotpuna/);
  assert.match(inquiry,/Prodavac pismeno potvrdio/);
  assert.match(inquiry,/Tablice, osiguranje, dozvole/);
- assert.ok((await page.locator('#danini-journey-mail').getAttribute('href')||'').startsWith('mailto:auto@daninihub.com?'));
+ assert.ok((await page.locator('#danini-journey-mail').getAttribute('href')||'').startsWith('mailto:info@daninihub.com?'));
  console.log('PASS buyer handoff: expert inspection + transport choice produces local email draft; no message sent');
  await page.goto(base+'/import.html',{waitUntil:'domcontentloaded'});
  await page.locator('#dn-price').fill('10000');

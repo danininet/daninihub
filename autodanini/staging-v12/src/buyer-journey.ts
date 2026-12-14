@@ -72,7 +72,7 @@ if(widget){
        'Samo upit za proveru izvodljivosti; nije rezervacija, narudžbina niti plaćanje.'
    ].join('\n');
    if(output)output.value=result;
-   const href='mailto:auto@daninihub.com?subject='+encodeURIComponent('DANINI Auto | '+(dict[kind]||'Kundenanfrage'))+'&body='+encodeURIComponent(result);
+   const href='mailto:info@daninihub.com?subject='+encodeURIComponent('DANINI Auto | '+(dict[kind]||'Kundenanfrage'))+'&body='+encodeURIComponent(result);
    if(mail){
      if(href.length<=2200){mail.href=href;mail.hidden=false;}
      else {mail.hidden=true;mail.removeAttribute('href');}

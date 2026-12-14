@@ -17,8 +17,8 @@ assert.equal(response.status(),200,locale+" "+route);
 assert.equal(await page.locator("main h1").count(),1,locale+" "+route+" heading");
 assert.equal(await page.locator("body").evaluate(el=>el.scrollWidth<=innerWidth+2),true,locale+" "+route+" overflow");
 assert.equal((await page.locator('link[rel="canonical"]').getAttribute("href")).includes("/"+locale+"/"+route),true);
-const intentionalDuplicate = locale==="de" && route==="wissen/kundenanfragen/";
-assert.equal(await page.locator('link[hreflang]').count(),intentionalDuplicate?0:3,locale+" "+route+" correct hreflang for indexable versus noindex content");
+const omitAlternates = route==="wissen/kundenanfragen/";
+assert.equal(await page.locator('link[hreflang]').count(),omitAlternates?0:3,locale+" "+route+" correct hreflang for indexable versus noindex content");
 assert.deepEqual(errors,[],locale+" "+route+" JS");
 passed++;
 }
@@ -39,7 +39,9 @@ for(const [slug,indexable] of originals){
  assert.equal(await page.locator(".source-body p").count()>15,true,"source manuscript truncated "+url);
  assert.equal(await page.locator("main h1").count(),1,url+" main heading");
  assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"),"https://daninihub.com"+url);
- assert.equal(await page.locator('link[rel="alternate"][hreflang]').count(),0,"untranslated article has false alternate");
+ const pair = { "anfragemanagement-kleine-unternehmen":["anfragemanagement-kleine-unternehmen","upravljanje-upitima-malih-firmi"],"upravljanje-upitima-malih-firmi":["anfragemanagement-kleine-unternehmen","upravljanje-upitima-malih-firmi"],"ki-angebotsvorbereitung":["ki-angebotsvorbereitung","ai-priprema-poslovne-ponude"],"ai-priprema-poslovne-ponude":["ki-angebotsvorbereitung","ai-priprema-poslovne-ponude"] }[slug];
+ assert.equal(await page.locator('link[rel="alternate"][hreflang]').count(),pair?3:0,"correct language alternates "+url);
+ if(pair) for(const [i,l] of ["de","sr"].entries()) assert.equal(await page.locator('link[hreflang="'+l+'"]').getAttribute("href"),"https://daninihub.com/"+l+"/wissen/"+pair[i]+"/",url);
  assert.equal(await page.locator('meta[name="robots"]').getAttribute("content"),indexable?"index,follow":"noindex,follow");
  assert.equal(await page.locator("body").evaluate(el=>el.scrollWidth<=innerWidth+2),true,url+" mobile overflow");
  assert.equal(await page.locator("script[type='application/ld+json']").count()>0,true);

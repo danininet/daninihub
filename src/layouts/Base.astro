@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import type { Locale } from "../lib/content";
+import { editorialLanguageSlug } from "../lib/editorial-language-pairs";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import SiteAssistant from "../components/SiteAssistant.astro";
@@ -24,7 +25,7 @@ const isDe = locale === "de";
 const localizedSlug = (language: "de" | "sr") => {
   if (["ueber-danini", "o-danini"].includes(slug)) return language === "de" ? "ueber-danini" : "o-danini";
   if (["danini-methode", "danini-metoda"].includes(slug)) return language === "de" ? "danini-methode" : "danini-metoda";
-  return slug;
+  return editorialLanguageSlug(slug, language) ?? slug;
 };
 ---
 

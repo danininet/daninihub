@@ -1,3 +1,4 @@
+import {roundTripDistance} from './round-trip-distance.mjs';
 import './styles.css';
 import './intake';
 import './digital-checkout';
@@ -123,11 +124,13 @@ document.querySelectorAll<HTMLFormElement>('.rfq[data-dealer]').forEach(form=>{
 // All RFQ/contact submissions are handled by the Brevo-ready shared intake
 // module. Direct WhatsApp remains a separate optional user-initiated link.
 function updateLive():void {
- const km=e('km') as HTMLInputElement|null,out=e('liveout'),wa=e('livewa') as HTMLAnchorElement|null;
- if(!km||!out||!wa)return;
- const n=Number(km.value),ok=km.value.trim()!==''&&km.validity.valid&&Number.isFinite(n);
- out.textContent=!ok?'—':n>200?(lang==='sr'?'Po ponudi':'Auf Anfrage'):(lang==='sr'?'80–120 € + putni troškovi po ponudi':'80–120 € + Fahrtkosten nach Angebot');
- wa.href='/contact.html?service=vehicle'+(ok?'&distanceKm='+encodeURIComponent(String(n)):'');
+ const km=e('km') as HTMLInputElement|null,out=e('liveout');
+ if(!km||!out)return;
+ const total=roundTripDistance(km.value);
+ out.textContent=total===null?'—':new Intl.NumberFormat(lang==='de'?'de-DE':'sr-Latn-RS').format(total)+' km';
+ document.querySelectorAll<HTMLAnchorElement>('[data-live-checklist]').forEach(link=>{
+  link.href='/' + (lang==='de'?'de':'sr') + '/wissen/checkliste/';
+ });
 }
 e('km')?.addEventListener('input',updateLive);
 document.querySelectorAll<HTMLButtonElement>('[data-km]').forEach(b=>b.addEventListener('click',()=>{const x=e('km') as HTMLInputElement;if(x)x.value=b.dataset.km||'';updateLive();}));

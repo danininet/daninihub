@@ -119,7 +119,7 @@ test('AutoDanini free resources preserve locale without external checkout',()=>{
   assert.ok(section.includes(file),file);
   const text=readFileSync('public'+file,'utf8');
   assert.equal((text.match(/^[1-7]\. /gm)||[]).length,7);
-  assert.match(text,/KI-GESTÜTZT|AI KORIŠĆEN/);
+  assert.match(text,/KI-GESTÜTZT|AI KORIŠĆEN|izrađeno uz podršku AI/);
  }
  assert.match(section,/wissen\/checkliste\//);
  assert.match(section,/download href=/);

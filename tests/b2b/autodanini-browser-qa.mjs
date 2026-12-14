@@ -28,6 +28,37 @@ try {
    assert.equal(await page.locator('.d-card').count(),2);
    assert.equal(await page.locator('a[href="/'+locale+'/business/"]').count()>0,true);
    assert.equal(await page.locator('body').evaluate(el=>el.scrollWidth<=window.innerWidth+2),true,locale+' '+viewport.name+' brand overflow');
+   // Interactive homepage samples use the existing deterministic tools, not an AI API.
+   const seller=page.locator('#home-seller-preview');
+   const sellerOptions=page.locator('[data-home-seller-question]');
+   const offer=page.locator('#home-offer-preview');
+   const offerChoice=page.locator('#home-offer-case');
+   const writes=[];
+   const monitor=request=>{if(!['GET','HEAD','OPTIONS'].includes(request.method()))writes.push(request.url());};
+   page.on('request',monitor);
+   try {
+    assert.equal(await sellerOptions.count(),3);
+    assert.match(await seller.inputValue(),/Wartungsnachweise/);
+    assert.match(await seller.inputValue(),/Anzahlung verlangt/);
+    await sellerOptions.first().check();
+    assert.match(await seller.inputValue(),/FIN und die relevanten Fahrzeugdaten/);
+    for(const box of await sellerOptions.all())await box.uncheck();
+    assert.equal(await seller.inputValue(),'');
+    await sellerOptions.nth(1).check();
+    await sellerOptions.nth(2).check();
+    assert.match(await seller.inputValue(),/Wartungsnachweise/);
+    assert.match(await offer.inputValue(),/Artikelnummer/);
+    assert.match(await offer.inputValue(),/Lieferort/);
+    assert.doesNotMatch(await offer.inputValue(),/€|Gesamtbetrag/);
+    await offerChoice.selectOption('offer');
+    assert.match(await offer.inputValue(),/1\.000,00/);
+    assert.match(await page.locator('[data-home-offer-status]').textContent(),/1\.000,00/);
+    await offerChoice.selectOption('clarification');
+    assert.doesNotMatch(await offer.inputValue(),/€|Gesamtbetrag/);
+    assert.equal(await page.locator('body').evaluate(el=>el.scrollWidth<=window.innerWidth+2),true);
+    assert.deepEqual(writes,[], 'Homepage demo must not send data');
+    await page.screenshot({path:'qa-screenshots/'+locale+'-'+viewport.name+'-homepage-demo.png',fullPage:true});
+   } finally { page.off('request',monitor); }
    for(const example of examples) {
     const response=await page.goto(base+'/'+locale+'/auto-check/',{waitUntil:'networkidle'});
     assert.equal(response.status(),200);

@@ -1,29 +1,37 @@
-AUTODANINI – 7 pitanja pre davanja kapare
-DANINI | AI KORIŠĆEN – izrađeno uz podršku AI
-Besplatan edukativni materijal | 09.12.2026.
+﻿AUTODANINI: 7 pitanja pre nego što date kaparu
+Besplatna kontrolna lista • izrađeno uz podršku AI
 https://daninihub.com/sr/wissen/checkliste/
 
-Pitanja za nemačkog prodavca sa srpskim objašnjenjem:
-1. Ist das Fahrzeug noch verfügbar, und können wir einen Besichtigungstermin vereinbaren?
-Da li je vozilo dostupno i možemo li dogovoriti pregled?
+Pitanja pošaljite prodavcu na nemačkom. Ispod svakog je prevod na srpski.
 
-2. Verkaufen Sie als Eigentümer, Händler oder im Auftrag einer anderen Person? Wie lässt sich Ihre Verkaufsberechtigung nachvollziehen?
-Ko prodaje vozilo i kako možemo proveriti pravo prodaje?
+1. Da li je vozilo dostupno?
+Ist das Fahrzeug noch verfügbar? Können wir einen Termin zur Besichtigung vereinbaren?
+Da li je vozilo još dostupno? Možemo li da zakažemo pregled?
 
-3. Können Sie mir die FIN und die relevanten Fahrzeugdaten schriftlich bestätigen?
-Možete li pisano potvrditi VIN i relevantne podatke o vozilu?
+2. Ko prodaje vozilo?
+Sind Sie der Eigentümer des Fahrzeugs, ein Händler oder verkaufen Sie im Auftrag einer anderen Person? Wie kann ich prüfen, dass Sie zum Verkauf berechtigt sind?
+Da li ste vlasnik vozila, trgovac ili ga prodajete u tuđe ime? Kako mogu da proverim da li imate pravo da ga prodate?
 
-4. Welche Unfallschäden, Reparaturen, bekannten Mängel oder Veränderungen sind Ihnen bekannt?
-Koja su vam oštećenja, popravke, nedostaci ili izmene poznati?
+3. Možete li da potvrdite broj šasije?
+Können Sie mir bitte die Fahrzeug-Identifizierungsnummer (FIN) und die Fahrzeugdaten schriftlich bestätigen?
+Možete li mi pisanim putem potvrditi broj šasije (VIN) i podatke o vozilu?
 
-5. Welche Zulassungsunterlagen, HU-Berichte und Wartungsnachweise liegen vor? Können wir die Originale bei der Besichtigung prüfen?
-Koji registracioni, HU/TÜV i servisni dokumenti postoje i možemo li proveriti originale?
+4. Ima li oštećenja, kvarova ili prepravki?
+Welche Unfallschäden, Reparaturen, Mängel oder Umbauten sind Ihnen bekannt?
+Koja su vam oštećenja od udesa, popravke, nedostaci ili prepravke poznati?
 
-6. Ist eine unabhängige technische Prüfung vor dem Kauf möglich?
-Da li je moguć nezavisan tehnički pregled pre kupovine?
+5. Koja dokumenta imate?
+Liegen die Zulassungsbescheinigung Teil I und II, der letzte HU-Bericht und die Wartungsnachweise vor? Kann ich die Originale bei der Besichtigung einsehen?
+Imate li oba dela saobraćajne dokumentacije, poslednji izveštaj sa tehničkog pregleda (HU) i dokaze o održavanju? Mogu li da pogledam originale na licu mesta?
 
-7. Wird eine Anzahlung verlangt? Wenn ja, an wen, in welcher Höhe und unter welchen schriftlichen Bedingungen einschließlich einer möglichen Rückzahlung?
-Da li se traži kapara, kome se plaća, koliko i pod kojim pisanim uslovima, uključujući mogući povrat?
+6. Može li vozilo na nezavisan pregled?
+Ist vor dem Kauf eine Prüfung des Fahrzeugs durch eine unabhängige Werkstatt oder Prüfstelle möglich?
+Da li pre kupovine vozilo može da pregleda nezavisan servis ili stanica za tehnički pregled?
 
-Zapiši odgovore, otvorena pitanja i dokaze. Ne plaćaj pod pritiskom. Nezavisno proveri identitet i pravo prodaje. VIN ili fotografija sami ne dokazuju vlasništvo niti stanje vozila.
-Materijal ne zamenjuje tehnički pregled, pravno, poresko ili carinsko savetovanje. Bez naručivanja, naplate ili dobrovoljne uplate.
+7. Tražite li kaparu i kada se vraća?
+Verlangen Sie eine Anzahlung? Falls ja, wie hoch ist sie, wer erhält sie und unter welchen schriftlich vereinbarten Bedingungen wird sie zurückgezahlt?
+Da li tražite kaparu? Ako da, koliki je iznos, kome se uplaćuje i pod kojim se pisanim uslovima vraća?
+
+Sačuvajte odgovore i zabeležite šta još nije provereno. Ne uplaćujte kaparu pod pritiskom niti samo na osnovu oglasa. Broj šasije i fotografije sami po sebi ne dokazuju vlasništvo niti stanje vozila.
+
+Ova lista služi za pripremu kupovine. Ne zamenjuje nezavisan tehnički pregled niti stručno pravno, poresko ili carinsko savetovanje.

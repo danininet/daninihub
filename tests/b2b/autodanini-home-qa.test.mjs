@@ -20,7 +20,8 @@ test('Balkan-first copy and sample deliverables are labeled fictional in DE/SR',
  const business=readFileSync('src/components/BusinessLanding.astro','utf8');
  assert.match(brand,/Za firme sa Balkana/);
  assert.match(business,/DANINI pomaže u oba smera/);
- assert.match(business,/Geschäfte mit Deutschland vorbereiten/);
+ assert.match(business,/Eine Kundenanfrage aus Deutschland/);
+ assert.match(business,/Dobili ste upit iz Nemačke/);
  assert.match(business,/DEMO · NIJE STVARNI KLIJENT/);
  assert.match(business,/DEMO · KEIN KUNDENPROJEKT/);
  assert.match(home,/DEMO · NIJE STVARNO VOZILO/);

@@ -79,7 +79,7 @@ try {
     assert.equal(file.status(),200);
     const contents=await file.text();
     assert.equal((contents.match(/^[1-7]\. /gm)||[]).length,7);
-    assert.ok(contents.includes(locale==='de'?'KI-GESTÜTZT':'AI KORIŠĆEN'));
+    assert.ok(contents.includes(locale==='de'?'KI-GESTÜTZT':'izrađeno uz podršku AI'));
     assert.equal(await page.locator('#auto-digital-products a[href*="gumroad.com"]').count(),0);
     const contrast=()=>freeButton.evaluate(el=>{
       const css=getComputedStyle(el);

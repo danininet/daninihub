@@ -1,5 +1,6 @@
 ---
 import type { Locale } from "../lib/content";
+import {daniniBrandLogo} from "../lib/danini-brand-logo";
 const {locale}=Astro.props as {locale:Locale};
 const de=locale==="de";
 ---
@@ -35,6 +36,9 @@ const de=locale==="de";
 <button type="button" data-rfq-save disabled>{de?"Speichern":"Sačuvaj"}</button>
 <button type="button" data-rfq-delete disabled>{de?"Löschen":"Obriši"}</button>
 <button type="button" data-rfq-json disabled>{de?"JSON herunterladen":"Preuzmi JSON"}</button>
+<button type="button" data-rfq-pdf disabled>{de?"PDF herunterladen":"Preuzmi PDF"}</button>
+<img data-rfq-logo src={daniniBrandLogo} alt="" hidden/>
+<p data-rfq-pdf-status role="status"></p>
 </div>
 <p data-rfq-status role="status"></p>
 </section>
@@ -63,11 +67,14 @@ let draftKind="offer";
 const workspace=section.querySelector<HTMLElement>("[data-rfq-workspace]")!;
 const rfqLogin=workspace.querySelector<HTMLElement>("[data-rfq-login]")!;
 const rfqControls=workspace.querySelector<HTMLElement>("[data-rfq-controls]")!;
-const rfqList=workspace.querySelector<HTMLSelectElement>("[data-rfq-list]")!;
+const rfqList=workspace.querySelector("[data-rfq-list]") as unknown as HTMLSelectElement;
 const rfqNew=workspace.querySelector<HTMLButtonElement>("[data-rfq-new]")!;
 const rfqSave=workspace.querySelector<HTMLButtonElement>("[data-rfq-save]")!;
 const rfqDelete=workspace.querySelector<HTMLButtonElement>("[data-rfq-delete]")!;
 const rfqJson=workspace.querySelector<HTMLButtonElement>("[data-rfq-json]")!;
+const rfqPdf=workspace.querySelector<HTMLButtonElement>("[data-rfq-pdf]")!;
+const pdfStatus=workspace.querySelector<HTMLElement>("[data-rfq-pdf-status]")!;
+let pdfBusy=false;
 const rfqStatus=workspace.querySelector<HTMLElement>("[data-rfq-status]")!;
 const language=workspace.dataset.lang==="de"?"de":"sr";
 const german=language==="de";
@@ -78,11 +85,12 @@ type RfqCase={id:string;updatedAt:number;fields:Fields};
 let records:RfqCase[]=[];
 let selectedId="", pendingId="", savedSnapshot="", busy=false, authenticated=false;
 function payload():Fields{return {language,service:service.value.trim(),quantity:quantity.value.trim(),unit:unit.value.trim(),extra:extra.value.trim(),destination:destination.value.trim(),requestedDate:requestedDate.value.trim()};}
-function snapshot(){const {language:ignored,...fields}=payload();return JSON.stringify(fields);}
+function snapshot(){const fields=payload();return JSON.stringify([fields.service,fields.quantity,fields.unit,fields.extra,fields.destination,fields.requestedDate]);}
 function rfqButtons(){
  rfqSave.disabled=busy||!authenticated||copy.disabled;
  rfqDelete.disabled=busy||!authenticated||!selectedId;
  rfqJson.disabled=busy||!authenticated||copy.disabled;
+ rfqPdf.disabled=pdfBusy||busy||!authenticated||copy.disabled;
  rfqList.disabled=rfqNew.disabled=busy||!authenticated;
 }
 function setBusy(value:boolean){busy=value;for(const field of Object.values(inputs))field.disabled=value;example.disabled=value||hasInput();rfqButtons();}
@@ -98,17 +106,18 @@ function refreshOptions(){
 }
 function loadRecord(item?:RfqCase){
  for(const [key,field] of Object.entries(inputs))field.value=item?item.fields[key as keyof typeof inputs]:key==="extra"?"0":"";
- selectedId=item?.id||"";pendingId="";exampleNotice.hidden=true;savedSnapshot=snapshot();update();refreshOptions();
+ selectedId=item?.id||"";pendingId="";exampleNotice.hidden=true;pdfStatus.replaceChildren();savedSnapshot=snapshot();update();refreshOptions();
 }
 function allowDiscard(){return snapshot()===savedSnapshot||confirm(tr("Nicht gespeicherte Änderungen verwerfen?","Odbaciti nesačuvane izmene?"));}
 async function rfqRequest(path="",method="GET",body?:Fields){
  const response=await fetch("/api/academy/rfq"+path,{method,credentials:"same-origin",cache:"no-store",headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});
  if(!response.ok)throw Object.assign(new Error("rfq_request_failed"),{status:response.status});
- return response.json();
+ return await response.json() as {cases?:RfqCase[];case?:RfqCase;deleted?:boolean};
 }
 function handleRfqError(error:unknown){
  const code=(error as {status?:number})?.status;
  if(code===401||code===404){
+  pdfStatus.replaceChildren();
   authenticated=false;records=[];selectedId="";pendingId="";refreshOptions();rfqControls.hidden=true;rfqLogin.hidden=code!==401;workspace.hidden=code===404;rfqButtons();
  }
  rfqStatus.textContent=code===409?tr("Vorgangslimit erreicht oder Konflikt. Es wurde nichts gespeichert.","Dostignut limit ili konflikt. Ništa nije sačuvano."):tr("Aktion nicht bestätigt. Bitte erneut versuchen.","Radnja nije potvrđena. Pokušajte ponovo.");
@@ -128,7 +137,7 @@ rfqSave.addEventListener("click",async()=>{
  try{
   const id=selectedId||pendingId||(pendingId=crypto.randomUUID());
   const result=await rfqRequest("/"+id,"PUT",payload());
-  if(result.case?.id!==id)throw Error("invalid_response");
+  if(!result.case||result.case.id!==id)throw Error("invalid_response");
   records=[result.case,...records.filter(x=>x.id!==id)];selectedId=id;pendingId="";savedSnapshot=snapshot();refreshOptions();
   rfqStatus.textContent=tr("Vorgang gespeichert.","Predmet je sačuvan.");
  }catch(error){handleRfqError(error);}finally{setBusy(false);}
@@ -146,6 +155,29 @@ rfqJson.addEventListener("click",()=>{
  if(!authenticated||busy||copy.disabled)return;
  const url=URL.createObjectURL(new Blob([JSON.stringify({schemaVersion:1,fields:payload(),draft:draft.value},null,2)],{type:"application/json"}));
  const a=document.createElement("a");a.href=url;a.download="DANINI-RFQ.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+rfqPdf.addEventListener("click",async()=>{
+ if(!authenticated||busy||copy.disabled||pdfBusy)return;
+ const data=payload(),draftText=draft.value;
+ pdfBusy=true;rfqButtons();pdfStatus.textContent=tr("PDF wird erstellt…","Pripremam PDF…");
+ try{
+  const moduleUrl="/js/danini-pdf-v1.js";
+  const {makeDaniniPdf,offerDaniniPdf}=await import(/* @vite-ignore */ moduleUrl);
+  const pdf=await makeDaniniPdf({
+   logo:workspace.querySelector("[data-rfq-logo]"),title:tr("RFQ – Arbeitsentwurf","RFQ – radni nacrt"),brand:"DANINI BUSINESS",de:german,
+   sections:[{heading:tr("Eingaben","Uneti podaci"),fields:[
+    {label:tr("Artikel / Leistung","Artikal / usluga"),value:data.service},
+    {label:tr("Menge / Stunden","Količina / sati"),value:data.quantity},
+    {label:tr("Lieferort","Mesto isporuke"),value:data.destination},
+    {label:tr("Wunschtermin","Željeni rok"),value:data.requestedDate},
+    {label:tr("Einzelpreis netto (EUR)","Jedinična cena bez PDV-a (EUR)"),value:data.unit},
+    {label:tr("Zusatzkosten netto (EUR)","Dodatni troškovi bez PDV-a (EUR)"),value:data.extra}
+   ]},{heading:tr("Deutscher Entwurf","Nemački nacrt"),fields:[{label:"",value:draftText}]}],
+   disclaimer:tr("Arbeitsentwurf. Keine Lieferzusage oder steuerliche Prüfung. Vor Verwendung prüfen. Nicht automatisch versendet.","Radni nacrt. Bez obećanja isporuke ili poreske provere. Proveriti pre korišćenja. Nije automatski poslat.")
+  });
+  offerDaniniPdf(pdf,{filename:"DANINI-RFQ-"+language.toUpperCase()+".pdf",status:pdfStatus,de:german});
+ }catch{pdfStatus.textContent=tr("PDF konnte nicht erstellt werden. Bitte erneut versuchen.","PDF nije napravljen. Pokušajte ponovo.");}
+ finally{pdfBusy=false;rfqButtons();}
 });
 function hasInput(){
  return [service,quantity,unit,destination,requestedDate].some(field=>field.value.trim())

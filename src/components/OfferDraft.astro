@@ -6,7 +6,7 @@ const de=locale==="de";
 <section id="offer-draft" class="offer-section" aria-labelledby="offer-title">
 <div class="wrap">
 <h2 id="offer-title">{de?"Anfrage klären oder Angebot entwerfen":"Razjasni upit ili napravi nacrt ponude"}</h2>
-<p>{de?"Ohne Preis erhalten Sie einen deutschen Antwortentwurf. Mit eingegebenem Preis berechnet das Werkzeug ein Angebot. Alles bleibt im Browser.":"Bez cene dobijate nemački nacrt odgovora. Ako unesete cenu, alat obračunava nacrt ponude. Podaci ostaju u pregledaču."}</p>
+<p>{de?"Ohne Preis erhalten Sie einen deutschen Antwortentwurf. Mit eingegebenem Preis berechnet das Werkzeug ein Angebot. Ohne ausdrückliches Speichern bleiben Ihre Eingaben im Browser.":"Bez cene dobijate nemački nacrt odgovora. Ako unesete cenu, alat obračunava nacrt ponude. Bez izričitog čuvanja podaci ostaju u pregledaču."}</p>
 <button type="button" data-example hidden>{de?"Beispiel testen: 100 Stück bis Freitag":"Probaj primer: 100 komada do petka"}</button>
 <div data-offer-tool data-invalid={de?"Bitte gültige Werte eingeben.":"Unesite ispravne vrednosti."} data-clarification={de?"Rückfragen vor dem Angebot. Kein Preis und keine Lieferzusage.":"Potpitanja pre ponude. Bez cene i bez obećanja isporuke."} data-copied={de?"Kopiert.":"Kopirano."} data-copy-error={de?"Bitte Text manuell kopieren.":"Kopirajte tekst ručno."}>
 <div class="offer-fields">
@@ -25,6 +25,19 @@ const de=locale==="de";
 <button type="button" data-download disabled>{de?"TXT herunterladen":"Preuzmi TXT"}</button>
 <p data-status role="status"></p>
 </div></div>
+<section data-rfq-workspace data-lang={locale} hidden aria-labelledby="rfq-workspace-title">
+<h3 id="rfq-workspace-title">{de?"Meine RFQ-Vorgänge":"Moji poslovni upiti"}</h3>
+<p data-rfq-login hidden>{de?"Zum Speichern melden Sie sich mit Ihrem bestehenden DANINI-Konto an. Laden Sie vorher bei Bedarf den TXT-Entwurf herunter.":"Za čuvanje se prijavite postojećim DANINI nalogom. Pre prijave po potrebi preuzmite TXT nacrt."} <a href={"/"+locale+"/akademija/builder/"}>{de?"Zur Anmeldung":"Prijava"}</a></p>
+<div data-rfq-controls hidden>
+<p>{de?"Nur nach Klick auf Speichern werden die Eingaben in Ihrem privaten Konto gespeichert. Keine vertraulichen Kundendokumente eingeben. Maximal 10 Vorgänge im Pilotbetrieb.":"Podaci se čuvaju u vašem privatnom nalogu tek klikom na Sačuvaj. Ne unosite poverljiva dokumenta kupaca. Najviše 10 predmeta u pilot režimu."}</p>
+<label>{de?"Gespeicherte Vorgänge":"Sačuvani predmeti"}<select data-rfq-list><option value="">{de?"Neuer Vorgang":"Novi predmet"}</option></select></label>
+<button type="button" data-rfq-new>{de?"Neu":"Novi"}</button>
+<button type="button" data-rfq-save disabled>{de?"Speichern":"Sačuvaj"}</button>
+<button type="button" data-rfq-delete disabled>{de?"Löschen":"Obriši"}</button>
+<button type="button" data-rfq-json disabled>{de?"JSON herunterladen":"Preuzmi JSON"}</button>
+</div>
+<p data-rfq-status role="status"></p>
+</section>
 <small>{de?"Lernwerkzeug, mit KI entwickelt. Keine steuerliche Prüfung. Entwurf vor Verwendung prüfen.":"Edukativni alat, razvijen uz AI. Bez poreske provere. Proverite nacrt pre korišćenja."}</small>
 <noscript>{de?"JavaScript erforderlich.":"Potreban je JavaScript."}</noscript>
 </div></section>
@@ -47,6 +60,93 @@ const section=root.closest<HTMLElement>("#offer-draft")!;
 const example=section.querySelector<HTMLButtonElement>("[data-example]")!;
 const exampleNotice=root.querySelector<HTMLElement>("[data-example-notice]")!;
 let draftKind="offer";
+const workspace=section.querySelector<HTMLElement>("[data-rfq-workspace]")!;
+const rfqLogin=workspace.querySelector<HTMLElement>("[data-rfq-login]")!;
+const rfqControls=workspace.querySelector<HTMLElement>("[data-rfq-controls]")!;
+const rfqList=workspace.querySelector<HTMLSelectElement>("[data-rfq-list]")!;
+const rfqNew=workspace.querySelector<HTMLButtonElement>("[data-rfq-new]")!;
+const rfqSave=workspace.querySelector<HTMLButtonElement>("[data-rfq-save]")!;
+const rfqDelete=workspace.querySelector<HTMLButtonElement>("[data-rfq-delete]")!;
+const rfqJson=workspace.querySelector<HTMLButtonElement>("[data-rfq-json]")!;
+const rfqStatus=workspace.querySelector<HTMLElement>("[data-rfq-status]")!;
+const language=workspace.dataset.lang==="de"?"de":"sr";
+const german=language==="de";
+const tr=(de:string,sr:string)=>german?de:sr;
+const inputs={service,quantity,unit,extra,destination,requestedDate};
+type Fields={language:"de"|"sr";service:string;quantity:string;unit:string;extra:string;destination:string;requestedDate:string};
+type RfqCase={id:string;updatedAt:number;fields:Fields};
+let records:RfqCase[]=[];
+let selectedId="", pendingId="", savedSnapshot="", busy=false, authenticated=false;
+function payload():Fields{return {language,service:service.value.trim(),quantity:quantity.value.trim(),unit:unit.value.trim(),extra:extra.value.trim(),destination:destination.value.trim(),requestedDate:requestedDate.value.trim()};}
+function snapshot(){const {language:ignored,...fields}=payload();return JSON.stringify(fields);}
+function rfqButtons(){
+ rfqSave.disabled=busy||!authenticated||copy.disabled;
+ rfqDelete.disabled=busy||!authenticated||!selectedId;
+ rfqJson.disabled=busy||!authenticated||copy.disabled;
+ rfqList.disabled=rfqNew.disabled=busy||!authenticated;
+}
+function setBusy(value:boolean){busy=value;for(const field of Object.values(inputs))field.disabled=value;example.disabled=value||hasInput();rfqButtons();}
+function refreshOptions(){
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=tr("Neuer Vorgang","Novi predmet");
+ rfqList.replaceChildren(placeholder);
+ for(const item of records){
+  const option=document.createElement("option");option.value=item.id;
+  option.textContent=(item.fields.service||tr("Anfrage","Upit")).slice(0,80)+" · "+new Date(item.updatedAt).toLocaleString(german?"de-DE":"sr-Latn");
+  rfqList.append(option);
+ }
+ rfqList.value=selectedId;
+}
+function loadRecord(item?:RfqCase){
+ for(const [key,field] of Object.entries(inputs))field.value=item?item.fields[key as keyof typeof inputs]:key==="extra"?"0":"";
+ selectedId=item?.id||"";pendingId="";exampleNotice.hidden=true;savedSnapshot=snapshot();update();refreshOptions();
+}
+function allowDiscard(){return snapshot()===savedSnapshot||confirm(tr("Nicht gespeicherte Änderungen verwerfen?","Odbaciti nesačuvane izmene?"));}
+async function rfqRequest(path="",method="GET",body?:Fields){
+ const response=await fetch("/api/academy/rfq"+path,{method,credentials:"same-origin",cache:"no-store",headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});
+ if(!response.ok)throw Object.assign(new Error("rfq_request_failed"),{status:response.status});
+ return response.json();
+}
+function handleRfqError(error:unknown){
+ const code=(error as {status?:number})?.status;
+ if(code===401||code===404){
+  authenticated=false;records=[];selectedId="";pendingId="";refreshOptions();rfqControls.hidden=true;rfqLogin.hidden=code!==401;workspace.hidden=code===404;rfqButtons();
+ }
+ rfqStatus.textContent=code===409?tr("Vorgangslimit erreicht oder Konflikt. Es wurde nichts gespeichert.","Dostignut limit ili konflikt. Ništa nije sačuvano."):tr("Aktion nicht bestätigt. Bitte erneut versuchen.","Radnja nije potvrđena. Pokušajte ponovo.");
+}
+async function initializeRfq(){
+ try{
+  const result=await rfqRequest();
+  if(!Array.isArray(result.cases))return;
+  records=result.cases;authenticated=true;workspace.hidden=false;rfqControls.hidden=false;refreshOptions();rfqButtons();
+ }catch(error){if((error as {status?:number})?.status===401){workspace.hidden=false;rfqLogin.hidden=false;}}
+}
+rfqList.addEventListener("change",()=>{const id=rfqList.value;if(!allowDiscard()){rfqList.value=selectedId;return;}loadRecord(records.find(x=>x.id===id));rfqStatus.textContent="";});
+rfqNew.addEventListener("click",()=>{if(allowDiscard()){loadRecord();rfqStatus.textContent="";service.focus();}});
+rfqSave.addEventListener("click",async()=>{
+ if(!authenticated||busy||copy.disabled)return;
+ setBusy(true);
+ try{
+  const id=selectedId||pendingId||(pendingId=crypto.randomUUID());
+  const result=await rfqRequest("/"+id,"PUT",payload());
+  if(result.case?.id!==id)throw Error("invalid_response");
+  records=[result.case,...records.filter(x=>x.id!==id)];selectedId=id;pendingId="";savedSnapshot=snapshot();refreshOptions();
+  rfqStatus.textContent=tr("Vorgang gespeichert.","Predmet je sačuvan.");
+ }catch(error){handleRfqError(error);}finally{setBusy(false);}
+});
+rfqDelete.addEventListener("click",async()=>{
+ if(!authenticated||busy||!selectedId||!confirm(tr("Diesen Vorgang endgültig löschen?","Trajno obrisati ovaj predmet?")))return;
+ const id=selectedId;setBusy(true);
+ try{
+  const result=await rfqRequest("/"+id,"DELETE");
+  if(result.deleted!==true)throw Error("invalid_response");
+  records=records.filter(x=>x.id!==id);loadRecord();rfqStatus.textContent=tr("Vorgang gelöscht.","Predmet je obrisan.");
+ }catch(error){handleRfqError(error);}finally{setBusy(false);}
+});
+rfqJson.addEventListener("click",()=>{
+ if(!authenticated||busy||copy.disabled)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify({schemaVersion:1,fields:payload(),draft:draft.value},null,2)],{type:"application/json"}));
+ const a=document.createElement("a");a.href=url;a.download="DANINI-RFQ.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
 function hasInput(){
  return [service,quantity,unit,destination,requestedDate].some(field=>field.value.trim())
   || (extra.value.trim()!=="" && extra.value.trim()!=="0");
@@ -70,7 +170,8 @@ function update(){
  total.textContent=result?.total??"—";
  copy.disabled=download.disabled=!result;
  const started=hasInput();
- example.disabled=started;
+ example.disabled=busy||started;
+ rfqButtons();
  status.textContent=result?.kind==="clarification"?(root.dataset.clarification??""):!result&&started?(root.dataset.invalid??""):"";
 }
 example.hidden=false;
@@ -82,7 +183,9 @@ root.addEventListener("input",()=>{
 copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(draft.value);status.textContent=root.dataset.copied??"";}catch{draft.select();status.textContent=root.dataset.copyError??"";}});
 download.addEventListener("click",()=>{const url=URL.createObjectURL(new Blob([draft.value],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=draftKind==="clarification"?"DANINI-Rueckfrage.txt":"DANINI-Angebotsentwurf.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 update();
+savedSnapshot=snapshot();
 if(new URLSearchParams(location.search).get("primer")==="100") loadExample(false);
+void initializeRfq();
 }
 </script>
 <style>
@@ -90,9 +193,10 @@ if(new URLSearchParams(location.search).get("primer")==="100") loadExample(false
 [data-offer-tool]{display:grid;grid-template-columns:1fr 1fr;gap:24px;background:white;border:1px solid #cad7e2;border-radius:16px;padding:clamp(16px,3vw,32px)}
 .offer-fields,.offer-result{min-width:0}.offer-result,[data-draft]{scroll-margin-top:100px}
 .offer-section [data-example]:not([hidden]){margin:0 0 16px}.offer-section [data-example-notice]{color:#284760;font-weight:600;margin:0 0 12px}.offer-section label{display:block;font-weight:700;margin-bottom:12px}
-.offer-section input,.offer-section textarea{display:block;width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #829ba8;border-radius:8px;color:#142b43;background:white}
+.offer-section input,.offer-section textarea,.offer-section select{display:block;width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #829ba8;border-radius:8px;color:#142b43;background:white}
 .offer-section :is(input,textarea)::placeholder{color:var(--danini-muted);opacity:1}
 .offer-section button{font:inherit;padding:12px;margin:4px;border:1px solid #07584f;border-radius:8px;background:#07584f;color:white;cursor:pointer}
 .offer-section button:disabled{background:#e5edf2;border-color:#a4b7c4;color:#405469;cursor:not-allowed}.offer-section :is(input,textarea,button):focus-visible{outline:3px solid #146ba2;outline-offset:3px}
+[data-rfq-workspace]{margin-top:24px;padding:clamp(16px,3vw,28px);background:#fff;border:1px solid #cad7e2;border-radius:16px}[data-rfq-workspace][hidden],[data-rfq-controls][hidden],[data-rfq-login][hidden]{display:none!important}
 [data-total]{font-size:1.6rem}@media(max-width:680px){[data-offer-tool]{grid-template-columns:minmax(0,1fr)}}
 </style>

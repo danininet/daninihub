@@ -7,6 +7,7 @@ const de=locale==="de";
 <div class="wrap">
 <h2 id="offer-title">{de?"Anfrage klären oder Angebot entwerfen":"Razjasni upit ili napravi nacrt ponude"}</h2>
 <p>{de?"Ohne Preis erhalten Sie einen deutschen Antwortentwurf. Mit eingegebenem Preis berechnet das Werkzeug ein Angebot. Alles bleibt im Browser.":"Bez cene dobijate nemački nacrt odgovora. Ako unesete cenu, alat obračunava nacrt ponude. Podaci ostaju u pregledaču."}</p>
+<button type="button" data-example hidden>{de?"Beispiel testen: 100 Stück bis Freitag":"Probaj primer: 100 komada do petka"}</button>
 <div data-offer-tool data-invalid={de?"Bitte gültige Werte eingeben.":"Unesite ispravne vrednosti."} data-clarification={de?"Rückfragen vor dem Angebot. Kein Preis und keine Lieferzusage.":"Potpitanja pre ponude. Bez cene i bez obećanja isporuke."} data-copied={de?"Kopiert.":"Kopirano."} data-copy-error={de?"Bitte Text manuell kopieren.":"Kopirajte tekst ručno."}>
 <div class="offer-fields">
 <label>{de?"Artikel oder Leistung auf Deutsch":"Artikal ili usluga na nemačkom"}<textarea data-service maxlength="500" rows="3"></textarea></label>
@@ -16,7 +17,8 @@ const de=locale==="de";
 <label>{de?"Einzelpreis netto (EUR)":"Jedinična cena bez PDV-a (EUR)"}<input data-unit inputmode="decimal"/></label>
 <label>{de?"Zusatzkosten netto (EUR)":"Dodatni troškovi bez PDV-a (EUR)"}<input data-extra inputmode="decimal" value="0"/></label>
 </div>
-<div class="offer-result">
+<div class="offer-result" id="offer-draft-result">
+<p data-example-notice hidden>{de?"Fiktives Beispiel: Der Entwurf ist kostenlos. Nichts wird verschickt. Ändern Sie die Eingaben, um Ihren eigenen Fall zu testen.":"Probni primer: nacrt je besplatan i ništa se ne šalje. Izmenite polja da isprobate svoj upit."}</p>
 <p data-total-row hidden>{de?"Gesamtbetrag netto":"Ukupno bez PDV-a"}: <strong data-total>—</strong></p>
 <label>{de?"Deutscher Entwurf":"Nemački nacrt"}<textarea data-draft readonly rows="12"></textarea></label>
 <button type="button" data-copy disabled>{de?"Kopieren":"Kopiraj"}</button>
@@ -41,7 +43,25 @@ const total=root.querySelector<HTMLElement>("[data-total]")!;
 const copy=root.querySelector<HTMLButtonElement>("[data-copy]")!;
 const download=root.querySelector<HTMLButtonElement>("[data-download]")!;
 const status=root.querySelector<HTMLElement>("[data-status]")!;
+const section=root.closest<HTMLElement>("#offer-draft")!;
+const example=section.querySelector<HTMLButtonElement>("[data-example]")!;
+const exampleNotice=root.querySelector<HTMLElement>("[data-example-notice]")!;
 let draftKind="offer";
+function hasInput(){
+ return [service,quantity,unit,destination,requestedDate].some(field=>field.value.trim())
+  || (extra.value.trim()!=="" && extra.value.trim()!=="0");
+}
+function loadExample(focus:boolean){
+ if(hasInput()) return;
+ quantity.value="100";
+ requestedDate.value="Freitag";
+ exampleNotice.hidden=false;
+ update();
+ if(focus){
+  draft.focus({preventScroll:true});
+  draft.scrollIntoView({block:"start"});
+ }
+}
 function update(){
  const result=offerDraft(service.value,quantity.value,unit.value,extra.value,{destination:destination.value,requestedDate:requestedDate.value});
  draft.value=result?.text??"";
@@ -49,19 +69,27 @@ function update(){
  totalRow.hidden=result?.kind!=="offer";
  total.textContent=result?.total??"—";
  copy.disabled=download.disabled=!result;
- const started=[service,quantity,unit,destination,requestedDate].some(field=>field.value.trim());
+ const started=hasInput();
+ example.disabled=started;
  status.textContent=result?.kind==="clarification"?(root.dataset.clarification??""):!result&&started?(root.dataset.invalid??""):"";
 }
-root.addEventListener("input",update);
+example.hidden=false;
+example.addEventListener("click",()=>loadExample(true));
+root.addEventListener("input",()=>{
+ exampleNotice.hidden=true;
+ update();
+});
 copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(draft.value);status.textContent=root.dataset.copied??"";}catch{draft.select();status.textContent=root.dataset.copyError??"";}});
 download.addEventListener("click",()=>{const url=URL.createObjectURL(new Blob([draft.value],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=draftKind==="clarification"?"DANINI-Rueckfrage.txt":"DANINI-Angebotsentwurf.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 update();
+if(new URLSearchParams(location.search).get("primer")==="100") loadExample(false);
 }
 </script>
 <style>
 .offer-section{--danini-muted:var(--danini-muted-light,#475569);color-scheme:light;padding:48px 0;background:#eaf1f6;color:#142b43;scroll-margin-top:100px}
 [data-offer-tool]{display:grid;grid-template-columns:1fr 1fr;gap:24px;background:white;border:1px solid #cad7e2;border-radius:16px;padding:clamp(16px,3vw,32px)}
-.offer-fields,.offer-result{min-width:0}.offer-section label{display:block;font-weight:700;margin-bottom:12px}
+.offer-fields,.offer-result{min-width:0}.offer-result,[data-draft]{scroll-margin-top:100px}
+.offer-section [data-example]:not([hidden]){margin:0 0 16px}.offer-section [data-example-notice]{color:#284760;font-weight:600;margin:0 0 12px}.offer-section label{display:block;font-weight:700;margin-bottom:12px}
 .offer-section input,.offer-section textarea{display:block;width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #829ba8;border-radius:8px;color:#142b43;background:white}
 .offer-section :is(input,textarea)::placeholder{color:var(--danini-muted);opacity:1}
 .offer-section button{font:inherit;padding:12px;margin:4px;border:1px solid #07584f;border-radius:8px;background:#07584f;color:white;cursor:pointer}

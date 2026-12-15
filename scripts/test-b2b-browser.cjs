@@ -2,6 +2,7 @@
 const { chromium } = require("@playwright/test");
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
+const testOfferDemo = require("./test-b2b-offer-demo.cjs");
 
 /**
  * Bilingual DANINI brand + Business browser smoke against local Wrangler.
@@ -17,6 +18,7 @@ const assert = require("node:assert/strict");
   fs.mkdirSync("outputs/b2b", { recursive: true });
   const results = [];
   try {
+    await testOfferDemo(browser, "http://127.0.0.1:4321/");
     // Native submissions must never expose personal data in URL when JS is blocked.
     for (const locale of ["de", "sr"]) {
       const noJs = await browser.newPage({javaScriptEnabled:false,viewport:{width:390,height:820}});

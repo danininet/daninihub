@@ -41,7 +41,7 @@ for(const lang of ['de','sr']){
   assert.doesNotMatch(products,/danininet\.gumroad\.com|19,90 €|9,90 €/);
   const handout=fs.readFileSync(path.join(dist,material),'utf8');
   assert.equal((handout.match(/^[1-7]\. /gm)||[]).length,7);
-  assert.ok(handout.includes(lang==='de'?'KI-GESTÜTZT':'AI KORIŠĆEN'));
+  assert.ok(handout.includes(lang==='de'?'KI-GESTÜTZT':'izrađeno uz podršku AI'));
   linkPresent(products,lang,'auto-praxisfall-anzahlung');
   assert.ok(products.includes('/'+lang+'/akademija/builder/'),'Active free Builder missing from catalog');
   assert.ok(!products.includes('Öffentlicher Verkauf deaktiviert')&&!products.includes('Javna prodaja isključena'),'Inactive paid purchase presented as active catalog item');

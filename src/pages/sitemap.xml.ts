@@ -4,6 +4,8 @@ import { srBusinessEvergreen } from "../lib/sr-business-evergreen";
 import { verticals } from "../lib/content";
 export function GET() {
   const urls = [
+    "https://daninihub.com/sr/wissen/radi-li-posao-bez-ai/",
+    "https://daninihub.com/de/wissen/laeuft-dein-betrieb-ohne-ki/",
     "https://daninihub.com/sr/wissen/javne-nabavke-nemacka-balkan-vodic/",
     "https://daninihub.com/de/ueber-danini/",
     "https://daninihub.com/de/danini-methode/",

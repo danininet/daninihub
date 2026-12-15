@@ -51,7 +51,7 @@ function request(port,host,url,method='GET',body){
    assert.equal(file.status,200,material);
    assert.match(file.headers['content-type'],/^text\/plain/i);
    assert.equal((file.body.match(/^[1-7]\. /gm)||[]).length,7);
-   assert.ok(file.body.includes(disclosure),material+' AI disclosure missing');
+   assert.ok(file.body.includes(locale==='de'?disclosure:'izrađeno uz podršku AI'),material+' AI disclosure missing');
    for(const slug of ['auto-check/','wissen/produkte/','wissen/auto-praxisfall-anzahlung/']){
     const page=await request(port,'daninihub.com',prefix+slug);
     assert.equal(page.status,200,prefix+slug);

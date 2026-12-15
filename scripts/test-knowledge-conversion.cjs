@@ -29,7 +29,7 @@ for(const lang of ['de','sr']){
   assert.match(hub,/AutoDanini/);
   assert.match(hub,/DANINI Business/);
   assert.match(hub,/DANINI_Kartica_01_Salon_Auto_Bez_Osobe\.jpg/,'Owned visual not used');
-  assert.match(checklist,/window\.print\(\)/,'Print-to-PDF action absent');
+  assert.match(checklist,/data-checklist-pdf(?:[=>\s])/,'Direct PDF download action absent');
   assert.match(checklist,/cl-square/,'Actual checkbox design absent');
   const count=(checklist.match(/class="cl-square"/g)||[]).length;
   assert.equal(count,12,'Must have exactly 12 checklist items in '+lang);

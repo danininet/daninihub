@@ -87,7 +87,7 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.equal(handout.status, 200, material);
     assert.match(handout.headers['content-type'], /^text\/plain/i);
     assert.equal((handout.text.match(/^[1-7]\. /gm) || []).length, 7);
-    assert.ok(handout.text.includes(disclosure), 'handout AI disclosure');
+    assert.ok(handout.text.includes(lang === 'de' ? disclosure : 'izrađeno uz podršku AI'), 'handout AI disclosure');
     for (const slug of ['auto-check/', 'wissen/produkte/']) {
       const page = await onHost(primary, prefix + slug);
       assert.equal(page.status, 200);

@@ -431,6 +431,24 @@ if(root){
    'timeout-callback':()=>pilotState(pilotCopy.expired,false,true)
   });
  }
+ // Carry only a short-lived project pointer across the two same-origin Builder pages.
+ // The target resolves it through the authenticated projects API, never through the URL.
+ const projectHandoffKey='danini-builder-open-project-v1';
+ const pageLanguage=de?'de':'sr';
+ function consumeProjectHandoff(){
+  try{
+   const handoff=JSON.parse(sessionStorage.getItem(projectHandoffKey)||'null');
+   if(handoff?.language!==pageLanguage)return null;
+   sessionStorage.removeItem(projectHandoffKey);
+   return typeof handoff.id==='string'&&/^[a-f0-9-]{36}$/i.test(handoff.id)
+    && handoff.expires>Date.now()?handoff.id:null;
+  }catch{return null}
+ }
+ async function resumeProjectHandoff(){
+  const id=consumeProjectHandoff();
+  if(!id)return;
+  try{await openProject(id,true)}catch{notice(i18n.generic)}
+ }
  const pilotStatus=$('pilot-login-status'),pilotRetry=$('pilot-login-retry');
  const pilotSubmit=$('login-form').querySelector('button[type="submit"]');
  const pilotCopy=de?{
@@ -475,7 +493,7 @@ if(root){
    siteKey=config.siteKey;
    const session=await api('session');
    if(session.authenticated){
-    show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);return;
+    show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);await resumeProjectHandoff();return;
    }
    show('signin',true);
    try{await loadTurnstile()}
@@ -489,11 +507,18 @@ if(root){
   const data=await api('projects');const list=$('project-list');list.replaceChildren();
   if($('dashboard-project-count'))$('dashboard-project-count').textContent=data.projects.length+' / 3';
   if(!data.projects.length)list.append(append('p',i18n.noProjects));
-  for(const project of data.projects){const button=append('button',project.title+' · '+project.language.toUpperCase(),'bb-project');button.type='button';button.onclick=()=>openProject(project.id);list.append(button)}
+  for(const project of data.projects){const button=append('button',project.title+' · '+project.language.toUpperCase(),'bb-project');button.type='button';button.onclick=()=>openProject(project.id).catch(()=>notice(i18n.generic));list.append(button)}
  }
- async function openProject(id){
+ async function openProject(id,resuming=false){
   if(!canLeaveEditor())return;
-  const data=await api('projects/'+id);selected=data.project;stage='niche';show('editor',true);renderEditor();editorFeedback('');
+  const {project}=await api('projects/'+id);
+  if(!resuming&&(project.language==='sr'||project.language==='de')&&project.language!==pageLanguage){
+   try{sessionStorage.setItem(projectHandoffKey,JSON.stringify({id,language:project.language,expires:Date.now()+120000}))}catch{}
+   location.assign('/'+project.language+'/akademija/builder/');
+   return;
+  }
+  selected=project;stage='niche';show('editor',true);renderEditor();editorFeedback('');
+  if(resuming)focusEditorStage();
  }
  let savingStep=false;
  function editorFields(){const fields={};for(const el of $('step-fields').querySelectorAll('textarea'))if(el.value.trim())fields[el.name]=el.value.trim();return fields}
@@ -573,7 +598,7 @@ if(root){
   event.preventDefault();if(loginBusy)return;
   loginBusy=true;const button=$('verify-form').querySelector('button[type="submit"]');button.disabled=true;
   try{
-   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);
+   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);await resumeProjectHandoff();
   }catch(error){loginFeedback(error);$('verify-feedback').textContent=$('login-feedback').textContent}
   finally{loginBusy=false;button.disabled=false}
  });
@@ -645,7 +670,7 @@ if(root){
  $('delete-project').addEventListener('click',async()=>{if(savingStep||!selected||!confirm(i18n.confirmDelete))return;try{
   await api('projects/'+selected.id,'DELETE');selected=null;show('editor',false);await refresh();notice(i18n.deleted);
  }catch{notice(i18n.generic)}});
- $('logout').addEventListener('click',async()=>{if(!canLeaveEditor())return;try{await api('logout','POST',{});selected=null;show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await loadTurnstile();notice(i18n.ready)}catch{notice(i18n.generic)}});
+ $('logout').addEventListener('click',async()=>{if(!canLeaveEditor())return;try{await api('logout','POST',{});selected=null;show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await initializePilot()}catch{notice(i18n.generic)}});
  $('delete-account').addEventListener('click',async()=>{
   const message=de?'Konto und alle gespeicherten Projekte unwiderruflich löschen? Exportieren Sie vorher Ihre Daten.':'Trajno obrisati nalog i sve sačuvane projekte? Prvo izvezi potrebne podatke.';
   if(!confirm(message))return;

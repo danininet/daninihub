@@ -29,7 +29,7 @@ for(const lang of ['de','sr']){
   assert.match(hub,/AutoDanini/);
   assert.match(hub,/DANINI Business/);
   assert.match(hub,/DANINI_Kartica_01_Salon_Auto_Bez_Osobe\.jpg/,'Owned visual not used');
-  assert.match(checklist,/window\.print\(\)/,'Print-to-PDF action absent');
+  assert.match(checklist,/data-checklist-pdf(?:[=>\s])/,'Direct PDF download action absent');
   assert.match(checklist,/cl-square/,'Actual checkbox design absent');
   const count=(checklist.match(/class="cl-square"/g)||[]).length;
   assert.equal(count,12,'Must have exactly 12 checklist items in '+lang);
@@ -41,7 +41,7 @@ for(const lang of ['de','sr']){
   assert.doesNotMatch(products,/danininet\.gumroad\.com|19,90 €|9,90 €/);
   const handout=fs.readFileSync(path.join(dist,material),'utf8');
   assert.equal((handout.match(/^[1-7]\. /gm)||[]).length,7);
-  assert.ok(handout.includes(lang==='de'?'KI-GESTÜTZT':'AI KORIŠĆEN'));
+  assert.ok(handout.includes(lang==='de'?'KI-GESTÜTZT':'izrađeno uz podršku AI'));
   linkPresent(products,lang,'auto-praxisfall-anzahlung');
   assert.ok(products.includes('/'+lang+'/akademija/builder/'),'Active free Builder missing from catalog');
   assert.ok(!products.includes('Öffentlicher Verkauf deaktiviert')&&!products.includes('Javna prodaja isključena'),'Inactive paid purchase presented as active catalog item');

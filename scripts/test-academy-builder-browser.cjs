@@ -103,6 +103,18 @@ async function scenario(browser, language, width) {
   await page.locator('#project-list button').click();
   await page.waitForFunction(() => document.querySelector('.bb-tab[aria-pressed="true"]')?.textContent.startsWith('1.') && document.querySelector('#field-a')?.value === 'Original niche pitanje');
   assert.equal(await page.locator('#field-a').inputValue(),'Original niche pitanje');
+  // The account lists both languages; the opened project's stored language must win.
+  const other=language==='sr'?'de':'sr';
+  await page.goto(BASE+'/'+other+'/akademija/builder/',{waitUntil:'domcontentloaded'});
+  await page.locator('#project-list button').click();
+  await page.waitForURL('**/'+language+'/akademija/builder/',{timeout:5000});
+  await page.locator('#editor').waitFor({state:'visible'});
+  assert.equal(await page.locator('#field-a').inputValue(),'Original niche pitanje');
+  assert.match(await page.locator('#stage-help').innerText(),language==='sr'?/Razdvoji proverene činjenice/:/Recherchierte Fakten/);
+  assert.match(await page.locator('#step-save-next').innerText(),language==='sr'?/Sačuvaj i nastavi/:/Speichern/);
+  assert.equal(await page.locator('.bb-tab').count(),6);
+  assert.equal(new URL(page.url()).search,'','Project identifiers must not enter the URL');
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('danini-builder-open-project-v1')),null);
   let exported;
   const downloadWait=page.waitForEvent('download');
   await page.locator('#export').click();

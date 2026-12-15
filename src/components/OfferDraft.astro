@@ -96,12 +96,13 @@ function rfqButtons(){
 function setBusy(value:boolean){busy=value;for(const field of Object.values(inputs))field.disabled=value;example.disabled=value||hasInput();rfqButtons();}
 function refreshOptions(){
  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=tr("Neuer Vorgang","Novi predmet");
- rfqList.replaceChildren(placeholder);
+ const options=[placeholder];
  for(const item of records){
   const option=document.createElement("option");option.value=item.id;
   option.textContent=(item.fields.service||tr("Anfrage","Upit")).slice(0,80)+" · "+new Date(item.updatedAt).toLocaleString(german?"de-DE":"sr-Latn");
-  rfqList.append(option);
+  options.push(option);
  }
+ rfqList.replaceChildren(...options);
  rfqList.value=selectedId;
 }
 function loadRecord(item?:RfqCase){

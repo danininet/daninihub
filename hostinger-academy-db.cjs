@@ -17,6 +17,12 @@ const schema = [
     PRIMARY KEY (project_id, step),
     FOREIGN KEY (project_id) REFERENCES academy_projects(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS academy_rfq_cases (
+    id CHAR(36) PRIMARY KEY, owner_user_id CHAR(36) NOT NULL,
+    content_json TEXT NOT NULL, updated_at BIGINT NOT NULL,
+    INDEX academy_rfq_owner_updated (owner_user_id, updated_at),
+    FOREIGN KEY (owner_user_id) REFERENCES academy_users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS academy_login_challenges (
     id CHAR(36) PRIMARY KEY, email_hash CHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,
     attempts INT NOT NULL DEFAULT 0, expires_at BIGINT NOT NULL, consumed_at BIGINT,
@@ -91,6 +97,23 @@ function createAcademyDatabase(pool) {
               return inserted;
             });
           }
+          if (query.startsWith('INSERT INTO academy_rfq_cases (')) {
+            return transaction(pool, async connection => {
+              const [id,owner,content,updated,limit]=args;
+              const [owners]=await connection.execute('SELECT id FROM academy_users WHERE id=? FOR UPDATE',[owner]);
+              if(!owners.length)return {affectedRows:0};
+              const [existing]=await connection.execute('SELECT owner_user_id FROM academy_rfq_cases WHERE id=? FOR UPDATE',[id]);
+              if(existing.length){
+                if(existing[0].owner_user_id!==owner)return {affectedRows:0};
+                await connection.execute('UPDATE academy_rfq_cases SET content_json=?,updated_at=? WHERE id=? AND owner_user_id=?',[content,updated,id,owner]);
+                return {affectedRows:1};
+              }
+              const [cases]=await connection.execute('SELECT id FROM academy_rfq_cases WHERE owner_user_id=? LIMIT ?',[owner,limit]);
+              if(cases.length>=limit)return {affectedRows:0};
+              const [inserted]=await connection.execute(query,args.slice(0,4));
+              return inserted;
+            });
+          }
           if (query.startsWith('INSERT INTO academy_project_steps(')) {
             const [step, content, updated, projectId, owner] = args;
             const [result] = await pool.execute(
@@ -120,7 +143,7 @@ function createAcademyDatabase(pool) {
 // Production gets its own physical tables, preserving the existing staging workspace.
 function academyTableScope(pool, production = false) {
   if (!production) return pool;
-  const map = sql => sql.replace(/\bacademy_(users|projects|project_steps|login_challenges|sessions|rate_buckets)\b/g, 'danini_public_academy_$1');
+  const map = sql => sql.replace(/\bacademy_(users|projects|project_steps|rfq_cases|login_challenges|sessions|rate_buckets)\b/g, 'danini_public_academy_$1');
   const scoped = connection => ({
     execute(sql, args) { return connection.execute(map(sql), args); },
     beginTransaction: () => connection.beginTransaction(),

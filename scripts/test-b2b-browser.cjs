@@ -96,6 +96,21 @@ const assert = require("node:assert/strict");
         assert.equal(business.formAvailable,false,locale+" no individual Business form");
         assert.ok(business.fallbackEmail,locale+" Business pilot contact");
 
+        const offer = page.locator('#offer-draft');
+        const contrastPairs = await offer.evaluate(root => {
+          const luminance = color => color.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number)
+            .map(n => { n /= 255; return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; })
+            .reduce((sum,n,i) => sum + n * [0.2126,0.7152,0.0722][i],0);
+          return [['.wrap > p',root],['[data-total-row]',root.querySelector('[data-offer-tool]')],['[data-status]',root.querySelector('[data-offer-tool]')]].map(([selector,surface]) => {
+            const a=luminance(getComputedStyle(root.querySelector(selector)).color);
+            const b=luminance(getComputedStyle(surface).backgroundColor);
+            return [selector,(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)];
+          });
+        });
+        for (const [selector,ratio] of contrastPairs) {
+          assert.ok(ratio >= 4.5, locale + ' offer tool ' + selector + ' contrast ' + ratio.toFixed(2) + ':1');
+        }
+
         const infoColor = await page.locator(".b-extra-grid p:not(.b-eyebrow)").evaluate(el => getComputedStyle(el).color);
         const channels = (infoColor.match(/[0-9.]+/g) || []).slice(0, 3).map(Number);
         assert.equal(channels.length, 3, locale + " supplemental copy CSS color");

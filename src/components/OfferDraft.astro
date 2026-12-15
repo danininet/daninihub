@@ -59,11 +59,12 @@ update();
 }
 </script>
 <style>
-.offer-section{padding:48px 0;background:#eaf1f6;color:#142b43;scroll-margin-top:100px}
+.offer-section{--danini-muted:var(--danini-muted-light,#475569);color-scheme:light;padding:48px 0;background:#eaf1f6;color:#142b43;scroll-margin-top:100px}
 [data-offer-tool]{display:grid;grid-template-columns:1fr 1fr;gap:24px;background:white;border:1px solid #cad7e2;border-radius:16px;padding:clamp(16px,3vw,32px)}
 .offer-fields,.offer-result{min-width:0}.offer-section label{display:block;font-weight:700;margin-bottom:12px}
 .offer-section input,.offer-section textarea{display:block;width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #829ba8;border-radius:8px;color:#142b43;background:white}
+.offer-section :is(input,textarea)::placeholder{color:var(--danini-muted);opacity:1}
 .offer-section button{font:inherit;padding:12px;margin:4px;border:1px solid #07584f;border-radius:8px;background:#07584f;color:white;cursor:pointer}
-.offer-section button:disabled{opacity:.55;cursor:not-allowed}.offer-section :is(input,textarea,button):focus-visible{outline:3px solid #146ba2;outline-offset:3px}
+.offer-section button:disabled{background:#e5edf2;border-color:#a4b7c4;color:#405469;cursor:not-allowed}.offer-section :is(input,textarea,button):focus-visible{outline:3px solid #146ba2;outline-offset:3px}
 [data-total]{font-size:1.6rem}@media(max-width:680px){[data-offer-tool]{grid-template-columns:minmax(0,1fr)}}
 </style>

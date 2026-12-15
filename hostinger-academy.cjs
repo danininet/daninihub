@@ -19,6 +19,8 @@ function academyContext(env, hostname) {
     (staging || secret !== env.ACADEMY_AUTH_SECRET);
   return {production: !staging, origin, env: {
     ACADEMY_AUTH_ENABLED: enabled ? 'true' : 'false',
+    // RFQ remains off unless separately approved; staging and live are independent.
+    ACADEMY_RFQ_ENABLED: (staging ? env.HOSTINGER_RFQ_TEST_ENABLED : env.HOSTINGER_RFQ_PUBLIC_ENABLED) === 'true' ? 'true' : 'false',
     ACADEMY_INVITE_ONLY: 'true',
     ACADEMY_AUTH_SECRET: secret,
     MAIL_TEST_RECIPIENTS: recipients.join(','),
@@ -71,7 +73,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       return res.status(503).json({ error: 'academy_service_unavailable' });
     }
   };
-  app.all(/^\/api\/academy\/(?:config|auth\/(?:start|verify)|session|logout|account|projects(?:\/[0-9a-f-]{36}(?:\/export|\/steps\/[a-z_]+)?)?)$/, (req, res, next) => {
+  app.all(/^\/api\/academy\/(?:config|auth\/(?:start|verify)|session|logout|account|rfq(?:\/[0-9a-f-]{36})?|projects(?:\/[0-9a-f-]{36}(?:\/export|\/steps\/[a-z_]+)?)?)$/, (req, res, next) => {
     const ctx = academyContext(env, req.hostname);
     if (!ctx) return res.sendStatus(404);
     if (!['GET', 'HEAD', 'POST', 'PUT', 'DELETE'].includes(req.method)) return res.sendStatus(405);

@@ -22,6 +22,8 @@ const canonical = new URL(
   "https://daninihub.com",
 );
 const isDe = locale === "de";
+const supportTopic = slug === "business" ? "draft" :
+  slug === "wissen/checkliste" ? "pdf" : slug === "akademija/builder" ? "login" : "";
 const localizedSlug = (language: "de" | "sr") => {
   if (["ueber-danini", "o-danini"].includes(slug)) return language === "de" ? "ueber-danini" : "o-danini";
   if (["danini-methode", "danini-metoda"].includes(slug)) return language === "de" ? "danini-methode" : "danini-metoda";
@@ -75,8 +77,17 @@ const localizedSlug = (language: "de" | "sr") => {
     <Header locale={locale} slug={slug} />
     <main id="main">
       <slot />
+      {supportTopic && <aside class="wrap danini-support-link" aria-label={isDe?"Technische Hilfe":"Tehnička pomoć"}>
+        <a href={`/${locale}/support/#${supportTopic}`}>{isDe?"Probleme mit diesem Werkzeug? Hier finden Sie Hilfe.":"Nešto ne radi? Otvorite pomoć za ovaj alat."}</a>
+      </aside>}
     </main>
     <SiteAssistant locale={locale} />
     <Footer locale={locale} />
   </body>
 </html>
+
+<style>
+.danini-support-link{padding-block:20px;background:#fff;color:#142b43}
+.danini-support-link a{color:#12516a;text-decoration:underline}
+.danini-support-link a:focus-visible{outline:2px solid #12516a;outline-offset:3px}
+</style>

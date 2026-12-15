@@ -22,6 +22,7 @@ const legalLinks = [
     </div>
     <nav aria-label={isDe ? "Rechtliche Informationen" : "Pravne informacije"}>
       {legalLinks.map((item) => <a href={item.href}>{item.label}</a>)}
+      <a href={`/${locale}/support/`}>{isDe ? "Hilfe und technische Probleme" : "Pomoć i prijava problema"}</a>
       <a href="mailto:info@daninihub.com">info@daninihub.com</a>
     </nav>
   </div>

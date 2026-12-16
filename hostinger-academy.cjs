@@ -84,8 +84,14 @@ function mountHostingerAcademy(app, express, env = process.env) {
         const actor = await authenticate(request, { ...academyEnv, DANINI_DB: db });
         // Never initialize payment tables or call a provider before session authentication.
         if (req.path === creditPath) {
+          // The optional checkout panel is visible only with the explicit staging switch.
+          const checkoutEnabled=env.HOSTINGER_RFQ_CHECKOUT_TEST_ENABLED==='true';
+          if(checkoutEnabled) {
+            createRfqSandboxCommerce({pool,env});
+            await ensureSandboxSchema(pool);
+          }
           const balance = await sandboxLedger(pool, {enabled:true}).balance(actor);
-          return res.set('Cache-Control','no-store').json({mode:'sandbox',balance});
+          return res.set('Cache-Control','no-store').json({mode:'sandbox',balance,checkoutEnabled});
         }
         let body;
         try { body=JSON.parse(Buffer.isBuffer(req.body)?req.body.toString('utf8'):''); } catch { return res.status(400).json({error:'invalid_input'}); }

@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { vehicleCategories } from "../lib/vehicle-categories.mjs";
+import VehicleCategoryDossier from "./VehicleCategoryDossier.astro";
 import type { Locale } from "../lib/content";
 const { locale = "de", slug = "" } = Astro.props as { locale: Locale; slug?: string };
 const de = locale === "de";
@@ -60,16 +60,7 @@ const de = locale === "de";
     </section>
   )}
 
-  <section class="section white" id="vehicle-categories" aria-labelledby="vehicle-categories-title">
-    <div class="wrap">
-      <h2 id="vehicle-categories-title">{de ? "Fahrzeuge und Maschinen" : "Vozila i mašine"}</h2>
-      <p>{de ? "Die Pkw-Vorprüfung ist verfügbar. Für weitere Kategorien zeigen wir die wichtigsten Vorbereitungspunkte; spezialisierte Prüfwerkzeuge sind noch nicht freigegeben." : "Predprovera automobila je dostupna. Za ostale kategorije prikazujemo ključne tačke pripreme; specijalizovani alati još nisu pušteni u rad."}</p>
-      <div class="auto-precheck-grid">
-        {vehicleCategories.map(category => <article><b>{category.available ? (de ? "VERFÜGBAR" : "DOSTUPNO") : (de ? "IN VORBEREITUNG" : "U PRIPREMI")}</b><h3>{category[locale][0]}</h3><p>{category[locale][1]}</p>{category.available && <a class="button" href="#ai-savetnik">{de ? "Vorprüfung starten" : "Pokreni predproveru"}</a>}</article>)}
-
-      </div>
-    </div>
-  </section>
+  <VehicleCategoryDossier locale={locale} />
 
   <section id="ai-savetnik" class="auto-advisor">
     <div class="wrap">

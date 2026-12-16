@@ -1,0 +1,71 @@
+---
+import { vehicleCategories, evidenceLabels } from "../lib/vehicle-categories.mjs";
+const { locale } = Astro.props;
+const de = locale === "de";
+---
+<section class="section white" id="vehicle-categories" aria-labelledby="vehicle-categories-title">
+  <div class="wrap">
+    <h2 id="vehicle-categories-title">{de ? "Fahrzeuge und Maschinen" : "Vozila i mašine"}</h2>
+    <p>{de ? "Bereiten Sie für jede Kategorie ein persönliches Dossier vor. Die Pkw-Vorprüfung bleibt separat verfügbar. Die Checkliste prüft keine Originaldokumente und verwendet keine KI." : "Pripremi lični dosije za svaku kategoriju. Predprovera automobila ostaje zasebno dostupna. Kontrolna lista ne proverava originalne dokumente i ne koristi AI."}</p>
+    <p>{de ? "Nur sachliche Angaben eingeben, keine personenbezogenen Daten. Die Eingaben bleiben auf dieser Seite und werden nicht an einen Server gesendet." : "Unesi samo tehničke podatke, bez ličnih podataka. Unosi ostaju na ovoj stranici i ne šalju se serveru."}</p>
+    <div class="category-grid">
+      {vehicleCategories.map(category => <article class="category-card">
+        <h3>{category[locale][0]}</h3><p>{category[locale][1]}</p>
+        {category.available && <a class="button secondary" href="#ai-savetnik">{de ? "Pkw-Vorprüfung" : "Predprovera automobila"}</a>}
+        <details><summary>{de ? "Dossier vorbereiten" : "Pripremi dosije"}</summary>
+          <form data-vehicle-dossier={category.id} data-locale={locale}>
+            {category.evidence.map(key => <label>{evidenceLabels[key][de ? 0 : 1]}<textarea name={key} rows="2" maxlength="500" placeholder={de ? "Leer lassen, wenn unbekannt" : "Ostavi prazno ako nije poznato"} autocomplete="off"></textarea></label>)}
+            <button type="submit" class="button">{de ? "Dossier erstellen" : "Napravi dosije"}</button>
+            <div data-dossier-result hidden>
+              <p role="status" data-dossier-status></p>
+              <label>{de ? "Dossier und Verkäuferfragen auf Deutsch" : "Dosije i pitanja prodavcu na nemačkom"}<textarea data-dossier-output readonly rows="12"></textarea></label>
+              <button type="button" class="button secondary" data-dossier-download>{de ? "TXT herunterladen" : "Preuzmi TXT"}</button>
+            </div>
+          </form>
+        </details>
+      </article>)}
+    </div>
+  </div>
+</section>
+<script>
+  import { prepareVehicleDossier } from "../lib/vehicle-categories.mjs";
+  for (const form of document.querySelectorAll<HTMLFormElement>("form[data-vehicle-dossier]")) {
+    const result = form.querySelector<HTMLElement>("[data-dossier-result]")!;
+    const output = form.querySelector<HTMLTextAreaElement>("[data-dossier-output]")!;
+    const status = form.querySelector<HTMLElement>("[data-dossier-status]")!;
+    const de = form.dataset.locale === "de";
+    form.addEventListener("input", () => {result.hidden = true; output.value = "";});
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const dossier = prepareVehicleDossier(form.dataset.vehicleDossier!, Object.fromEntries(new FormData(form)), de ? "de" : "sr");
+      output.value = [
+        "DANINI | " + dossier.category,
+        de ? "Eigene Angaben – nicht unabhängig geprüft." : "Dostavljeni podaci – nisu nezavisno provereni.",
+        ...dossier.entries.map(entry => entry.label + ": " + (entry.value || (de ? "Unbekannt" : "Nepoznato"))),
+        "",
+        de ? "Offene Verkäuferfragen:" : "Otvorena pitanja prodavcu:",
+        ...dossier.questions,
+        de ? "Keine technische oder rechtliche Prüfung. Auch vorhandene Angaben müssen anhand geeigneter Originalnachweise geprüft werden." : "Nije tehnički ni pravni pregled. I dostavljeni podaci moraju se proveriti odgovarajućim originalnim dokazima."
+      ].join("\n");
+      status.textContent = (de ? "Offene Angaben: " : "Nedostajući podaci: ") + dossier.missing.length;
+      result.hidden = false;
+    });
+    form.querySelector("[data-dossier-download]")!.addEventListener("click", () => {
+      if (!output.value || result.hidden) return;
+      const url = URL.createObjectURL(new Blob([output.value], {type:"text/plain;charset=utf-8"}));
+      const link = document.createElement("a");
+      link.href = url; link.download = "danini-" + form.dataset.vehicleDossier + ".txt";
+      document.body.append(link); link.click(); link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+</script>
+<style>
+  .category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+  .category-card{border:1px solid #ccd7e0;border-radius:12px;padding:20px;min-width:0;color:#12243b;background:#fff}
+  .category-card summary{cursor:pointer;font-weight:700;padding:12px 0;color:#075c54}
+  .category-card label{display:block;font-weight:600;margin:12px 0}
+  .category-card textarea{display:block;width:100%;box-sizing:border-box;font:inherit;color:#12243b;background:#fff;border:1px solid #8797a6;border-radius:6px;padding:8px;margin-top:5px}
+  .category-card button{margin:8px 0}
+  .category-card :focus-visible{outline:3px solid #075c54;outline-offset:3px}
+</style>

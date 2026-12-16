@@ -16,3 +16,112 @@ export function missingVehicleEvidence(id, supplied = {}) {
   if (!category) throw new RangeError("Unknown vehicle category");
   return category.evidence.filter(key => typeof supplied[key] !== "string" || !supplied[key].trim());
 }
+
+export const evidenceLabels = {
+  "listing": [
+    "Inserat oder Beschreibung",
+    "Oglas ili opis"
+  ],
+  "vin": [
+    "FIN",
+    "VIN"
+  ],
+  "registration": [
+    "Fahrzeugpapiere",
+    "Dokumenti vozila"
+  ],
+  "service_history": [
+    "Wartungsnachweise",
+    "Servisni dokazi"
+  ],
+  "mileage": [
+    "Kilometerstand",
+    "Kilometraža"
+  ],
+  "body_type": [
+    "Aufbau und Ausstattung",
+    "Nadogradnja i oprema"
+  ],
+  "operating_costs": [
+    "Bekannte Einsatzkosten",
+    "Poznati troškovi korišćenja"
+  ],
+  "axles": [
+    "Achsen",
+    "Osovine"
+  ],
+  "payload": [
+    "Nutzlast",
+    "Nosivost"
+  ],
+  "coupling": [
+    "Kupplung",
+    "Spojnica"
+  ],
+  "tank_type": [
+    "Tanktyp",
+    "Tip rezervoara"
+  ],
+  "inspection_records": [
+    "Prüfbescheinigungen",
+    "Potvrde o pregledima"
+  ],
+  "intended_use": [
+    "Vorgesehener Einsatz",
+    "Predviđena namena"
+  ],
+  "adr_applicability": [
+    "ADR-Relevanz, soweit bekannt",
+    "Primenljivost ADR, ako je poznata"
+  ],
+  "serial_number": [
+    "Seriennummer oder Typenschild",
+    "Serijski broj ili pločica"
+  ],
+  "operating_hours": [
+    "Betriebsstunden",
+    "Radni sati"
+  ],
+  "attachments": [
+    "Anbaugeräte",
+    "Priključci"
+  ],
+  "transport": [
+    "Transportbedingungen",
+    "Uslovi transporta"
+  ],
+  "technical_documents": [
+    "Technische Unterlagen",
+    "Tehnička dokumentacija"
+  ],
+  "dismantling": [
+    "Demontagebedingungen",
+    "Uslovi demontaže"
+  ],
+  "commissioning": [
+    "Inbetriebnahme",
+    "Puštanje u rad"
+  ],
+  "compatibility": [
+    "Kompatibilität",
+    "Kompatibilnost"
+  ],
+  "spare_parts": [
+    "Ersatzteilversorgung",
+    "Dostupnost rezervnih delova"
+  ],
+  "delivery": [
+    "Lieferbedingungen",
+    "Uslovi isporuke"
+  ]
+};
+// User statements are never independent evidence. No network or AI call.
+export function prepareVehicleDossier(id, supplied = {}, locale = "de") {
+  const category = getVehicleCategory(id);
+  if (!category || !["de","sr"].includes(locale)) throw new RangeError("Invalid category or locale");
+  const index = locale === "de" ? 0 : 1;
+  const entries = category.evidence.map(key => ({key,label:evidenceLabels[key][index],value:Object.hasOwn(supplied,key) && typeof supplied[key] === "string" ? supplied[key].trim().slice(0,500) : ""}));
+  const missing = entries.filter(e => !e.value);
+  const questions = missing.map(e => "Bitte senden Sie mir, soweit zutreffend, Angaben oder geeignete Nachweise zu: " + evidenceLabels[e.key][0] + ".");
+  return {category:category[locale][0],entries,missing,questions};
+}

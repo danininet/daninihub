@@ -1,6 +1,7 @@
 /** DORMANT public Academy Builder endpoints behind ACADEMY_AUTH_ENABLED. */
 import {STEPS,createProject,deleteProject,getProject,listProjects,saveStep} from './workspace.mjs';
 import {requestLogin,verifyLogin,authenticate,logout,deleteAccount,isConfigured,clearCookie} from './auth.mjs';
+import {listRfq,saveRfq,deleteRfq} from './rfq.mjs';
 const PATH='/api/academy/';
 const responseHeaders={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};
 function result(body,status=200,extra={}){return new Response(JSON.stringify(body),{status,headers:{...responseHeaders,...extra}});}
@@ -32,6 +33,16 @@ export async function academyRoute(request,env){
   if(pathname===PATH+'session'&&method==='GET'){
    try{await authenticate(request,env);return result({authenticated:true});}
    catch(e){if(e.status===401)return result({authenticated:false});throw e;}
+  }
+  if(pathname===PATH+'rfq'||pathname.startsWith(PATH+'rfq/')){
+   if(env.ACADEMY_RFQ_ENABLED!=='true')return error(404,'not_found');
+   const actor=await authenticate(request,env);
+   if(pathname===PATH+'rfq'&&method==='GET')return result({cases:await listRfq(env.DANINI_DB,actor)});
+   const match=pathname.match(/^\/api\/academy\/rfq\/([0-9a-f-]{36})$/i);
+   if(!match)return error(405,'method_not_allowed');
+   if(method==='PUT')return result({case:await saveRfq(env.DANINI_DB,actor,match[1],await jsonBody(request,4096))});
+   if(method==='DELETE')return (await deleteRfq(env.DANINI_DB,actor,match[1]))?result({deleted:true}):error(404,'not_found');
+   return error(405,'method_not_allowed');
   }
   const actor=await authenticate(request,env);
   if(pathname===PATH+'projects'){

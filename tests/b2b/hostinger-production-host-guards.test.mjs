@@ -27,6 +27,10 @@ test('Business recipients and activation are separate',()=>{
 test('Academy remains invite-only with independently configured production credentials',()=>{
  const stage=academy.academyContext(config,host),prod=academy.academyContext(config,live);
  assert.equal(stage.production,false);assert.equal(prod.production,true);
+ assert.equal(stage.env.ACADEMY_RFQ_ENABLED,'false');assert.equal(prod.env.ACADEMY_RFQ_ENABLED,'false');
+ assert.equal(academy.academyContext({...config,HOSTINGER_RFQ_TEST_ENABLED:'true'},host).env.ACADEMY_RFQ_ENABLED,'true');
+ assert.equal(academy.academyContext({...config,HOSTINGER_RFQ_TEST_ENABLED:'true'},live).env.ACADEMY_RFQ_ENABLED,'false');
+ assert.equal(academy.academyContext({...config,HOSTINGER_RFQ_PUBLIC_ENABLED:'true'},live).env.ACADEMY_RFQ_ENABLED,'true');
  assert.equal(stage.env.MAIL_TEST_RECIPIENTS,'test@example.test');
  assert.equal(prod.env.MAIL_TEST_RECIPIENTS,'pilot@example.test');
  assert.equal(prod.env.ACADEMY_INVITE_ONLY,'true');
@@ -42,7 +46,8 @@ test('Academy production schema and transactions use separate physical tables',a
  const connection={execute:async(sql,args)=>{calls.push({sql,args});return [[{id:'mock'}]];},beginTransaction:async()=>{},commit:async()=>{},rollback:async()=>{},release:()=>{}};
  const pool={...connection,getConnection:async()=>connection};
  const db=await academyDB.initializeAcademy(pool,true);
- assert.equal(calls.length,6);
+ assert.equal(calls.length,7);
+ assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_rfq_cases")&&sql.includes("REFERENCES danini_public_academy_users(id) ON DELETE CASCADE")));
  for(const {sql} of calls){assert.match(sql,/CREATE TABLE IF NOT EXISTS danini_public_academy_/);assert.doesNotMatch(sql,/REFERENCES academy_/);}
  await db.prepare('SELECT id FROM academy_users WHERE email_hash=?').bind('academy_projects').first();
  assert.match(calls.at(-1).sql,/FROM danini_public_academy_users/);

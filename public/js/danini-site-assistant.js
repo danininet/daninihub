@@ -9,6 +9,7 @@
  const local=$('danini-assistant-local'),ask=$('danini-assistant-ask'),verify=$('danini-assistant-captcha');
  const note=$('danini-assistant-note'),status=$('danini-assistant-status');
  const project=$('danini-assistant-project'),reloadProjects=$('danini-assistant-project-reload'),projectNotice=$('danini-assistant-project-notice'),historyBox=$('danini-assistant-history');
+ let vehicleCategory=null;
  let conversation=[]; // kept only in current browser tab; never mixed between selected projects
  const pathname=location.pathname;
  const context=pathname.includes('/akademija/')?'academy':pathname.includes('/auto-check/')?'auto':pathname.includes('/business/')?'business':'general';
@@ -86,6 +87,14 @@
  }
  function shut(){panel.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus();}
  toggle.addEventListener('click',()=>panel.hidden?open():shut());close.addEventListener('click',shut);
+ const categoryNames=lang==='de'?{car:'Pkw',truck:'Lkw',trailer:'Anhänger und Auflieger',tanker:'Tankfahrzeuge',construction:'Baumaschinen',industrial:'Industriemaschinen',agricultural:'Landmaschinen'}:{car:'automobile',truck:'kamione',trailer:'prikolice i poluprikolice',tanker:'cisterne',construction:'građevinske mašine',industrial:'industrijske mašine',agricultural:'poljoprivredne mašine'};
+ for(const button of document.querySelectorAll('[data-dossier-ai]'))button.addEventListener('click',()=>{
+  const id=button.dataset.dossierAi;
+  if(context!=='auto'||busy||!Object.hasOwn(categoryNames,id))return;
+  vehicleCategory=id;project.value='';conversation=[];historyBox.replaceChildren();reply.textContent='';note.textContent='';field='';fieldName='';
+  question.value=lang==='de'?'Welche Nachweise und Fragen sind vor dem Kauf wichtig für: '+categoryNames[id]+'?':'Koji dokazi i pitanja su važni pre kupovine za: '+categoryNames[id]+'?';
+  open();
+ });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)shut()});
  local.addEventListener('click',()=>{explain();lastFocus?.focus({preventScroll:true})});
  function unavailable(message){
@@ -125,7 +134,7 @@
   }catch{projectNotice.textContent=lang==='de'?'Projektliste momentan nicht erreichbar. Allgemeine Fragen sind möglich.':'Lista projekata nije dostupna; opšta pitanja i dalje rade.'}
  }
  reloadProjects.addEventListener('click',loadProjects);
- project.addEventListener('change',()=>{conversation=[];historyBox.replaceChildren();reply.textContent='';note.textContent='';});
+ project.addEventListener('change',()=>{vehicleCategory=null;conversation=[];historyBox.replaceChildren();reply.textContent='';note.textContent='';});
  const retry=$('danini-assistant-retry');
  retry.addEventListener('click',initialize);
  async function initialize(){
@@ -166,7 +175,7 @@
   verificationToken='';busy=true;ask.disabled=true;status.textContent=T.aiWait;reply.textContent='';
   try{
    const response=await fetch('/api/academy/assistant/ask',{method:'POST',credentials:'same-origin',cache:'no-store',
-    headers:{'content-type':'application/json'},body:JSON.stringify({language:lang,context,field,question:prompt,history:conversation.slice(-4),...(project.value?{projectId:project.value}:{}),turnstileToken:token})});
+    headers:{'content-type':'application/json'},body:JSON.stringify({language:lang,context,field,question:prompt,history:conversation.slice(-4),...(vehicleCategory?{vehicleCategory}:project.value?{projectId:project.value}:{}),turnstileToken:token})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw Error(result.error||'server_error');
    if(result.aiUsed!==true||typeof result.answer!=='string'||typeof result.nextStep!=='string')throw Error('invalid_output');

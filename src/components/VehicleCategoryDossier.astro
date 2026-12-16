@@ -12,6 +12,8 @@ const de = locale === "de";
       {vehicleCategories.map(category => <article class="category-card">
         <h3>{category[locale][0]}</h3><p>{category[locale][1]}</p>
         {category.available && <a class="button secondary" href="#ai-savetnik">{de ? "Pkw-Vorprüfung" : "Predprovera automobila"}</a>}
+        <button class="button secondary" type="button" data-dossier-ai={category.id}>{de ? "KI zu dieser Kategorie fragen" : "Pitaj AI o ovoj kategoriji"}</button>
+        <p class="micro">{de ? "Öffnet eine allgemeine Frage im bestehenden KI-Assistenten. Keine Formularwerte werden übernommen." : "Otvara opšte pitanje u postojećem AI asistentu. Vrednosti iz formulara se ne prenose."}</p>
         <details><summary>{de ? "Dossier vorbereiten" : "Pripremi dosije"}</summary>
           <form data-vehicle-dossier={category.id} data-locale={locale}>
             {category.evidence.map(key => <label>{evidenceLabels[key][de ? 0 : 1]}<textarea name={key} rows="2" maxlength="500" placeholder={de ? "Leer lassen, wenn unbekannt" : "Ostavi prazno ako nije poznato"} autocomplete="off"></textarea></label>)}

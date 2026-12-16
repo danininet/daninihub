@@ -9,6 +9,7 @@
  * No user form values are read automatically or persisted here.
  */
 import {configured,verifyHuman,quota,originAllowed} from './danini-academy-ai.mjs';
+import {getVehicleCategory,evidenceLabels} from '../src/lib/vehicle-categories.mjs';
 import {authenticate} from '../src/academy/auth.mjs';
 import {listProjects,getProject} from '../src/academy/workspace.mjs';
 const MODEL='@cf/meta/llama-3.1-8b-instruct-fast';
@@ -145,6 +146,9 @@ export async function siteAssistantRoute(request,env={}){
    typeof data.field!=='string'||data.field.length>65||
    (data.projectId!==undefined&&(!PROJECT_ID.test(data.projectId)))||
    typeof data.turnstileToken!=='string'||data.turnstileToken.length<10||data.turnstileToken.length>2048)return json({error:'invalid_fields'},400);
+ const vehicleCategory=data.vehicleCategory===undefined?null:getVehicleCategory(data.vehicleCategory);
+ if(data.vehicleCategory!==undefined&&(!vehicleCategory||data.context!=='auto'||data.projectId!==undefined))return json({error:'invalid_vehicle_category'},400);
+ const categoryGuide=vehicleCategory?' '+(data.language==='de'?'Kategorie: ':'Kategorija: ')+vehicleCategory[data.language][0]+'. '+(data.language==='de'?'Offene Prüfpunkte, keine bestätigten Nachweise: ':'Tačke za proveru, ne potvrđeni dokazi: ')+vehicleCategory.evidence.map(key=>evidenceLabels[key][data.language==='de'?0:1]).join(', ')+'.':'';
  const history=historySafe(data.history);
  if(history===null)return json({error:'invalid_history'},400);
  let linked=null;
@@ -158,7 +162,7 @@ export async function siteAssistantRoute(request,env={}){
  if(budget!=='ok')return json({error:'assistant_quota_unavailable'},503);
  const lang=data.language,quality=env.HOSTINGER_AI_TEST_CONTEXT===true;let ai;
  try{ai=await env.AI.run(quality?QUALITY_MODEL:MODEL,{messages:[
-  {role:'system',content:common[lang]+' '+scopes[data.context][lang]+' '+(lang==='sr'?'Navedi samo stranice iz ovih uputstava. Ne izmišljaj druge stranice.':'Empfehle ausschließlich die hier genannten Seiten.')+(quality?qualityRules[lang]:'')},
+  {role:'system',content:common[lang]+' '+scopes[data.context][lang]+categoryGuide+' '+(lang==='sr'?'Navedi samo stranice iz ovih uputstava. Ne izmišljaj druge stranice.':'Empfehle ausschließlich die hier genannten Seiten.')+(quality?qualityRules[lang]:'')},
   ...history.map(h=>({role:h.role,content:h.content})),
   {role:'user',content:JSON.stringify({language:lang,context:data.context,formFieldLabel:clean(data.field,65),userQuestion:clean(data.question,620),selectedProject:linked?.project??null})}
  ],max_tokens:quality?520:420,temperature:quality?0.2:0,...(quality?{response_format:QUALITY_SCHEMA}:{})})}catch{return json({error:'assistant_provider_unavailable'},503)}

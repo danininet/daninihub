@@ -181,3 +181,13 @@ test('DE/SR production CSP allows Turnstile browser network connections required
   assert.match(section,/connect-src[^;]*https:\/\/challenges\.cloudflare\.com/);
  }
 });
+
+test('category-specific guidance uses existing assistant quota and rejects cross-context or project requests',async()=>{
+ const {db,vars}=env(),mock=mockHuman();let calls=0;
+ vars.AI={run:async(_model,payload)=>{calls++;assert.match(payload.messages[0].content,/Cisterne/);assert.match(payload.messages[0].content,/ADR/);return {response:{answer:'Traži potvrde o pregledima i dokumentaciju o predviđenoj nameni cisterne.',nextStep:'Zatraži originalne potvrde od prodavca.',requiresHuman:true}}}};
+ try{
+  for(const bad of [{context:'auto',vehicleCategory:'unknown'},{context:'business',vehicleCategory:'tanker'},{context:'auto',vehicleCategory:'tanker',projectId:'123e4567-e89b-42d3-a456-426614174000'}])assert.equal((await siteAssistantRoute(ask(bad),vars)).status,400);
+  assert.equal(mock.calls.length,0);assert.equal(calls,0);
+  const r=await siteAssistantRoute(ask({context:'auto',vehicleCategory:'tanker',question:'Šta proveriti pre kupovine cisterne?'}),vars);assert.equal(r.status,200);assert.equal((await r.json()).aiUsed,true);assert.equal(calls,1);
+ }finally{mock.restore();db.close()}
+});

@@ -2,6 +2,7 @@
 
 const { createImportOSStore } = require('./importos-store.js');
 const { initializeAcademy } = require('./hostinger-academy-db.cjs');
+const { sandboxLedger } = require('./hostinger-sandbox-credit-ledger.cjs');
 const HOST = 'gleaming-orangered-crow-58.hostingersite.com';
 const ORIGIN = 'https://' + HOST;
 
@@ -40,7 +41,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       ...connectionOptions, connectTimeout: 5000, connectionLimit: 5, queueLimit: 20
     });
     try {
-      return await initializeAcademy(pool, production);
+      return { db: await initializeAcademy(pool, production), pool };
     } catch (error) {
       await pool.end().catch(() => {});
       throw error;
@@ -66,16 +67,29 @@ function mountHostingerAcademy(app, express, env = process.env) {
       const method = req.method === 'HEAD' ? 'GET' : req.method;
       const request = new Request(ctx.origin + req.path, { method, headers, ...(['GET','HEAD'].includes(method) ? {} : {body: req.body}) });
       if (!databases.has(ctx.production)) databases.set(ctx.production, connect(ctx.production).catch(error => { databases.delete(ctx.production); throw error; }));
-      const response = await academyRoute(request, { ...academyEnv, DANINI_DB: await databases.get(ctx.production) });
+      const { db, pool } = await databases.get(ctx.production);
+      if (req.path === '/api/academy/rfq/credits') {
+        const { authenticate } = await import('./src/academy/auth.mjs');
+        const actor = await authenticate(request, { ...academyEnv, DANINI_DB: db });
+        const balance = await sandboxLedger(pool, {enabled:true}).balance(actor);
+        return res.set('Cache-Control','no-store').json({mode:'sandbox',balance});
+      }
+      const response = await academyRoute(request, { ...academyEnv, DANINI_DB: db });
       res.set(Object.fromEntries(response.headers));
       return res.status(response.status).send(await response.text());
-    } catch {
+    } catch (error) {
+      if (req.path === '/api/academy/rfq/credits' && error.status === 401) return res.set('Cache-Control','no-store').status(401).json({error:'login_required'});
       return res.status(503).json({ error: 'academy_service_unavailable' });
     }
   };
-  app.all(/^\/api\/academy\/(?:config|auth\/(?:start|verify)|session|logout|account|rfq(?:\/[0-9a-f-]{36})?|projects(?:\/[0-9a-f-]{36}(?:\/export|\/steps\/[a-z_]+)?)?)$/, (req, res, next) => {
+  app.all(/^\/api\/academy\/(?:config|auth\/(?:start|verify)|session|logout|account|rfq(?:\/(?:[0-9a-f-]{36}|credits))?|projects(?:\/[0-9a-f-]{36}(?:\/export|\/steps\/[a-z_]+)?)?)$/, (req, res, next) => {
     const ctx = academyContext(env, req.hostname);
     if (!ctx) return res.sendStatus(404);
+    if (req.path === '/api/academy/rfq/credits') {
+      res.set('Cache-Control','no-store');
+      if (ctx.production || ctx.env.ACADEMY_RFQ_ENABLED !== 'true' || env.PAYPAL_ENV !== 'sandbox' || env.HOSTINGER_CREDIT_PAYMENT_TEST_ENABLED !== 'true' || env.HOSTINGER_RFQ_COMMERCE_TEST_ENABLED !== 'true') return res.sendStatus(404);
+      if (!['GET','HEAD'].includes(req.method)) return res.sendStatus(405);
+    }
     if (!['GET', 'HEAD', 'POST', 'PUT', 'DELETE'].includes(req.method)) return res.sendStatus(405);
     if (!['GET', 'HEAD'].includes(req.method) && req.get('origin') !== ctx.origin) {
       return res.status(403).json({ error: 'invalid_origin' });

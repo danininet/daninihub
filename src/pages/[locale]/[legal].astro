@@ -3,7 +3,7 @@ import Base from "../../layouts/Base.astro";
 import { legal } from "../../lib/legal";
 export function getStaticPaths() {
   return ["de", "sr"].flatMap((locale) =>
-    ["impressum", "datenschutz", "agb", "ai-transparenz"].map((legal) => ({
+    Object.keys(legal.de).map((legal) => ({
       params: { locale, legal },
     })),
   );
@@ -28,5 +28,11 @@ const page = legal[locale][slug];
         <p>{text}</p>
       </section>
     ))}
+    <nav aria-label={locale === "de" ? "Weitere rechtliche Informationen" : "Dodatne pravne informacije"}>
+      <a href={`/${locale}/datenschutz/`}>{locale === "de" ? "Datenschutz" : "Privatnost"}</a> ·
+      <a href={`/${locale}/verbraucherinformationen/`}>{locale === "de" ? "Verbraucherinformationen" : "Informacije za potrošače"}</a> ·
+      <a href={`/${locale}/cookies/`}>{locale === "de" ? "Cookie-Hinweise" : "Kolačići"}</a> ·
+      <a href={`/${locale}/support/`}>{locale === "de" ? "Hilfe und Kontakt" : "Pomoć i kontakt"}</a>
+    </nav>
   </article>
 </Base>

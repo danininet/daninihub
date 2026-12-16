@@ -22,6 +22,14 @@ try{
  async function req(who,path='',method='GET',body,override={}){
   return academyRoute(new Request(origin+'/api/academy/rfq'+path,{method,headers:{cookie:who?.cookie||'',origin,'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})}),{...env,...override});
  }
+ // Exercise simultaneous first inserts by different owners, then clean up.
+ for(let round=0;round<12;round++){
+  const ids=[randomUUID(),randomUUID()];
+  const responses=await Promise.all([req(a,'/'+ids[0],'PUT',input),req(b,'/'+ids[1],'PUT',input)]);
+  assert.deepEqual(responses.map(r=>r.status),[200,200]);
+  assert.equal((await req(a,'/'+ids[0],'DELETE')).status,200);
+  assert.equal((await req(b,'/'+ids[1],'DELETE')).status,200);
+ }
  const id=randomUUID();
  assert.equal((await req(a,'','GET',undefined,{ACADEMY_RFQ_ENABLED:'false'})).status,404);
  assert.equal((await req(null)).status,401);

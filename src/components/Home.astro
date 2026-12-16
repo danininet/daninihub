@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import VehicleCategoryDossier from "./VehicleCategoryDossier.astro";
 import type { Locale } from "../lib/content";
 const { locale = "de", slug = "" } = Astro.props as { locale: Locale; slug?: string };
 const de = locale === "de";
@@ -58,6 +59,8 @@ const de = locale === "de";
       </div>
     </section>
   )}
+
+  <VehicleCategoryDossier locale={locale} />
 
   <section id="ai-savetnik" class="auto-advisor">
     <div class="wrap">

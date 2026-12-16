@@ -116,6 +116,44 @@ try {
 
     assert.equal(await page.locator('body').evaluate(el=>el.scrollWidth<=window.innerWidth+2),true,locale+' '+viewport.name+' homepage overflow');
     if(example.key==='market')await page.screenshot({path:'qa-screenshots/'+locale+'-'+viewport.name+'-home.png',fullPage:true});
+    if(example.key==='market'){
+      const forms=page.locator('form[data-vehicle-dossier]');
+      assert.equal(await forms.count(),7);
+      const writes=[];
+      const monitor=request=>{if(!['GET','HEAD','OPTIONS'].includes(request.method()))writes.push(request.url());};
+      page.on('request',monitor);
+      try{
+        for(const form of await forms.all()){
+          const id=await form.getAttribute('data-vehicle-dossier');
+          await form.locator('xpath=..').locator('summary').click();
+          const fields=form.locator('textarea[name]');
+          const count=await fields.count();
+          assert.ok(count>=4);
+          await fields.first().fill('DANINI QA 123');
+          await form.locator('button[type="submit"]').click();
+          assert.equal(await form.locator('[data-dossier-result]').isVisible(),true);
+          const output=await form.locator('[data-dossier-output]').inputValue();
+          assert.match(output,/DANINI QA 123/);
+          assert.match(output,/Bitte senden Sie mir/);
+          assert.match(output,locale==='de'?/nicht unabhängig geprüft/:/nisu nezavisno provereni/);
+          assert.ok((await form.locator('[data-dossier-status]').textContent()).endsWith(': '+(count-1)));
+          const pending=page.waitForEvent('download');
+          await form.locator('[data-dossier-download]').click();
+          const download=await pending;
+          assert.equal(download.suggestedFilename(),'danini-'+id+'.txt');
+          assert.equal(await download.failure(),null);
+          await fields.first().fill('Changed');
+          assert.equal(await form.locator('[data-dossier-result]').isVisible(),false);
+          await form.locator('xpath=..').locator('summary').click();
+        }
+        assert.deepEqual(writes,[],'Local dossiers must not submit data');
+      }finally{page.off('request',monitor);}
+      await page.locator('[data-dossier-ai="tanker"]').click();
+      assert.equal(await page.locator('#danini-assistant-panel').isVisible(),true);
+      assert.match(await page.locator('#danini-assistant-question').inputValue(),locale==='de'?/Tankfahrzeuge/:/cisterne/);
+      assert.doesNotMatch(await page.locator('#danini-assistant-question').inputValue(),/DANINI QA|Changed/);
+      await page.locator('#danini-assistant-close').click();
+    }
     await page.locator('#vehicle-source').fill(example.value);
     await page.locator('#universal-advisor-form button[type=submit]').click();
     await page.waitForURL('**/'+locale+'/ai-savetnik/',{timeout:10000});

@@ -85,6 +85,8 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
           lang: document.documentElement.lang,
           canonical: document.querySelector('link[rel="canonical"]')?.href,
           offers: document.querySelectorAll(".b-card").length,
+          serviceLinks: [...document.querySelectorAll(".b-card .b-service-link")].map(link => link.getAttribute("href")),
+          learningCards: document.querySelectorAll(".b-card:not(:has(.b-service-link))").length,
           emailFallback: !!document.querySelector('main a[href^="mailto:info@daninihub.com"]'),
           formAvailable: !!document.querySelector("[data-business-enquiry]"),
           fallbackEmail: !!document.querySelector("#anfrage a[href='mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase']")
@@ -93,7 +95,15 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.equal(business.h1, 1, locale + " business H1");
         assert.equal(business.lang, locale);
         assert.match(business.canonical || "", new RegExp("/" + locale + "/business/$"));
-        assert.equal(business.offers, 3, locale + " offer cards");
+        assert.equal(business.offers, 6, locale + " service and learning cards");
+        assert.equal(business.learningCards, 3, locale + " preserved learning cards");
+        assert.deepEqual(business.serviceLinks, ["#offer-draft","#tender-quick-audit","/"+locale+"/akademija/"]);
+        for (const link of await page.locator(".b-service-link").all()) assert.ok(await link.isVisible());
+        for (const target of ["#offer-draft","#tender-quick-audit"]) {
+          await page.locator('.b-service-link[href="'+target+'"]').click();
+          assert.equal(new URL(page.url()).hash,target);
+          assert.ok(await page.locator(target).isVisible());
+        }
         assert.ok(business.emailFallback, locale + " direct contact fallback");
         assert.equal(business.formAvailable,false,locale+" no individual Business form");
         assert.ok(business.fallbackEmail,locale+" Business pilot contact");

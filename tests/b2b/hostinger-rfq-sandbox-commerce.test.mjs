@@ -13,11 +13,15 @@ test('RFQ adapter refuses live mode, missing gate and invalid amount',()=>{
  for(const patch of [{PAYPAL_ENV:'live'},{HOSTINGER_RFQ_COMMERCE_TEST_ENABLED:'false'},{HOSTINGER_CREDIT_PAYMENT_TEST_ENABLED:'false'},{HOSTINGER_RFQ_SANDBOX_AMOUNT_CENTS:'0'}])assert.throws(()=>mod.createRfqSandboxCommerce({pool:{},env:{...env,...patch}}));
 });
 test('server binds RFQ test SKU, fixed ten units and amount to verified owner',async()=>{
- const {api,calls,writes}=harness();
+ const {api,calls,writes}=harness({status:'PAYER_ACTION_REQUIRED'});
  const out=await api.createOrder(actor,{units:999,amount:0});
  assert.equal(calls.length,1);
  assert.equal(calls[0].options.body.purchase_units[0].custom_id,out.reference);
  assert.equal(calls[0].options.body.purchase_units[0].amount.value,'1.00');
+ const experience=calls[0].options.body.payment_source.paypal.experience_context;
+ assert.equal(experience.return_url,'https://gleaming-orangered-crow-58.hostingersite.com/de/business/');
+ assert.equal(experience.cancel_url,experience.return_url);
+ assert.equal(experience.shipping_preference,'NO_SHIPPING');
  assert.deepEqual(writes[0].args.slice(0,6),[out.reference,actor.userId,'rfq-sandbox-10','ORDER-1',100,10]);
  assert.equal(new URL(out.approvalUrl).origin,'https://www.sandbox.paypal.com');
 });

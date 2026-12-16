@@ -40,6 +40,18 @@ function academyContext(env, hostname) {
   }};
 }
 
+// Separate initialization: a balance read never needs a provider or order table.
+function createSandboxSchemaInitializer(pool) {
+  let ledgerReady,ordersReady;
+  function ledger() {
+    return ledgerReady??=(async()=>initializeSandboxLedger(pool))().catch(error=>{ledgerReady=undefined;throw error;});
+  }
+  async function checkout() {
+    await ledger();
+    return ordersReady??=(async()=>initializeSandboxCreditOrders(pool))().catch(error=>{ordersReady=undefined;throw error;});
+  }
+  return {ledger,checkout};
+}
 function mountHostingerAcademy(app, express, env = process.env) {
   const { connectionOptions } = createImportOSStore({ env });
   async function connect(production) {
@@ -54,10 +66,10 @@ function mountHostingerAcademy(app, express, env = process.env) {
     }
   }
   const databases = new Map();
-  let sandboxSchema;
-  function ensureSandboxSchema(pool) {
-    if (!sandboxSchema) sandboxSchema = (async()=>{await initializeSandboxLedger(pool);await initializeSandboxCreditOrders(pool);})().catch(error=>{sandboxSchema=undefined;throw error;});
-    return sandboxSchema;
+  const schemas=new WeakMap();
+  function schemaFor(pool){
+    if(!schemas.has(pool))schemas.set(pool,createSandboxSchemaInitializer(pool));
+    return schemas.get(pool);
   }
   const parseBody = express.raw({ type: 'application/json', limit: 15000, inflate: false });
   const send = async (req, res) => {
@@ -86,9 +98,10 @@ function mountHostingerAcademy(app, express, env = process.env) {
         if (req.path === creditPath) {
           // The optional checkout panel is visible only with the explicit staging switch.
           const checkoutEnabled=env.HOSTINGER_RFQ_CHECKOUT_TEST_ENABLED==='true';
+          await schemaFor(pool).ledger();
           if(checkoutEnabled) {
             createRfqSandboxCommerce({pool,env});
-            await ensureSandboxSchema(pool);
+            await schemaFor(pool).checkout();
           }
           const balance = await sandboxLedger(pool, {enabled:true}).balance(actor);
           return res.set('Cache-Control','no-store').json({mode:'sandbox',balance,checkoutEnabled});
@@ -99,7 +112,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
         const keys=Object.keys(body);
         if (req.path===checkoutPath ? keys.length!==0 : keys.length!==1||typeof body.reference!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.reference)) return res.status(400).json({error:'invalid_input'});
         const commerce=createRfqSandboxCommerce({pool,env});
-        await ensureSandboxSchema(pool);
+        await schemaFor(pool).checkout();
         const result=req.path===checkoutPath?await commerce.createOrder(actor):await commerce.capture(actor,body.reference);
         return res.json({mode:'sandbox',...result});
       }
@@ -144,4 +157,4 @@ function mountHostingerAcademy(app, express, env = process.env) {
   }, send);
 }
 
-module.exports = { mountHostingerAcademy, academyContext };
+module.exports = { mountHostingerAcademy, academyContext, createSandboxSchemaInitializer };

@@ -6,8 +6,8 @@ export const legal = {
         ["Anbieter gemäß § 5 DDG", "DANINI · Dragan Zdravković · Fischerstr. 54, 47055 Duisburg, Deutschland. E-Mail: info@daninihub.com."],
         ["Verantwortlich gemäß § 18 Abs. 2 MStV", "Für journalistisch-redaktionelle Inhalte, soweit anwendbar: Dragan Zdravković, Fischerstr. 54, 47055 Duisburg, Deutschland."],
         ["Steuer- und Registerangaben", "Eine Umsatzsteuer-Identifikationsnummer oder ein Registereintrag wird nur angegeben, wenn eine solche Kennung tatsächlich besteht und verifiziert ist. Ob die Kleinunternehmerregelung anwendbar ist, wird nicht allein durch diese Website festgelegt."],
-        ["Leistungsabgrenzung", "DANINI bietet technische und administrative B2B-Unterstützung bei der Sammlung, Strukturierung und Vorbereitung von Dokumenten. Keine erlaubnispflichtige Rechtsdienstleistung oder individuelle Rechtsberatung nach RDG; keine Steuerberatung nach StBerG; keine Zollvertretung und keine Abgabe von Zollanmeldungen für Dritte gemäß Art. 18 UZK. Verbindliche Prüfungen erfolgen ausschließlich durch hierzu befugte Stellen."],
-        ["KI-Transparenz", "Automatisierte Werkzeuge und gegebenenfalls KI unterstützen die Vorbereitung von Entwürfen. Vor der Lieferung eines finalen Berichts findet eine persönliche Prüfung und Freigabe statt. Keine amtlichen Bescheinigungen oder regulatorischen Garantien."]
+        ["Leistungsabgrenzung", "DANINI stellt im öffentlichen Pilotbetrieb Lernmaterialien, Checklisten und digitale Demonstrationswerkzeuge bereit. Technische und administrative B2B-Unterstützung kann gesondert vereinbart werden. Keine erlaubnispflichtige Rechtsdienstleistung oder individuelle Rechtsberatung nach RDG; keine Steuerberatung nach StBerG; keine Zollvertretung und keine Abgabe von Zollanmeldungen für Dritte gemäß Art. 18 UZK. Verbindliche Prüfungen erfolgen ausschließlich durch hierzu befugte Stellen."],
+        ["KI-Transparenz", "Automatisierte Werkzeuge und gegebenenfalls KI unterstützen die Vorbereitung von Entwürfen. Selbstbedienungs- und Demo-Ergebnisse werden nicht individuell durch DANINI geprüft. Bei ausdrücklich vereinbarter menschlicher Prüfung gilt der konkrete Leistungsumfang. Keine amtlichen Bescheinigungen oder regulatorischen Garantien."]
       ]
     },
     datenschutz: {
@@ -15,11 +15,12 @@ export const legal = {
       sections: [
         ["Verantwortlicher", "DANINI · Dragan Zdravković · Fischerstr. 54, 47055 Duisburg, Deutschland · E-Mail: info@daninihub.com."],
         ["Zwecke und Rechtsgrundlagen", "Wir verarbeiten Kontakt-, Unternehmens-, Projekt- und technische Sicherheitsdaten für die Beantwortung von Anfragen, vorvertragliche Maßnahmen, die Erbringung vereinbarter Leistungen und die Abwehr von Missbrauch. Je nach Verarbeitung gelten Art. 6 Abs. 1 lit. b, c oder f DSGVO; bei tatsächlich eingeholter Einwilligung Art. 6 Abs. 1 lit. a DSGVO. Die bloße Bestätigung, diese Hinweise gelesen zu haben, ist keine Einwilligung."],
-        ["Hosting und Edge-Verarbeitung", "Für die Website und ihre Sicherheit wird Cloudflare eingesetzt. Die B2B-Architektur umfasst Cloudflare Workers und sieht eine D1-Datenbank sowie einen privaten R2-Speicher vor, soweit diese Dienste aktiviert werden. EU-Rechenzentrumsstandorte bedeuten nicht zwingend, dass alle Metadaten, Supportvorgänge und Übermittlungen ausschließlich innerhalb der EU verarbeitet werden. Die konkreten Datenflüsse richten sich nach der tatsächlichen Konfiguration und den Dienstleisterverträgen."],
+        ["Hosting und Edge-Verarbeitung", "Beim Aufruf der Website verarbeiten Hosting-, Netzwerk- und Sicherheitsdienstleister technische Verbindungsdaten (insbesondere IP-Adresse, Zeitpunkt, angeforderte Ressource und Browserinformationen), um die angeforderten Seiten bereitzustellen und Missbrauch zu verhindern (Art. 6 Abs. 1 lit. f DSGVO). Cloudflare wird für Netzwerk- und Sicherheitsfunktionen eingesetzt. Technische Verbindungsdaten können auch bei diesen Dienstleistern verarbeitet werden. EU-Rechenzentrumsstandorte schließen Übermittlungen in Drittländer nicht automatisch aus. Informationen zu Empfängern und Übermittlungsschutz können Sie bei der genannten Kontaktadresse anfragen."],
         ["E-Mail-Versand", "Für transaktionale Nachrichten und geschäftliche Kommunikation nutzen wir Brevo (Sendinblue GmbH, Berlin, Deutschland). Dabei können E-Mail-Adresse, Nachrichtentext, Vorgangskennung und Versandmetadaten verarbeitet werden. Etwaige Unterauftragsverarbeiter und Drittlandübermittlungen unterliegen den einschlägigen vertraglichen Schutzmaßnahmen."],
         ["Bot-Schutz und Cookies", "Aktive Anfrageformulare können durch Cloudflare Turnstile gegen automatisierte Eingaben geschützt werden. Turnstile wird nicht als Werbe-Tracking eingesetzt; dabei können technische Informationen und zur Sicherheitsprüfung erforderliche Kennungen verarbeitet werden. Eine allgemeine Zusage, dass unter allen Umständen keinerlei Cookies oder Drittlandübermittlungen vorkommen, wird nicht gemacht. Das neue B2B-Frontend setzt keine eigene Marketinganalyse ein."],
-        ["KI und automatisierte Entscheidungen (Art. 22 DSGVO)", "Regelbasierte und nach gesonderter Aktivierung gegebenenfalls KI-gestützte Systeme können Eingaben strukturieren und Entwürfe erstellen. Eine verantwortliche Person prüft und genehmigt jeden finalen Bericht vor Auslieferung (Human-in-the-Loop). Es werden keine ausschließlich automatisierten Entscheidungen getroffen, die gegenüber Betroffenen rechtliche oder vergleichbar erhebliche Wirkungen entfalten. Eine externe KI-Verarbeitung erfolgt erst nach gesonderter Prüfung von Anbieter, Vertrag, Region und Datenflüssen."],
-        ["Speicherdauer", "Wir speichern personenbezogene Daten zweckgebunden und nur so lange, wie dies für Anfragen, vereinbarte Leistungen, IT-Sicherheit und gesetzliche Pflichten erforderlich ist. Für das neue B2B-Verfahren sind eine technische Bereinigung nach etwa 30 Tagen und minimale Auditdaten bis etwa 90 Tage vorgesehen, soweit dieses Verfahren aktiviert ist; gesetzliche Aufbewahrung, E-Mail-Systeme und Anbieterprotokolle können abweichen. Informationen zu den konkreten Fristen erhalten Sie über die angegebene Kontaktadresse."],
+        ["Konto und Projekte", "Für die Anmeldung werden E-Mail-Adresse, Einmalcode und technische Sicherheitsdaten verarbeitet; der Einmalcode wird über den E-Mail-Dienst versendet und ist zehn Minuten gültig. Die Anwendung speichert pseudonymisierte Konto- und Sitzungskennungen, Projektinhalte sowie Nutzungs- und Quoteninformationen. Die Verarbeitung dient dem angeforderten Zugang und der Speicherung der Projekte (Art. 6 Abs. 1 lit. b DSGVO), sowie der Abwehr von Missbrauch (lit. f)."],
+        ["KI und automatisierte Entscheidungen (Art. 22 DSGVO)", "Wenn Sie eine verfügbare KI-Funktion ausdrücklich nutzen, werden Ihre Eingaben und gegebenenfalls ausgewählte Projektinhalte oder Bilder für die angeforderte Ausgabe verarbeitet (Art. 6 Abs. 1 lit. b DSGVO). Die technische Implementierung sieht Cloudflare Workers AI als KI-Dienst vor; die angeforderten Inhalte können an diesen Dienst übermittelt werden. Selbstbedienungs- und Demo-Ergebnisse werden nicht einzeln durch DANINI geprüft. Die angebotenen Funktionen sind nicht für ausschließlich automatisierte Entscheidungen mit rechtlicher oder vergleichbar erheblicher Wirkung bestimmt. Bitte geben Sie keine sensiblen oder für die Aufgabe nicht erforderlichen personenbezogenen Daten ein."],
+        ["Speicherdauer", "Wir speichern personenbezogene Daten zweckgebunden und nur so lange, wie dies für Anfragen, vereinbarte Leistungen, IT-Sicherheit und gesetzliche Pflichten erforderlich ist. Konten und gespeicherte Projekte werden für die Bereitstellung des angeforderten Zugangs und der Speicherfunktion vorgehalten. Login-Codes laufen nach zehn Minuten ab, Sitzungen nach sieben Tagen. Die Löschung von Konto und Projekten kann über die Kontaktadresse beantragt werden; gesetzliche Aufbewahrungspflichten und die Fristen in E-Mail-Systemen sowie bei Auftragsverarbeitern bleiben zu berücksichtigen. Informationen zu den konkreten Fristen erhalten Sie über die angegebene Kontaktadresse."],
         ["Pflichtangaben und Widerspruch", "Für die Beantwortung einer Anfrage sind zumindest Kontaktangaben und eine Beschreibung des Anliegens nötig; ohne diese kann eine Bearbeitung unmöglich sein. Die Angabe weiterer Informationen ist freiwillig. Soweit eine Verarbeitung auf Art. 6 Abs. 1 lit. f DSGVO beruht, können Betroffene aus Gründen ihrer besonderen Situation gemäß Art. 21 DSGVO widersprechen."],
         ["Ihre Rechte", "Nach Maßgabe der DSGVO können Sie Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch verlangen sowie eine Einwilligung für die Zukunft widerrufen. Kontakt: info@daninihub.com. Sie haben außerdem das Recht zur Beschwerde bei einer Datenschutzaufsichtsbehörde, insbesondere der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen."]
       ]
@@ -36,13 +37,105 @@ export const legal = {
       ]
     },
     "ai-transparenz": {
-      title: "KI-Transparenz",
-      sections: [
-        ["Unterstützung", "DANINI kann technische Systeme zur Strukturierung von Daten und zur Erstellung von Entwürfen einsetzen. Generative KI wird erst nach gesonderter Freigabe aktiviert."],
-        ["Freigabe", "Entwürfe sind keine verbindlichen Rechts- oder Behördenentscheidungen. Ein Mensch prüft und genehmigt jeden finalen Bericht."],
-        ["Grenzen", "Die Anforderungen an Transparenz und Kennzeichnung nach dem EU AI Act werden vor Aktivierung entsprechender Funktionen gesondert geprüft."]
+      "title": "KI-Transparenz",
+      "sections": [
+        [
+          "KI-Interaktion",
+          "Wenn Sie die Funktion „DANINI KI fragen“ oder andere ausdrücklich als KI gekennzeichnete Werkzeuge nutzen, interagieren Sie mit einem KI-System. Die öffentlichen regelbasierten Demos können auch ohne generative KI arbeiten. Die jeweilige Oberfläche zeigt an, ob ein KI-Aufruf erfolgt."
+        ],
+        [
+          "Welche Informationen werden verarbeitet?",
+          "Bei einer KI-Anfrage werden die eingegebene Frage, gegebenenfalls der jüngste Gesprächskontext und ausdrücklich ausgewählte Projektinhalte verarbeitet. Soweit die Bildanalyse verfügbar ist, können auch die von Ihnen ausgewählten Bilder übertragen werden. Entfernen Sie vorher personenbezogene, vertrauliche und nicht erforderliche Angaben."
+        ],
+        [
+          "Einordnung und Kontrolle",
+          "KI-Ausgaben sind Entwürfe und können unvollständig, fehlerhaft oder veraltet sein. Prüfen Sie Quellen, Zahlen und Aussagen vor Verwendung. Selbstbedienungs- und Demo-Ergebnisse werden nicht einzeln durch DANINI geprüft. Bei ausdrücklich vereinbarter menschlicher Prüfung gilt der konkrete Leistungsumfang."
+        ],
+        [
+          "Kennzeichnung und Herkunft",
+          "Wir unterscheiden regelbasierte Ergebnisse von KI-gestützten Inhalten und kennzeichnen KI-generierte oder wesentlich KI-bearbeitete Inhalte nach Maßgabe der anwendbaren Anforderungen. Informationen über die KI-Verarbeitung finden Sie in der Datenschutzerklärung. Die Kennzeichnung ersetzt keine Prüfung des Ergebnisses."
+        ],
+        [
+          "Grenzen",
+          "Keine amtlichen Nachweise, verbindlichen Rechts-, Steuer-, Zoll- oder Behördenentscheidungen, keine Garantie der technischen Sicherheit von Fahrzeugen oder Maschinen und keine Erfolgsgarantie. Die Entscheidung über die weitere Verwendung bleibt beim Nutzer; gesetzliche Rechte bleiben unberührt."
+        ]
       ]
-    }
+    },
+    vertrauen: {
+      "title": "Vertrauen, Hilfe und Beschwerden",
+      "sections": [
+        [
+          "Hilfe und Beschwerden",
+          "Wenn ein Werkzeug nicht funktioniert, eine Angabe unklar ist oder Sie eine Beschwerde haben, kontaktieren Sie uns unter info@daninihub.com. Beschreiben Sie die Seite, den betroffenen Schritt und, soweit vorhanden, die Vorgangsnummer. Senden Sie keine Passwörter, Einmalcodes, vollständigen Zahlungsdaten oder vertraulichen Unterlagen."
+        ],
+        [
+          "Sicherheit und Datenschutz",
+          "Beachten Sie die Hinweise zur Datenminimierung. Geben Sie Anmeldecodes nicht weiter; prüfen Sie die genaue Domain, bevor Sie Daten eingeben. Melden Sie vermutete Sicherheitslücken vertraulich an die Kontaktadresse, ohne fremde Daten abzurufen oder zu verändern. Die Datenschutzerklärung erläutert die Verarbeitung."
+        ],
+        [
+          "Feedback und Bewertungen",
+          "Lob und Kritik sind willkommen. Wir bitten um wahrheitsgemäßes Feedback und veröffentlichen keine erfundenen Kundenstimmen oder erfundenen Prüfzeichen. Falls Verbraucherbewertungen veröffentlicht werden, erläutern wir dort, ob und wie deren Nutzungserfahrung verifiziert wird."
+        ],
+        [
+          "Zahlung und Erstattung",
+          "Die öffentlich zugänglichen Pilotwerkzeuge sind derzeit kostenlos; eine Kontaktaufnahme löst keine Zahlung aus. Falls Sie eine unberechtigte Belastung vermuten oder Fragen zu einem früheren Vorgang haben, wenden Sie sich mit der Referenz an info@daninihub.com. Gesetzliche Ansprüche auf Abhilfe, Widerruf, Erstattung oder Rückzahlung bleiben unberührt. Eine zusätzliche Geld-zurück-Garantie wird derzeit nicht angeboten."
+        ],
+        [
+          "Barrierefreiheit",
+          "Wenn Sie eine Seite, ein Formular oder einen Download nicht nutzen können, teilen Sie uns die betroffene Stelle und den benötigten Zugang mit. Wir nehmen Hinweise entgegen. Eine Zertifizierung oder vollständig geprüfte Barrierefreiheit wird nicht behauptet."
+        ],
+        [
+          "Partner und Empfehlungen",
+          "Kooperationsanfragen sind unverbindlich. Derzeit ist kein öffentliches Vergütungs- oder Affiliateprogramm freigeschaltet. Vergütete Empfehlungen müssen vor der Nutzung klar als Werbung gekennzeichnet werden; konkrete Konditionen gelten erst nach gesonderter Vereinbarung."
+        ]
+      ]
+    },
+    verbraucherinformationen: {
+      "title": "Verbraucherinformationen",
+      "sections": [
+        [
+          "Kostenlose Pilotangebote",
+          "Die öffentlich verfügbaren Lernmaterialien, Checklisten und Demos können ohne Kaufpflicht genutzt werden. Ein Kontakt, eine Registrierung oder eine Anfrage begründet für sich allein keine Zahlungspflicht. Die B2B-AGB gelten nicht für Verbraucherangebote."
+        ],
+        [
+          "Digitale Werkzeuge",
+          "Die Werkzeuge unterstützen die Vorbereitung eigener Entscheidungen, nicht den Abschluss eines Fahrzeugkaufs, die Abgabe eines Angebots oder die Einreichung eines Tenders. Prüfen Sie Angaben, Preise, Fristen, Dokumente und technische Anforderungen anhand der Originalunterlagen und qualifizierter Fachstellen. Ein Demoergebnis ist kein Gutachten."
+        ],
+        [
+          "Konto und Zugang",
+          "Für manche Pilotfunktionen ist eine Anmeldung erforderlich. Der Zugang und die KI-Kapazität können begrenzt sein. Geben Sie nur Angaben ein, zu deren Verarbeitung Sie berechtigt sind. Hinweise zu Kontodaten und Betroffenenrechten finden Sie in der Datenschutzerklärung."
+        ],
+        [
+          "Verbraucherrechte",
+          "Zwingende gesetzliche Rechte, insbesondere bei digitalen Produkten, bleiben unberührt. Für ein künftig gesondert angebotenes kostenpflichtiges Produkt erhalten Verbraucher vor Vertragsschluss die konkreten Leistungs-, Preis-, Liefer-, Vertragsdauer- und Widerrufsinformationen. Bis zur Freischaltung werden keine kostenpflichtigen Bestellungen über das öffentliche Pilotangebot angenommen."
+        ],
+        [
+          "Beschwerden und Unterstützung",
+          "Bei Problemen oder Fragen zu Rechten wenden Sie sich an info@daninihub.com. Die Kontaktwege und die technische Hilfe stehen auch ohne Anmeldung zur Verfügung. Verbraucher behalten den Schutz zwingender Vorschriften ihres gewöhnlichen Aufenthaltsstaats, soweit diese anwendbar sind."
+        ]
+      ]
+    },
+    cookies: {
+      "title": "Cookies und ähnliche Technologien",
+      "sections": [
+        [
+          "Notwendige Speicherung und Zugriff",
+          "Für ausdrücklich aufgerufene Funktionen können notwendige technische Kennungen eingesetzt werden. Dazu gehören die Sitzungskennung danini_academy_session für angemeldete Academy-Nutzer (bis zu sieben Tage) und __Host-danini_ai_visitor für die Begrenzung anonym genutzter KI-Funktionen (bis zu 24 Stunden), soweit die jeweiligen Funktionen aktiviert sind. Diese Angaben beschreiben die vorgesehenen Gültigkeitszeiten der Browser-Cookies, nicht die Löschfristen sämtlicher Serverdaten."
+        ],
+        [
+          "Sicherheitsprüfung",
+          "Bei geschützten Formularen kann der Bot-Schutz technische Informationen und Kennungen verarbeiten. Zweck ist der Schutz der angeforderten Funktion vor Missbrauch. Einzelheiten zur personenbezogenen Verarbeitung stehen in der Datenschutzerklärung."
+        ],
+        [
+          "Optionale Zwecke",
+          "Für nicht unbedingt erforderliche Speicherung oder Zugriffe gilt die erforderliche vorherige Einwilligung nach § 25 TDDDG; Verarbeitung personenbezogener Daten erfordert zusätzlich eine eigene Rechtsgrundlage. Eine Einwilligung muss freiwillig sein und kann ebenso einfach widerrufen werden, wie sie erteilt wurde. Wenn optionale Kategorien angeboten werden, muss die zugehörige Auswahl vor ihrem Einsatz verfügbar sein."
+        ],
+        [
+          "Browser und externe Seiten",
+          "Sie können Cookies über Ihren Browser löschen oder blockieren. Notwendige Funktionen wie die Anmeldung können dadurch beeinträchtigt werden. Wenn Sie einen externen Link absichtlich öffnen, beachten Sie die Datenschutzhinweise des jeweiligen Dienstes."
+        ]
+      ]
+    },
   },
   sr: {
     impressum: {
@@ -51,8 +144,8 @@ export const legal = {
         ["Pružalac digitalne usluge (§ 5 DDG)", "DANINI — Dragan Zdravković, Fischerstr. 54, 47055 Duisburg, Deutschland. Kontakt: info@daninihub.com. DANINI je poslovni naziv fizičkog lica, a ne GmbH."],
         ["Odgovorno lice za urednički sadržaj (§ 18 st. 2 MStV)", "Za novinarsko-uredničke sadržaje, ukoliko je odredba primenljiva: Dragan Zdravković, Fischerstr. 54, 47055 Duisburg, Deutschland."],
         ["Registracija i poreski podaci", "Brojevi registra i identifikacioni brojevi za PDV ne navode se bez utvrđene zakonske obaveze i potvrđenog podatka. Samo objavljivanje sajta ne potvrđuje poreski status niti primenu pravila za male preduzetnike."],
-        ["Granice poslovnih usluga", "DANINI pruža informativnu, tehničku i administrativnu B2B podršku, preliminarno strukturiranje podataka i pripremu poslovnih kontakata. Ne pruža individualno pravno ili poresko savetovanje, carinsko zastupanje, zvaničnu regulatornu proveru niti sertifikaciju. Za takve poslove angažuju se ovlašćena lica."],
-        ["Transparentnost automatizacije", "Digitalni alati mogu pripremiti radne nacrte. Konačan izveštaj, kada je ta usluga ugovorena i aktivna, podleže proveri i odobrenju odgovornog lica. Nema garancije odobrenja organa ili poslovnog rezultata."]
+        ["Granice poslovnih usluga", "U javnom pilotu DANINI nudi materijale za učenje, kontrolne liste i digitalne demonstracione alate. Tehnička i administrativna B2B podrška može biti posebno ugovorena. Ne pruža individualno pravno ili poresko savetovanje, carinsko zastupanje, zvaničnu regulatornu proveru niti sertifikaciju. Za takve poslove angažuju se ovlašćena lica."],
+        ["Transparentnost automatizacije", "Digitalni alati mogu pripremiti radne nacrte. Samouslužne i demo rezultate DANINI ne proverava pojedinačno. Kada je posebno dogovorena ljudska kontrola, važi konkretan ugovoreni obim. Nema garancije odobrenja organa ili poslovnog rezultata."]
       ]
     },
     datenschutz: {
@@ -60,11 +153,12 @@ export const legal = {
       sections: [
         ["Rukovalac podataka", "DANINI — Dragan Zdravković, Fischerstr. 54, 47055 Duisburg, Deutschland. Za pitanja o privatnosti: info@daninihub.com."],
         ["Podaci, svrha i pravni osnov", "Obrađujemo kontakt podatke, naziv preduzeća, opis projekta, poslovnu prepisku i tehničke bezbednosne podatke radi odgovaranja na upit, pripreme i izvršavanja ugovora, ispunjavanja zakonskih obaveza i zaštite od zloupotrebe. Osnov su, zavisno od slučaja, član 6 stav 1 tačke b, c ili f DSGVO; kada je pristanak stvarno potreban, tačka a. Legitimni interes je bezbedan rad sajta i odgovaranje na poslovne upite. Potvrda da je obaveštenje pročitano nije saglasnost za marketing."],
-        ["Pružaoci usluga i primaoci", "Cloudflare koristimo za sajt, bezbednost i zaštitu obrazaca (Turnstile). Postojeća tehnička infrastruktura uključuje Workers; za napredni B2B tok predviđeni su D1 baza, privatni R2 prostor i Workflows, kada su aktivirani. Brevo se koristi za poslovnu i transakcionu e-poštu. Ne podrazumeva se da se svaki podatak već čuva u svim navedenim servisima."],
+        ["Pružaoci usluga i primaoci", "Pri otvaranju sajta pružaoci hostinga, mrežnih i bezbednosnih usluga obrađuju tehničke podatke o vezi (posebno IP adresu, vreme, traženu stranicu i podatke pregledača) radi dostavljanja stranice i sprečavanja zloupotrebe (čl. 6 st. 1 tač. f GDPR). Cloudflare se koristi za mrežne i bezbednosne funkcije, a Brevo za poslovnu i transakcionu e-poštu. Pri korišćenju tih usluga pružaoci mogu obrađivati tehničke podatke, adresu e-pošte, sadržaj poruke i podatke o slanju, zavisno od funkcije."],
         ["Međunarodni prenosi", "Pružaoci usluga mogu uključiti podobrađivače ili obradu van EEP. Lokacija evropskog centra podataka sama po sebi ne isključuje međunarodne prenose. Za primenljive prenose zahtevaju se odgovarajući pravni mehanizmi iz poglavlja V DSGVO. Detalje o konkretnim primaocima i zaštitnim merama možete zatražiti na info@daninihub.com."],
         ["Zaštita od botova i kolačići", "Na aktivnim obrascima Cloudflare Turnstile obrađuje tehničke podatke radi zaštite od automatskih zahteva. Namena nije marketinško profilisanje. Ovaj B2B frontend ne postavlja sopstvenu marketinšku analitiku; ponašanje bezbednosnih kolačića i obrada kod pružalaca zavise od stvarne konfiguracije."],
-        ["Automatizacija i AI", "Pravila mogu pomoći u razvrstavanju poslovnih zahteva. Generativna AI obrada podataka nije automatski uključena. Konačni izveštaji zahtevaju ljudsku proveru. Ne donosimo isključivo automatizovane odluke sa pravnim ili slično značajnim dejstvom u smislu člana 22 DSGVO."],
-        ["Čuvanje podataka", "Podaci se čuvaju samo koliko je potrebno za obradu upita, ugovor, bezbednost i zakonske obaveze. Za napredni B2B sistem predviđeno je tehničko uklanjanje predmeta približno posle 30 dana i minimalnih revizorskih zapisa približno posle 90 dana, kada je taj sistem aktivan. Zakonski rokovi, e-mail arhive i rokovi pružalaca usluga mogu biti drugačiji. Za pojedinačan rok možete nam pisati."],
+        ["Nalog i projekti", "Za prijavu se obrađuju e-mail adresa, jednokratni kod i tehnički bezbednosni podaci; kod se šalje preko servisa elektronske pošte i važi deset minuta. Aplikacija čuva pseudonimizovane oznake naloga i sesije, sadržaj projekta i informacije o korišćenju i kvotama. Svrha je traženi pristup i čuvanje projekata (čl. 6 st. 1 tač. b GDPR) i sprečavanje zloupotrebe (tač. f)."],
+        ["Automatizacija i AI", "Kada izričito koristite dostupnu AI funkciju, unosi i po potrebi odabrani sadržaj projekta ili slike obrađuju se radi traženog rezultata (čl. 6 st. 1 tač. b GDPR). Tehnička implementacija predviđa Cloudflare Workers AI kao AI servis; podaci potrebni za traženi rezultat mogu biti prosleđeni tom servisu. Samouslužne i demo rezultate DANINI ne proverava pojedinačno. Funkcije nisu namenjene donošenju isključivo automatizovanih odluka sa pravnim ili slično značajnim dejstvom. Ne unosite osetljive ili za zadatak nepotrebne lične podatke."],
+        ["Čuvanje podataka", "Podaci se čuvaju samo koliko je potrebno za obradu upita, ugovor, bezbednost i zakonske obaveze. Nalog i sačuvani projekti čuvaju se radi traženog pristupa i mogućnosti čuvanja. Kodovi za prijavu ističu nakon deset minuta, sesije nakon sedam dana. Brisanje naloga i projekata može se zatražiti preko kontakt adrese; treba uzeti u obzir zakonske rokove i rokove e-mail sistema i obrađivača. Za pojedinačan rok možete nam pisati."],
         ["Obaveznost davanja podataka", "Za odgovor je neophodna mogućnost kontakta i osnovni opis upita; bez toga možda ne možemo da odgovorimo. Ostali podaci su dobrovoljni. Ne šaljite lična dokumenta, zdravstvene podatke ili osetljive podatke zaposlenih putem početnog obrasca."],
         ["Vaša prava", "Pod uslovima iz DSGVO imate pravo na pristup, ispravku, brisanje, ograničenje obrade, prenosivost i prigovor, kao i opoziv datog pristanka za budućnost. Za obradu zasnovanu na legitimnom interesu moguć je prigovor prema članu 21 DSGVO. Prigovor nadzornom organu možete podneti, između ostalog, Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen. Kontakt: info@daninihub.com."]
       ]
@@ -82,21 +176,104 @@ export const legal = {
       ]
     },
     "ai-transparenz": {
-      title: "AI transparentnost",
-      sections: [
+      "title": "AI transparentnost",
+      "sections": [
         [
-          "Prvi kontakt",
-          "DANINI predviđa AI podršku pri strukturiranju podataka i pripremi nacrta. Generativni AI je isključen dok obrada ne bude izričito odobrena. Nacrti zasnovani na pravilima ne predstavljaju se kao AI rezultat.",
+          "Interakcija sa AI",
+          "Kada koristite „Pitaj DANINI AI“ ili druge alate izričito označene kao AI, komunicirate sa sistemom veštačke inteligencije. Javni demonstracioni alati zasnovani na pravilima mogu raditi bez generativne AI. Interfejs prikazuje da li se koristi AI poziv."
         ],
         [
-          "Kontrola i poreklo",
-          "Nacrti sadrže datum, model, verziju instrukcije, jezik i poreklo. Odobrenje je vezano za konkretan hash dokumenta. Nema automatizovanog obavezujućeg pravnog zaključka. Najviše tri pitanja po izlazu.",
+          "Koji podaci se obrađuju?",
+          "Kod AI upita obrađuju se uneto pitanje, po potrebi neposredni kontekst razgovora i izričito odabrani sadržaj projekta. Kod analize slike mogu se proslediti i odabrane slike. Pre slanja uklonite lične, poverljive i nepotrebne podatke."
         ],
         [
-          "Ograničenja",
-          "Obaveštavanje o AI interakciji i mašinski čitljivo označavanje generisanog sadržaja različite su obaveze. Uloge i primenu člana 50 AI Act treba proveriti pre aktiviranja. Ljudsko odobrenje samo po sebi ne dokazuje punu usklađenost sa DSGVO.",
+          "Tumačenje i kontrola",
+          "AI rezultati su nacrti i mogu biti nepotpuni, pogrešni ili zastareli. Proverite izvore, brojeve i tvrdnje pre upotrebe. Samouslužne i demo rezultate DANINI ne proverava pojedinačno. Kada je posebno ugovorena ljudska kontrola, primenjuje se konkretan ugovoreni obim."
         ],
-      ],
+        [
+          "Oznaka i poreklo",
+          "Razlikujemo rezultate zasnovane na pravilima od sadržaja nastalog uz AI i označavamo sadržaj generisan ili bitno obrađen AI prema primenljivim zahtevima. Informacije o AI obradi nalaze se u obaveštenju o privatnosti. Oznaka ne zamenjuje proveru rezultata."
+        ],
+        [
+          "Granice",
+          "Nema službenih dokaza, obavezujućih pravnih, poreskih, carinskih ili upravnih zaključaka, garancije tehničke bezbednosti vozila ili mašina ni garancije uspeha. O daljoj upotrebi odlučuje korisnik; zakonska prava ostaju netaknuta."
+        ]
+      ]
+    },
+    vertrauen: {
+      "title": "Poverenje, pomoć i reklamacije",
+      "sections": [
+        [
+          "Pomoć i reklamacije",
+          "Ako alat ne radi, podatak je nejasan ili imate reklamaciju, pišite na info@daninihub.com. Navedite stranicu, korak na kojem je problem nastao i referentni broj ako postoji. Ne šaljite lozinke, jednokratne kodove, potpune podatke o plaćanju ni poverljivu dokumentaciju."
+        ],
+        [
+          "Bezbednost i privatnost",
+          "Pridržavajte se uputstava o smanjenju količine podataka. Ne delite kodove za prijavu; proverite tačan domen pre unosa. Sumnju na bezbednosni propust poverljivo prijavite na kontakt adresu, bez pristupa tuđim podacima ili njihovog menjanja. Obrada podataka objašnjena je u obaveštenju o privatnosti."
+        ],
+        [
+          "Povratne informacije i ocene",
+          "Dobrodošle su pohvale i kritike. Molimo za istinite utiske; ne objavljujemo izmišljena iskustva kupaca ili izmišljene sertifikate. Ako objavimo potrošačke ocene, tamo objašnjavamo da li i kako proveravamo stvarno iskustvo korisnika."
+        ],
+        [
+          "Plaćanje i povraćaj",
+          "Javno dostupni pilot alati trenutno su besplatni; slanje upita ne izaziva naplatu. Ako sumnjate na neovlašćeno terećenje ili imate pitanje o ranijem predmetu, javite se na info@daninihub.com uz referencu. Zakonska prava na otklanjanje nedostatka, odustanak, povraćaj ili isplatu ostaju netaknuta. Trenutno ne nudimo dodatnu komercijalnu garanciju povraćaja novca."
+        ],
+        [
+          "Pristupačnost",
+          "Ako ne možete da koristite stranicu, formular ili preuzimanje, navedite problem i potreban način pristupa. Primamo prijave. Ne tvrdimo da postoji sertifikat ili potpuno proverena pristupačnost."
+        ],
+        [
+          "Partneri i preporuke",
+          "Upit za saradnju je neobavezujući. Trenutno nije aktiviran javni affiliate program ili program provizija. Preporuke uz naknadu moraju biti jasno označene kao reklama pre korišćenja; konkretni uslovi važe tek nakon zasebnog dogovora."
+        ]
+      ]
+    },
+    verbraucherinformationen: {
+      "title": "Informacije za potrošače",
+      "sections": [
+        [
+          "Besplatni pilot sadržaji",
+          "Javno dostupni materijali za učenje, kontrolne liste i demonstracije mogu se koristiti bez obaveze kupovine. Kontakt, registracija ili slanje upita sami po sebi ne izazivaju obavezu plaćanja. B2B uslovi ne važe za potrošačke ponude."
+        ],
+        [
+          "Digitalni alati",
+          "Alati pomažu u pripremi sopstvenih odluka, a ne zaključuju kupovinu vozila, ne šalju ponudu i ne podnose tender. Proverite podatke, cene, rokove, dokumente i tehničke zahteve prema originalnim izvorima i kod nadležnih stručnjaka. Demo rezultat nije stručno veštačenje."
+        ],
+        [
+          "Nalog i pristup",
+          "Neke pilot funkcije zahtevaju prijavu. Pristup i AI kapacitet mogu biti ograničeni. Unesite samo podatke za čiju obradu imate pravo. Informacije o nalogu i pravima na zaštitu podataka nalaze se u obaveštenju o privatnosti."
+        ],
+        [
+          "Prava potrošača",
+          "Obavezna zakonska prava, posebno kod digitalnih proizvoda, ostaju netaknuta. Za budući zasebno ponuđeni plaćeni proizvod potrošači pre ugovora dobijaju konkretne podatke o usluzi, ceni, isporuci, trajanju ugovora i pravu na odustanak. Do aktivacije se preko javnog pilota ne prihvataju plaćene narudžbine."
+        ],
+        [
+          "Reklamacije i podrška",
+          "Za probleme ili pitanja o pravima obratite se na info@daninihub.com. Kontakt i tehnička pomoć dostupni su i bez prijave. Potrošači zadržavaju zaštitu obaveznih propisa države svog uobičajenog boravišta, kada su primenljivi."
+        ]
+      ]
+    },
+    cookies: {
+      "title": "Kolačići i slične tehnologije",
+      "sections": [
+        [
+          "Neophodno čuvanje i pristup",
+          "Za izričito pokrenute funkcije mogu se koristiti neophodne tehničke oznake. To uključuje danini_academy_session za sesiju prijavljenog korisnika Akademije (do sedam dana) i __Host-danini_ai_visitor za ograničenje anonimnog korišćenja AI (do 24 sata), kada su funkcije aktivne. Ovi podaci opisuju predviđeno trajanje kolačića u pregledaču, ne rok brisanja svih serverskih podataka."
+        ],
+        [
+          "Bezbednosna provera",
+          "Kod zaštićenih formulara zaštita od botova može obrađivati tehničke podatke i identifikatore radi sprečavanja zloupotrebe tražene funkcije. Detalji o obradi ličnih podataka nalaze se u obaveštenju o privatnosti."
+        ],
+        [
+          "Opcione svrhe",
+          "Za čuvanje ili pristup koji nije neophodan važi zahtev prethodnog pristanka prema § 25 TDDDG, uz poseban pravni osnov za obradu ličnih podataka. Pristanak mora biti dobrovoljan i povlačenje jednako jednostavno kao davanje. Ako se ponude opcione kategorije, izbor mora biti dostupan pre njihove upotrebe."
+        ],
+        [
+          "Pregledač i spoljni sajtovi",
+          "Kolačiće možete obrisati ili blokirati u svom pregledaču. To može ometati neophodne funkcije poput prijave. Kada namerno otvorite spoljni link, primenjuju se informacije o privatnosti odgovarajućeg servisa."
+        ]
+      ]
     },
   },
 };

@@ -130,8 +130,8 @@ async function refreshSandboxBalance(){
  try{
   const response=await fetch("/api/academy/rfq/credits",{credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(8000)});
   if(!response.ok||!authenticated)return;
-  const data=await response.json();
-  if(data.mode!=="sandbox"||!Number.isSafeInteger(data.balance)||data.balance<0||!authenticated)return;
+  const data=await response.json() as {mode?:unknown;balance?:unknown}|null;
+  if(!data||data.mode!=="sandbox"||typeof data.balance!=="number"||!Number.isSafeInteger(data.balance)||data.balance<0||!authenticated)return;
   creditBalance.textContent=tr("Testguthaben (Sandbox): ","Testni krediti (Sandbox): ")+String(data.balance);
   creditBalance.hidden=false;
  }catch{/* Optional sandbox feature; never interrupt the free workspace. */}

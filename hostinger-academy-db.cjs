@@ -56,6 +56,17 @@ async function transaction(pool, run) {
   }
 }
 
+// Retry only a known rolled-back deadlock, with a bounded RFQ-only budget.
+async function retryRfqTransaction(pool, run) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await transaction(pool, run); }
+    catch (error) {
+      if (attempt >= 3 || (error.code !== 'ER_LOCK_DEADLOCK' && error.errno !== 1213)) throw error;
+      await new Promise(resolve => setTimeout(resolve, 15 * (attempt + 1) + Math.floor(Math.random() * 20)));
+    }
+  }
+}
+
 function createAcademyDatabase(pool) {
   return {
     prepare(sql) {
@@ -98,7 +109,7 @@ function createAcademyDatabase(pool) {
             });
           }
           if (query.startsWith('INSERT INTO academy_rfq_cases (')) {
-            return transaction(pool, async connection => {
+            return retryRfqTransaction(pool, async connection => {
               const [id,owner,content,updated,limit]=args;
               const [owners]=await connection.execute('SELECT id FROM academy_users WHERE id=? FOR UPDATE',[owner]);
               if(!owners.length)return {affectedRows:0};

@@ -60,7 +60,18 @@ try{
     const page=await context.newPage(),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('dialog',d=>d.accept());
+    const publicRequests=[];
+    const observe=r=>{if(r.url().includes('/api/academy/rfq'))publicRequests.push(r.url());};
+    page.on('request',observe);
     await page.goto(base+'/'+locale+'/business/');
+    await page.locator('[data-quantity]').fill('100');
+    await page.locator('[data-service]').fill('Test');
+    await page.locator('[data-download]').waitFor({state:'visible'});
+    assert.equal(await page.locator('[data-download]').isEnabled(),true);
+    assert.equal(await page.locator('[data-rfq-workspace]').isVisible(),false);
+    assert.deepEqual(publicRequests,[]);
+    page.off('request',observe);
+    await page.goto(base+'/'+locale+'/business/?rfq=1');
     await page.locator('[data-rfq-controls]').waitFor({state:'visible'});
     await page.locator('[data-service]').fill('Čelična montaža');
     await page.locator('[data-quantity]').fill('100');
@@ -72,7 +83,7 @@ try{
     assert.equal(await count(a.id),1);
     const other=await contextFor(b,width);
     try{
-     const p=await other.newPage();await p.goto(base+'/'+locale+'/business/');
+     const p=await other.newPage();await p.goto(base+'/'+locale+'/business/?rfq=1');
      await p.locator('[data-rfq-controls]').waitFor({state:'visible'});
      assert.equal(await p.locator('[data-rfq-list] option').count(),1);
      const denied=await p.evaluate(async id=>{

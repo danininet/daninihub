@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import { vehicleCategories } from "../lib/vehicle-categories.mjs";
 import type { Locale } from "../lib/content";
 const { locale = "de", slug = "" } = Astro.props as { locale: Locale; slug?: string };
 const de = locale === "de";
@@ -64,22 +65,8 @@ const de = locale === "de";
       <h2 id="vehicle-categories-title">{de ? "Fahrzeuge und Maschinen" : "Vozila i mašine"}</h2>
       <p>{de ? "Die Pkw-Vorprüfung ist verfügbar. Für weitere Kategorien zeigen wir die wichtigsten Vorbereitungspunkte; spezialisierte Prüfwerkzeuge sind noch nicht freigegeben." : "Predprovera automobila je dostupna. Za ostale kategorije prikazujemo ključne tačke pripreme; specijalizovani alati još nisu pušteni u rad."}</p>
       <div class="auto-precheck-grid">
-        <article><b>{de ? "VERFÜGBAR" : "DOSTUPNO"}</b><h3>{de ? "Pkw" : "Automobili"}</h3><p>{de ? "Inserat, FIN, Unterlagen und offene Fragen." : "Oglas, VIN, dokumentacija i otvorena pitanja."}</p><a class="button" href="#ai-savetnik">{de ? "Vorprüfung starten" : "Pokreni predproveru"}</a></article>
-        {(de ? [
-          ["Lkw","Wartungsnachweise, Laufleistung, Aufbau und Einsatzkosten."],
-          ["Anhänger und Auflieger","Achsen, Nutzlast, Kupplung und Fahrzeugpapiere."],
-          ["Tankfahrzeuge","Tanktyp, Prüfbescheinigungen und gegebenenfalls ADR-Anforderungen."],
-          ["Baumaschinen","Betriebsstunden, Wartung, Anbaugeräte und Transport."],
-          ["Industriemaschinen","Typenschild, technische Unterlagen, Demontage und Inbetriebnahme."],
-          ["Landmaschinen","Kompatibilität, Betriebsstunden, Ersatzteile und Lieferung."]
-        ] : [
-          ["Kamioni","Servisni dokazi, kilometraža, nadogradnja i troškovi korišćenja."],
-          ["Prikolice i poluprikolice","Osovine, nosivost, spojnica i dokumentacija."],
-          ["Cisterne","Tip rezervoara, potvrde o pregledima i ADR zahtevi kada su primenljivi."],
-          ["Građevinske mašine","Radni sati, održavanje, priključci i transport."],
-          ["Industrijske mašine","Identifikaciona pločica, tehnička dokumentacija, demontaža i puštanje u rad."],
-          ["Poljoprivredne mašine","Kompatibilnost, radni sati, rezervni delovi i isporuka."]
-        ]).map(([title,description]) => <article><b>{de ? "IN VORBEREITUNG" : "U PRIPREMI"}</b><h3>{title}</h3><p>{description}</p></article>)}
+        {vehicleCategories.map(category => <article><b>{category.available ? (de ? "VERFÜGBAR" : "DOSTUPNO") : (de ? "IN VORBEREITUNG" : "U PRIPREMI")}</b><h3>{category[locale][0]}</h3><p>{category[locale][1]}</p>{category.available && <a class="button" href="#ai-savetnik">{de ? "Vorprüfung starten" : "Pokreni predproveru"}</a>}</article>)}
+
       </div>
     </div>
   </section>

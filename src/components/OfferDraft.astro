@@ -111,7 +111,7 @@ function loadRecord(item?:RfqCase){
 }
 function allowDiscard(){return snapshot()===savedSnapshot||confirm(tr("Nicht gespeicherte Änderungen verwerfen?","Odbaciti nesačuvane izmene?"));}
 async function rfqRequest(path="",method="GET",body?:Fields){
- const response=await fetch("/api/academy/rfq"+path,{method,credentials:"same-origin",cache:"no-store",headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});
+ const response=await fetch("/api/academy/rfq"+path,{method,credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(8000),headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});
  if(!response.ok)throw Object.assign(new Error("rfq_request_failed"),{status:response.status});
  return await response.json() as {cases?:RfqCase[];case?:RfqCase;deleted?:boolean};
 }
@@ -218,7 +218,8 @@ download.addEventListener("click",()=>{const url=URL.createObjectURL(new Blob([d
 update();
 savedSnapshot=snapshot();
 if(new URLSearchParams(location.search).get("primer")==="100") loadExample(false);
-void initializeRfq();
+// Only enter the private pilot through its dedicated account link.
+if(new URLSearchParams(location.search).get("rfq")==="1") void initializeRfq();
 }
 </script>
 <style>

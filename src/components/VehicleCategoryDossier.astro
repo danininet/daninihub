@@ -1,6 +1,7 @@
 ---
 import { vehicleCategories, evidenceLabels } from "../lib/vehicle-categories.mjs";
-const { locale } = Astro.props;
+import type { Locale } from "../lib/content";
+const { locale } = Astro.props as { locale: Locale };
 const de = locale === "de";
 ---
 <section class="section white" id="vehicle-categories" aria-labelledby="vehicle-categories-title">
@@ -16,8 +17,8 @@ const de = locale === "de";
         <p class="micro">{de ? "Öffnet eine allgemeine Frage im bestehenden KI-Assistenten. Keine Formularwerte werden übernommen." : "Otvara opšte pitanje u postojećem AI asistentu. Vrednosti iz formulara se ne prenose."}</p>
         <details><summary>{de ? "Dossier vorbereiten" : "Pripremi dosije"}</summary>
           <form data-vehicle-dossier={category.id} data-locale={locale}>
-            {category.evidence.map(key => <label>{evidenceLabels[key][de ? 0 : 1]}<textarea name={key} rows="2" maxlength="500" placeholder={de ? "Leer lassen, wenn unbekannt" : "Ostavi prazno ako nije poznato"} autocomplete="off"></textarea></label>)}
-            <button type="submit" class="button">{de ? "Dossier erstellen" : "Napravi dosije"}</button>
+            {category.evidence.map(key => <label>{evidenceLabels[key as keyof typeof evidenceLabels][de ? 0 : 1]}<textarea name={key} rows="2" maxlength="500" placeholder={de ? "Leer lassen, wenn unbekannt" : "Ostavi prazno ako nije poznato"} autocomplete="off"></textarea></label>)}
+            <button type="submit" class="button" disabled>{de ? "Dossier erstellen" : "Napravi dosije"}</button>
             <div data-dossier-result hidden>
               <p role="status" data-dossier-status></p>
               <label>{de ? "Dossier und Verkäuferfragen auf Deutsch" : "Dosije i pitanja prodavcu na nemačkom"}<textarea data-dossier-output readonly rows="12"></textarea></label>
@@ -36,6 +37,7 @@ const de = locale === "de";
     const output = form.querySelector<HTMLTextAreaElement>("[data-dossier-output]")!;
     const status = form.querySelector<HTMLElement>("[data-dossier-status]")!;
     const de = form.dataset.locale === "de";
+    form.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled = false;
     form.addEventListener("input", () => {result.hidden = true; output.value = "";});
     form.addEventListener("submit", event => {
       event.preventDefault();
@@ -57,7 +59,7 @@ const de = locale === "de";
       const url = URL.createObjectURL(new Blob([output.value], {type:"text/plain;charset=utf-8"}));
       const link = document.createElement("a");
       link.href = url; link.download = "danini-" + form.dataset.vehicleDossier + ".txt";
-      document.body.append(link); link.click(); link.remove();
+      document.querySelector("body")?.appendChild(link); link.click(); link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
   }

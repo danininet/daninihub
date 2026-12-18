@@ -21,7 +21,12 @@ const navItems = [
   { href: home + "akademija/", label: isDe ? "DANINI Akademie" : "DANINI Akademija", active: slug === "akademija" },
   { href: home + "business/", label: "DANINI Business", active: slug === "business" },
   { href: home + "auto-check/", label: "AutoDanini", active: slug === "auto-check" },
-  { href: home + "wissen/", label: isDe ? "Wissen & Ratgeber" : "Vodiči i saveti", active: slug.startsWith("wissen") },
+  { href: home + "wissen/produkte/", label: isDe ? "Produkte" : "Proizvodi", active: slug === "wissen/produkte" },
+  { href: home + "wissen/", label: isDe ? "Wissen & Ratgeber" : "Vodiči i saveti", active: slug.startsWith("wissen") && !["wissen/produkte", "wissen/partner"].includes(slug) },
+  { href: home + "wissen/partner/", label: isDe ? "Partner" : "Saradnja", active: slug === "wissen/partner" },
+  { href: home + "akademija/builder/#account", label: isDe ? "Mein DANINI" : "Moj DANINI", active: slug === "akademija/builder" }
+];
+const secondaryItems = [
   { href: home + (isDe ? "danini-methode/" : "danini-metoda/"), label: isDe ? "Unsere Methode" : "Naša metoda", active: ["danini-methode", "danini-metoda"].includes(slug) },
   { href: home + (isDe ? "ueber-danini/" : "o-danini/"), label: isDe ? "Über DANINI" : "O DANINI", active: ["ueber-danini", "o-danini"].includes(slug) },
   { href: home + "#kontakt", label: "Kontakt", active: false }
@@ -33,7 +38,11 @@ const navItems = [
       <span class="brand-lockup"><img class="brand-logo" src={daniniBrandLogo} width="360" height="120" alt="DANINI" decoding="async" /><small>{isDe?"KI-BILDUNG · BUSINESS · AUTO":"AI EDUKACIJA · POSLOVANJE · AUTO"}</small></span>
     </a>
     <nav class="business-nav" aria-label={isDe ? "Hauptnavigation" : "Glavna navigacija"}>
-      {navItems.map(item => <a href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a>)}
+      {navItems.map(item => <a href={item.href} class:list={{"nav-account": item.href.endsWith("#account")}} aria-current={item.active ? "page" : undefined}>{item.label}</a>)}
+      <details class="nav-more">
+        <summary>{isDe ? "Mehr" : "Više"}</summary>
+        <div class="nav-more-links">{secondaryItems.map(item => <a href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a>)}</div>
+      </details>
     </nav>
     <div class="lang" aria-label={isDe ? "Sprache" : "Jezik"}>
       {(["de","sr"] as const).map(language => (
@@ -57,13 +66,13 @@ const navItems = [
 .danini-header .lang a{display:grid;place-items:center;min-width:33px;min-height:38px;border-radius:7px;color:#dbe7ee;font-size:.76rem;font-weight:800}
 .danini-header .lang [aria-current]{background:#105954;color:#fff;text-decoration:none}
 :global(header:has(.danini-header)){background:#0b1928;background:linear-gradient(110deg,#0b1928,#101f31 56%,#0b1928);border-bottom:1px solid #294154}
-@media(max-width:1079px){
+@media(max-width:1279px){
  .danini-header{grid-template-columns:1fr auto;row-gap:6px;padding-block:10px}
- .danini-header .business-nav{grid-column:1/-1;grid-row:2;width:100%;padding-top:7px;border-top:1px solid #294154;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+ .danini-header .business-nav{grid-column:1/-1;grid-row:2;width:100%;padding-top:7px;border-top:1px solid #294154;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
  .danini-header .business-nav a{white-space:normal;justify-content:center;text-align:center;padding:8px 4px}
  .danini-header .lang{grid-column:2;grid-row:1}
 }
-@media(min-width:701px) and (max-width:860px){.danini-header .business-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:701px) and (max-width:860px){.danini-header .business-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){
  .danini-header .brand{font-size:1.12rem}
  .danini-header .brand .brand-lockup{width:clamp(135px,36vw,180px)}
@@ -71,5 +80,9 @@ const navItems = [
  .danini-header .business-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
  .danini-header .business-nav a{background:#15293b;border:1px solid #2b4254;border-radius:8px;font-size:.76rem;min-height:44px}
 }
-@media(max-width:390px){.danini-header .business-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.danini-header .brand small{font-size:.38rem}}
+@media(max-width:390px){.danini-header .brand small{font-size:.38rem}.danini-header .business-nav a{font-size:.72rem}}
+.danini-header .business-nav .nav-account{background:#105954;color:#fff;border:1px solid #377f7d;border-radius:8px;padding:8px 10px;justify-content:center;text-align:center}
+.danini-header .business-nav .nav-account[aria-current="page"]{color:#facc15}
+.nav-more{position:relative;min-width:0}.nav-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;color:#e8f1f6;font-weight:680;font-size:.78rem;list-style:none;padding:0 6px}.nav-more summary::-webkit-details-marker{display:none}.nav-more summary::after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px}.nav-more[open] summary::after{transform:rotate(225deg);margin-top:4px}.nav-more summary:focus-visible{outline:2px solid #facc15;outline-offset:3px}.nav-more-links{position:absolute;right:0;top:100%;min-width:170px;padding:6px;background:#10293b;border:1px solid #456274;border-radius:10px;z-index:25;box-shadow:0 14px 28px #07111b66}.danini-header .business-nav .nav-more-links a{display:flex;padding:7px 12px;white-space:normal;justify-content:flex-start;border-radius:6px}.nav-more-links a:hover{background:#193a4c}
+@media(max-width:700px){.nav-more summary{background:#15293b;border:1px solid #2b4254;border-radius:8px}.nav-more-links{min-width:150px}}
 </style>

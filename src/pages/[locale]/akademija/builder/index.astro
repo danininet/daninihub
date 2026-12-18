@@ -11,7 +11,7 @@ const de=locale==="de";
 <Base locale={locale} slug="akademija/builder" noindex={false}
  title={de?"Kostenloser Online Business Builder – in sechs Schritten zum Startpaket":"Besplatni Online Business Builder – poslovni paket u šest koraka"}
  description={de?"Kostenloses Tool: Geschäftsidee in sechs Schritten strukturieren, individuelles Startpaket als Text/JSON exportieren oder als PDF drucken. Ohne Anmeldung.":"Besplatan alat: razradi poslovnu ideju kroz šest koraka i izvezi operativni paket kao TXT/JSON ili PDF. Bez prijave."}>
-<section class="bb-hero"><div class="wrap"><p class="bb-eyebrow">DANINI / ONLINE BUSINESS BUILDER · {de?"KOSTENLOS & SOFORT NUTZBAR":"BESPLATNO I ODMAH DOSTUPNO"}</p><h1>{de?"Ihre Geschäftsidee. Sechs Schritte. Ein konkretes Startpaket.":"Tvoja poslovna ideja. Šest koraka. Konkretan poslovni paket."}</h1><p>{de?"Nutzen Sie den kostenlosen Builder direkt ohne Anmeldung: entwickeln Sie Ihren Plan und speichern Sie Ihr Ergebnis als TXT, JSON oder druckbares PDF. Der Entwurf ist keine geprüfte Marktanalyse; Ihre Eingaben bleiben im Browser-Tab.":"Koristi besplatni Builder odmah i bez prijave: razradi plan i sačuvaj rezultat kao TXT, JSON ili PDF. Nacrt nije potvrđena analiza tržišta; tvoji unosi ostaju u kartici browsera."}</p><a class="bb-start-link" href="#demo">{de?"Jetzt kostenlos starten":"Započni besplatno"}</a><a class="bb-login-link" href="#signin">{de?"Zum kostenlosen Testkonto":"Prijava na besplatan test nalog"}</a></div></section>
+<section class="bb-hero"><div class="wrap"><p class="bb-eyebrow">DANINI / ONLINE BUSINESS BUILDER · {de?"KOSTENLOS & SOFORT NUTZBAR":"BESPLATNO I ODMAH DOSTUPNO"}</p><h1>{de?"Ihre Geschäftsidee. Sechs Schritte. Ein konkretes Startpaket.":"Tvoja poslovna ideja. Šest koraka. Konkretan poslovni paket."}</h1><p>{de?"Nutzen Sie den kostenlosen Builder direkt ohne Anmeldung: entwickeln Sie Ihren Plan und speichern Sie Ihr Ergebnis als TXT, JSON oder druckbares PDF. Der Entwurf ist keine geprüfte Marktanalyse; Ihre Eingaben bleiben im Browser-Tab.":"Koristi besplatni Builder odmah i bez prijave: razradi plan i sačuvaj rezultat kao TXT, JSON ili PDF. Nacrt nije potvrđena analiza tržišta; tvoji unosi ostaju u kartici browsera."}</p><a class="bb-start-link" href="#demo">{de?"Jetzt kostenlos starten":"Započni besplatno"}</a><a class="bb-login-link" href="#account">{de?"Zum kostenlosen Testkonto":"Prijava na besplatan test nalog"}</a></div></section>
 <div class="wrap bb-shell" id="builder" data-locale={locale}>
  <p id="notice" class="bb-notice" role="status" aria-live="polite">{de?"Prüfe Verfügbarkeit…":"Proveravam dostupnost…"}</p>
  <section class="bb-card bb-demo" id="demo" hidden aria-labelledby="demo-heading">
@@ -40,6 +40,7 @@ const de=locale==="de";
   </div>
   <p class="bb-fine">{de?"Privater Entwurf ohne Speicherung oder Kauf. Keine Passwörter, fremden personenbezogenen Daten oder vertraulichen Unterlagen eingeben.":"Privatni nacrt bez čuvanja i kupovine. Ne unosi lozinke, tuđe lične podatke ni poverljivu dokumentaciju."}</p>
  </section>
+ <div id="account" class="bb-account-anchor" aria-hidden="true"></div>
  <section class="bb-card bb-pilot" id="signin" aria-labelledby="pilot-login-heading">
   <div class="bb-pilot-heading">
     <h2 id="pilot-login-heading">{de?"Kostenloses Konto für eingeladene Tester":"Besplatan nalog za pozvane test korisnike"}</h2>
@@ -97,6 +98,7 @@ const de=locale==="de";
 </div>
 <script is:inline src={`/js/academy-builder.js?v=${builderAssetHash}`} defer></script>
 <style>
+.bb-account-anchor{height:0;scroll-margin-top:24px}
 .bb-hero{background:linear-gradient(115deg,#0b2437,#0c5862);color:white;padding:clamp(50px,7vw,90px) 0}.bb-hero .wrap{max-width:1070px}.bb-eyebrow{font-size:.78rem;font-weight:850;letter-spacing:.15em;color:#f5d98d}.bb-hero h1{font-size:clamp(2rem,4.5vw,3.4rem);line-height:1.13;color:#fff;max-width:850px}.bb-hero p:last-of-type{color:#e9f4f7;max-width:780px;font-size:1.13rem}.bb-start-link{display:inline-flex;margin-top:12px;border-radius:9px;background:#f7d87e;color:#122f40!important;font-weight:850;text-decoration:none;padding:14px 20px}.bb-start-link:hover,.bb-start-link:focus-visible{background:#fff0b0}
 .bb-shell{max-width:1070px;padding:35px 22px 70px}.bb-notice{background:#e6f4f5;color:#16444a;border-left:4px solid #0d727a;padding:13px 17px;border-radius:5px}
 .bb-card{background:#fff;border:1px solid #c7d6df;border-radius:15px;padding:clamp(18px,3vw,30px);margin:18px 0;box-shadow:0 12px 28px #0b304010}.bb-card h2,.bb-card h3,.bb-card h4{color:#12374a}.bb-account-overview{border-top:5px solid #0b7379;background:#f6fbfc}

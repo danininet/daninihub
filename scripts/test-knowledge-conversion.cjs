@@ -109,3 +109,19 @@ for(const lang of ['de','sr']){
  }
 }
 console.log('PASS visual hierarchy and free/voluntary donation separation DE/SR');
+
+// Rendered catalog regression: public free tools and planned concepts are separate.
+for(const lang of ['de','sr']){
+  const home=read(lang+'/index.html'), products=read(lang+'/wissen/produkte/index.html'), builder=read(lang+'/akademija/builder/index.html');
+  for(const [route,label] of [['wissen/produkte/','catalog'],['wissen/partner/','partner'],['akademija/builder/#account','account']]){
+    assert.ok(home.includes('href="/'+lang+'/'+route+'"'),'homepage navigation missing '+label+' '+lang);
+  }
+  assert.ok(products.includes('id="available"')&&products.includes('id="planned"'));
+  for(const name of ['academy','auto','business'])assert.ok(products.includes('/images/danini-editorial/'+name+'.webp'));
+  assert.equal((products.match(/data-catalog-state="planned"/g)||[]).length,15,'planned catalog count '+lang);
+  assert.equal(new Set([...products.matchAll(/data-catalog-id="([^"]+)"/g)].map(m=>m[1])).size,15);
+  assert.ok(products.includes(lang==='de'?'In Vorbereitung · nicht bestellbar':'U pripremi · nije u prodaji'));
+  assert.ok(builder.includes('id="account"')&&builder.includes('href="#account"'));
+  assert.ok(builder.indexOf('id="account"')<builder.indexOf('id="signin"'));
+  console.log('PASS '+lang+' catalog navigation, free tools, 15 planned concepts, stable account anchor');
+}

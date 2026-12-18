@@ -41,7 +41,7 @@ const prompts=de?[
    <div class="ed-actions"><a class="ed-btn" href="#lektion-1">{de?"Kostenlose erste Lektion starten":"Započni besplatnu prvu lekciju"} ↓</a><a class="ed-btn ed-outline" href="#praxis">{de?"Praxisprojekte ansehen":"Pogledaj primere iz prakse"} ↗</a></div>
    <p class="ed-fine">{de?"Keine Registrierung erforderlich. Kein Einkommensversprechen. Drei weitere Module sind in Vorbereitung.":"Bez registracije i obećanja zarade. Dostupna su tri modula; još tri se razvijaju."}</p>
   </div>
-  <div class="ed-display" aria-label={de?"Von einer Nischenidee zum prüfbaren Online-Angebot":"Od ideje za nišu do proverljive online ponude"}>
+  <div class="ed-display" aria-label={de?"Von einer Nischenidee zum prüfbaren Online-Angebot":"Od ideje za nišu do proverljive online ponude"}><figure class="academy-editorial"><img class="editorial-photo" src="/images/danini-editorial/academy.webp" alt="" width="1200" height="800" loading="lazy" decoding="async" /><figcaption>{de?"KI-Illustration":"AI ilustracija"}</figcaption></figure>
    <p>{de?"DANINI METHODE / BEISPIEL":"DANINI METODA / PRIMER"}</p>
    <div><span>01</span><strong>{de?"Ein echtes Problem":"Stvaran problem"}</strong><small>{de?"Wer braucht welche Hilfe?":"Kome i za šta treba pomoć?"}</small></div>
    <div><span>02</span><strong>{de?"Prüfen statt vermuten":"Provera umesto nagađanja"}</strong><small>{de?"Nachweise, Bedarf, Risiken":"Dokazi, potreba i rizici"}</small></div>
@@ -226,4 +226,5 @@ if(worksheet&&pdfButton&&pdfStatus){
 .ed-fields textarea::placeholder { color: #475569; opacity: 1; }
 .ed-fields textarea:focus-visible { outline: 3px solid #8a6319; outline-offset: 3px; }
 }
+.academy-editorial{position:relative;margin:0 0 20px;border-radius:10px;overflow:hidden}.academy-editorial img{display:block;width:100%;height:clamp(150px,17vw,230px);object-fit:cover}.academy-editorial figcaption{position:absolute;bottom:7px;right:7px;color:white;background:#152f40e0;font-size:.68rem;padding:4px 8px;border-radius:5px}
 </style>

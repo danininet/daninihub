@@ -24,7 +24,7 @@ const de = locale === "de";
         </div>
         <p class="micro auto-hero-note">{de ? "Klare Prüffragen statt falscher Versprechen. Ein Inserat allein ist kein Fahrzeugnachweis." : "Jasna pitanja i provere, bez lažnih garancija. Oglas nije dokaz o stanju vozila."}</p>
       </div>
-      <div class="auto-hero-panel" aria-label={de ? "Drei Schritte zur informierten Kaufentscheidung" : "Tri koraka do informisane odluke"}>
+      <div class="auto-hero-panel" aria-label={de ? "Drei Schritte zur informierten Kaufentscheidung" : "Tri koraka do informisane odluke"}><figure class="auto-editorial"><img class="editorial-photo" src="/images/danini-editorial/auto.webp" alt="" width="1200" height="800" loading="lazy" decoding="async" /><figcaption>{de?"KI-Illustration":"AI ilustracija"}</figcaption></figure>
         <span class="eyebrow">{de ? "SO LÄUFT IHRE PRÜFUNG" : "KAKO IZGLEDA PROVERA"}</span><h2 class="auto-panel-title">{de ? "Drei Schritte. Eine klarere Entscheidung." : "Tri koraka. Jasnija odluka."}</h2>
         <div class="auto-panel-step"><span>01</span><div><strong>{de ? "Inserat erfassen" : "Unesi oglas"}</strong><small>{de ? "Link, FIN oder Anzeigentext" : "Link, VIN ili tekst oglasa"}</small></div></div>
         <div class="auto-panel-step"><span>02</span><div><strong>{de ? "Risiken eingrenzen" : "Razjasni rizike"}</strong><small>{de ? "Drei konkrete Prüffragen" : "Tri konkretna pitanja"}</small></div></div>
@@ -296,6 +296,7 @@ const de = locale === "de";
 }
 #auto-digital-products .button.secondary:hover { background: #e2e8f0; color: #0f172a; }
 #auto-digital-products .button:focus-visible { outline: 3px solid #0f172a; outline-offset: 3px; }
+.auto-editorial{position:relative;margin:0 0 20px;border-radius:10px;overflow:hidden}.auto-editorial img{display:block;width:100%;height:clamp(150px,17vw,230px);object-fit:cover}.auto-editorial figcaption{position:absolute;bottom:7px;right:7px;color:white;background:#152f40e0;font-size:.68rem;padding:4px 8px;border-radius:5px}
 </style>
 
 <script>

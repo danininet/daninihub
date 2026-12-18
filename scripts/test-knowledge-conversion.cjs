@@ -96,3 +96,16 @@ for(const f of ['vodic-sr.pdf','akademija-sr-de.pdf']){
   assert.equal(b.subarray(0,5).toString(),'%PDF-'); assert.ok(b.length>10000);
 }
 console.log('PASS DANINI za Barič SR/DE source links, PDF assets, isolated page and separate partner entry paths');
+
+for(const lang of ['de','sr']){
+ const home=read(lang+'/index.html'),help=read(lang+'/pomoc-baric/index.html');
+ for(const name of ['solidarity','auto','business','academy','field','creator'])
+  assert.ok(home.includes('/images/danini-editorial/'+name+'.webp'),'Missing home photo '+name);
+ assert.ok(home.includes('d-badge-free')&&home.includes('d-badge-donate'));
+ assert.ok(help.includes('hero-badges')&&help.includes('/images/danini-editorial/solidarity.webp'));
+ for(const kind of ['fachpartner','affiliate'])assert.ok(home.includes('/'+lang+'/wissen/partner/#'+kind));
+ for(const [route,name] of [['auto-check','auto'],['business','business'],['akademija','academy']]){
+  assert.ok(read(lang+'/'+route+'/index.html').includes('/images/danini-editorial/'+name+'.webp'));
+ }
+}
+console.log('PASS visual hierarchy and free/voluntary donation separation DE/SR');

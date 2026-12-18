@@ -40,7 +40,7 @@ const learningExamples = de ? [
         </div>
         <p class="b-note">{de ? "Kostenlose Lern- und Demonstrationsangebote. Eine Nachricht ist keine Bestellung." : "Besplatni edukativni i demonstracioni sadržaji. Poruka nije narudžbina."}</p>
       </div>
-      <aside class="b-side">
+      <aside class="b-side"><figure class="business-editorial"><img class="editorial-photo" src="/images/danini-editorial/business.webp" alt="" width="1200" height="800" loading="lazy" decoding="async" /><figcaption>{de?"KI-Illustration":"AI ilustracija"}</figcaption></figure>
         <span class="b-side-label">{de ? "BEISPIEL EINES ANFRAGEPROZESSES" : "PRIMER OBRADE POSLOVNOG UPITA"}</span>
         <ol>
           <li>{de ? "Anfrage erfassen" : "Prijem upita"}</li>
@@ -194,4 +194,5 @@ const learningExamples = de ? [
 .b-demo-document small{color:#51687c;line-height:1.5}
 @media(max-width:900px){.b-demo-grid{grid-template-columns:1fr}}
 .tender-demo-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,0.8fr);gap:clamp(20px,4vw,48px);align-items:center}.tender-demo-layout>div{min-width:0}.tender-demo-layout :is(p,li){color:#334155}.tender-demo-layout a{color:#075e58;text-decoration:underline;text-underline-offset:3px}.tender-demo-visual{margin:0;min-width:0}.tender-demo-visual img{width:100%;height:auto;display:block;border-radius:12px}.tender-demo-visual figcaption{font-size:.82rem;color:#475569;margin-top:8px}@media(max-width:850px){.tender-demo-layout{grid-template-columns:minmax(0,1fr)}}
+.business-editorial{position:relative;margin:0 0 20px;border-radius:10px;overflow:hidden}.business-editorial img{display:block;width:100%;height:clamp(150px,17vw,230px);object-fit:cover}.business-editorial figcaption{position:absolute;bottom:7px;right:7px;color:white;background:#152f40e0;font-size:.68rem;padding:4px 8px;border-radius:5px}
 </style>

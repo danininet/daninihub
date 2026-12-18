@@ -127,6 +127,8 @@ const path=require('node:path');
    if(response?.status()!==200)throw Error('Humanitarian route missing: '+lang);
    if(await page.locator('form,iframe,input,script').count())throw Error('Unexpected collection or script on humanitarian route');
    if(external.length)throw Error('External requests before intentional click: '+external.join(', '));
+   if(!await page.locator('.hero-image img').evaluate(img=>img.complete&&img.naturalWidth>0))throw Error('Missing solidarity photo');
+   if(await page.locator('.hero-badges span').count()!==2)throw Error('Distinct humanitarian badges missing');
    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Horizontal overflow on humanitarian page '+lang+' '+width);
    const downloads=page.locator('main a[download]');
    if(await downloads.count()!==2)throw Error('Two direct PDF downloads required');
@@ -141,6 +143,33 @@ const path=require('node:path');
    if(partner?.status()!==200)throw Error('Partner route missing');
    const a=await page.locator('#fachpartner a').getAttribute('href'),b=await page.locator('#affiliate a').getAttribute('href');
    if(!a?.startsWith('mailto:')||!b?.startsWith('mailto:')||a===b)throw Error('Distinct partner contact destinations missing');
+   const imagesLoaded=async(selector)=>page.locator(selector).evaluateAll(imgs=>imgs.length>0&&imgs.every(img=>img.complete&&img.naturalWidth>0));
+   await page.locator('#fachpartner img').scrollIntoViewIfNeeded();
+   await page.locator('#affiliate img').scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>[...document.querySelectorAll('#fachpartner img,#affiliate img')].every(img=>img.complete&&img.naturalWidth>0));
+   await page.screenshot({path:path.join(output,'redesign-partner-'+lang+'-'+width+'.png'),fullPage:true});
+   const home=await page.goto(base+'/'+lang+'/',{waitUntil:'domcontentloaded'});
+   if(home?.status()!==200)throw Error('Homepage unavailable');
+   const banner=page.locator('.d-solidarity');
+   if(!await banner.isVisible()||await banner.locator('a').getAttribute('href')!=='/'+lang+'/pomoc-baric/')throw Error('Humanitarian banner link missing');
+   if(await banner.locator('.d-badge-free,.d-badge-donate').count()!==2)throw Error('Distinct free material and optional donation labels missing');
+   if(await banner.evaluate(el=>el.getBoundingClientRect().top>window.innerHeight))throw Error('Humanitarian banner below initial viewport');
+   for(const selector of ['.d-solidarity-photo','.d-visual-photo img','.d-business-photo','.d-academy-image','.d-partner-card img']){
+    const imgs=page.locator(selector);
+    for(let i=0;i<await imgs.count();i++)await imgs.nth(i).scrollIntoViewIfNeeded();
+    await page.waitForFunction(sel=>Array.from(document.querySelectorAll(sel)).every(img=>img.complete&&img.naturalWidth>0),selector);
+    if(!await imagesLoaded(selector))throw Error('Missing photo '+selector);
+   }
+   for(const kind of ['fachpartner','affiliate'])if(!await page.locator('.d-partner-card a[href$="#'+kind+'"]').isVisible())throw Error('Partner CTA missing '+kind);
+   await page.screenshot({path:path.join(output,'redesign-home-'+lang+'-'+width+'.png'),fullPage:true});
+   for(const [route,selector] of [['auto-check/','.auto-editorial img'],['business/','.business-editorial img'],['akademija/','.academy-editorial img']]){
+     const res=await page.goto(base+'/'+lang+'/'+route,{waitUntil:'domcontentloaded'});
+     if(res?.status()!==200)throw Error('Route unavailable '+route);
+     await page.locator(selector).scrollIntoViewIfNeeded();
+     await page.waitForFunction(sel=>{const img=document.querySelector(sel);return img&&img.complete&&img.naturalWidth>0},selector);
+     await page.screenshot({path:path.join(output,'redesign-'+route.replace('/','')+'-'+lang+'-'+width+'.png'),fullPage:false});
+   }
+   console.log('PASS redesign photos, visible banner, partner entry routes '+lang+' '+width);
    await page.close();
    console.log('PASS humanitarian isolation, actual PDF downloads, responsive layout and distinct partner CTAs '+lang+' '+width);
   }

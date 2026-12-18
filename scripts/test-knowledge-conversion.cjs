@@ -74,3 +74,25 @@ for(const lang of ['de','sr'])for(const slug of ['checkliste','produkte','partne
 for(const legacy of ['de/wissen/anfragemanagement-kleine-unternehmen','sr/wissen/fahrzeugbrief-fahrzeugschein-coc-hu'])
  assert.ok(sitemap.includes(legacy),'Existing indexable SEO article lost: '+legacy);
 console.log('PASS all six new sitemap URLs; existing SEO kept');
+
+for(const lang of ['de','sr']){
+  const help=read(lang+'/pomoc-baric/index.html');
+  const home=read(lang+'/index.html');
+  const partner=read(lang+'/wissen/partner/index.html');
+  assert.match(help,/<h1[^>]*>DANINI (?:za|für) Barič<\/h1>/);
+  assert.ok(home.includes('/'+lang+'/pomoc-baric/'),'Homepage humanitarian link missing');
+  assert.ok(sitemap.includes('https://daninihub.com/'+lang+'/pomoc-baric/'));
+  assert.ok(help.includes('www.redcross.org.rs/')&&help.includes('mladi.obrenovac.rs/'));
+  assert.ok(help.includes('/materiali/danini-za-baric/vodic-sr.pdf')&&help.includes('/materiali/danini-za-baric/akademija-sr-de.pdf'));
+  assert.doesNotMatch(help,/<(?:script|form|iframe|input)\b|utm_|googletagmanager|facebook\.net|sibforms\.com/i);
+  assert.match(partner,/id="fachpartner"/);
+  assert.match(partner,/id="affiliate"/);
+  const links=[...partner.matchAll(/href="(mailto:info@daninihub\.com\?subject=[^"]+)"/g)].map(m=>m[1]);
+  assert.ok(links.some(l=>decodeURIComponent(l).includes(lang==='de'?'Fachpartnerschaft':'Stručna saradnja')));
+  assert.ok(links.some(l=>decodeURIComponent(l).includes(lang==='de'?'Werbepartnerschaft':'Promotivna saradnja')));
+}
+for(const f of ['vodic-sr.pdf','akademija-sr-de.pdf']){
+  const b=fs.readFileSync(path.join(dist,'materiali/danini-za-baric',f));
+  assert.equal(b.subarray(0,5).toString(),'%PDF-'); assert.ok(b.length>10000);
+}
+console.log('PASS DANINI za Barič SR/DE source links, PDF assets, isolated page and separate partner entry paths');

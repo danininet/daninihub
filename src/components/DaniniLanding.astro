@@ -53,6 +53,10 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
     </div>
   </section>
 
+  <aside class="d-baric-notice" aria-label={de?"Humanitäre Hilfe":"Humanitarna pomoć"}>
+    <div><strong>{de?"DANINI für Barič":"DANINI za Barič"}</strong><span>{de?"Offizielle Hilfe und kostenlose Unterlagen. Keine Spendensammlung durch DANINI.":"Zvanična pomoć i besplatni materijali. DANINI ne prikuplja donacije."}</span></div>
+    <a href={"/"+locale+"/pomoc-baric/"}>{de?"Informationen öffnen":"Otvori informacije"} →</a>
+  </aside>
   <section id="arbeitsbereiche" class="d-section d-light">
     <div class="wrap">
       <p class="d-eyebrow">{de ? "DANINI IM PILOTBETRIEB" : "DANINI U PILOT FAZI"}</p>
@@ -192,6 +196,8 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
   }
 </script>
 <style>
+.d-baric-notice{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:18px clamp(20px,5vw,70px);background:#e8f3f0;border-block:1px solid #c5dbd4;color:#143a3d}.d-baric-notice div{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.d-baric-notice strong{font-size:1.12rem}.d-baric-notice span{font-size:.91rem}.d-baric-notice a{font-weight:800;text-decoration:underline;color:#00675f;flex-shrink:0}@media(max-width:700px){.d-baric-notice{align-items:flex-start;flex-direction:column;gap:8px}}
+
 .d-preview-options{border:1px solid #aebfc8;border-radius:8px;padding:8px 12px;margin:12px 0;min-width:0}
 .d-preview-options legend,.d-preview-label{font-size:.84rem;font-weight:750;color:#18364d}
 .d-preview-options label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:.86rem;cursor:pointer}

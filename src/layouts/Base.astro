@@ -41,7 +41,7 @@ const localizedSlug = (language: "de" | "sr") => {
     <meta name="description" content={description} />
     <meta name="p:domain_verify" content="6dd37e8ed81b4e44ae3eb77130d8a271" />
     <meta name="theme-color" content="#0A0E14" />
-    <meta name="robots" content={noindex ? "noindex,follow" : "index,follow"} />
+    <meta name="robots" content={hostingerPreview ? "noindex,nofollow" : noindex ? "noindex,follow" : "index,follow"} />
     <link rel="canonical" href={canonical} />
     {alternateLocales && (["de", "sr"] as const).map((l) => (
       <link
@@ -62,6 +62,7 @@ const localizedSlug = (language: "de" | "sr") => {
     <meta property="og:site_name" content="DANINI" />
     {article && <meta property="article:modified_time" content={articleDate} />}
     {article && <script type="application/ld+json" set:html={JSON.stringify({"@context":"https://schema.org","@type":"Article","headline":title,"description":description,"inLanguage":locale,"dateModified":articleDate,"mainEntityOfPage":canonical.toString(),"author":{"@type":"Organization","name":"DANINI","url":"https://daninihub.com/"},"publisher":{"@type":"Organization","name":"DANINI","url":"https://daninihub.com/"}})} />}
+    {!noindex && !hostingerPreview && <script type="application/ld+json" set:html={JSON.stringify({"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://daninihub.com/#organization","name":"DANINI","url":"https://daninihub.com/"},{"@type":"WebSite","@id":"https://daninihub.com/#website","name":"DANINI","url":"https://daninihub.com/","inLanguage":["de","sr"],"publisher":{"@id":"https://daninihub.com/#organization"}},{"@type":"WebPage","@id":canonical.toString()+"#webpage","url":canonical.toString(),"name":title,"description":description,"inLanguage":locale,"isPartOf":{"@id":"https://daninihub.com/#website"}}]}).replace(/</g,"\\u003c")} />}
     <meta property="og:url" content={canonical} />
     {ogImage && <meta property="og:image" content={new URL(ogImage,"https://daninihub.com").toString()} />}
     <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />

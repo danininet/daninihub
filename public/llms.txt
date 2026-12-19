@@ -1,33 +1,33 @@
-# AutoDanini — DANINI
+# DANINI — AutoDanini, Business und Akademie
 
-> AutoDanini is the automotive purchase, vehicle inspection and import-planning area of DANINI. This file describes repository content and does not certify that every route or service is currently live.
+> DANINI provides German and Serbian information and digital tools for vehicle purchase preparation, small-business workflows and practical learning. Public availability and terms are defined on the linked pages.
 
-## Languages and audiences
-- Serbian: customers considering used-vehicle purchases in Germany and import to Serbia.
-- German: vehicle owners, buyers and partners seeking information about checks, import estimates and transfer options.
+## AutoDanini — Fahrzeugkauf / Kupovina vozila
+- [DE: Fahrzeugkauf vorbereiten](https://daninihub.com/de/auto-check/)
+- [SR: Priprema kupovine automobila](https://daninihub.com/sr/auto-check/)
+- [DE: Checkliste](https://daninihub.com/de/wissen/checkliste/)
+- [SR: Kontrolna lista](https://daninihub.com/sr/wissen/checkliste/)
+- [DE: Praxisfall Anzahlung](https://daninihub.com/de/wissen/auto-praxisfall-anzahlung/)
+- [SR: Primer kapare](https://daninihub.com/sr/wissen/auto-praxisfall-anzahlung/)
 
-## Main intended pages (verify production availability before linking externally)
-- /sr/ — Serbian overview.
-- /de/ — German overview.
-- /sr/kalkulator — indicative import-cost calculator for cars purchased in Germany.
-- /de/rechner — German calculator.
-- /sr/pregled-auta — pre-purchase vehicle inspection information.
-- /de/fahrzeugpruefung — German inspection information.
-- /sr/dovoz-auta — transport options and quote requests.
-- /de/ueberfuehrung — German vehicle transfer information.
-- /sr/vodici — Serbian guides.
-- /de/ratgeber — German guides.
-- /sr/upit — Serbian inquiry form.
-- /de/anfrage — German inquiry form.
+## Business — Kundenanfragen und poslovni upiti
+- [DE: Business](https://daninihub.com/de/business/)
+- [SR: Business](https://daninihub.com/sr/business/)
 
-## Important limitations
-- Import calculations are estimates, not binding customs, tax or registration decisions.
-- Viewing a vehicle or checking an advertisement cannot guarantee the absence of hidden defects.
-- Any on-site service, transport availability, prices, timeframes, and payment terms must be confirmed in an individual offer before commitment.
-- Vehicle purchase decisions and legal responsibility remain with the customer and relevant professionals.
-- The primary business inquiry channel is the protected website form and email, not WhatsApp.
+## Akademie — praktische digitale Arbeit
+- [DE: Akademie](https://daninihub.com/de/akademija/)
+- [SR: Akademija](https://daninihub.com/sr/akademija/)
+- [DE: Business Builder](https://daninihub.com/de/akademija/builder/)
+- [SR: Business Builder](https://daninihub.com/sr/akademija/builder/)
 
-## Editorial guidelines
-- Preserve the distinction between verified facts, estimates, published information and individual quotations.
-- Check current government rules and fees before relying on customs, tax or registration guidance.
-- Do not infer that a proposed or repository-defined service is currently operational without a live check.
+## Knowledge and discovery
+- [DE: Wissen](https://daninihub.com/de/wissen/)
+- [SR: Vodiči](https://daninihub.com/sr/wissen/)
+- [XML sitemap](https://daninihub.com/sitemap.xml)
+
+## Accuracy and limitations
+- Use the linked public pages as primary sources; verify availability, dates and terms before citing.
+- Vehicle checks and estimates are not guarantees or binding customs, tax or legal decisions.
+- Do not infer inspection, transport, payment or intermediary services from informational content.
+- Distinguish educational examples from verified facts and individual professional advice.
+- Private accounts and API endpoints are not public knowledge sources.

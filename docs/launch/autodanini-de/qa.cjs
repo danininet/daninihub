@@ -1,0 +1,59 @@
+'use strict';
+// Run with existing Playwright dependency, against the private output directory.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const http=require('node:http');
+const path=require('node:path');
+const dir=process.argv[2]&&path.resolve(process.argv[2]);
+if(!dir||!fs.existsSync(path.join(dir,'sr/index.html')))throw new Error('Provide generated preview directory.');
+const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain'};
+(async()=>{
+ const server=http.createServer((req,res)=>{
+  const url=new URL(req.url,'http://127.0.0.1');
+  const relative=url.pathname.replace(/^\/+/, '');
+  const file=path.resolve(dir,relative+(url.pathname.endsWith('/')?'index.html':''));
+  if(!file.startsWith(dir+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}
+  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const origin='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});
+ try{
+ for(const locale of ['sr','de']){
+  for(const size of [{width:1280,height:900},{width:390,height:844}]){
+   const page=await browser.newPage({viewport:size});
+   const errors=[],outbound=[];page.on('pageerror',e=>errors.push(String(e)));page.on('request',req=>{if(!req.url().startsWith(origin))outbound.push(req.url());});
+   await page.goto(origin+'/'+locale+'/?utm_source=qa&utm_medium=test&utm_campaign=launch_validation&utm_content='+locale+'&private=ignore');
+   assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
+   assert.equal(await page.locator('h1').count(),1);
+   assert.equal(await page.locator('.plan').count(),3);
+   assert.equal(await page.locator('[data-sector]').count(),9);
+   await page.locator('[data-sector=industrial]').click();assert.equal(await page.locator('#sector').inputValue(),'industrial');
+   await page.locator('#referral').fill('REF-QA');
+   assert.ok(await page.locator('.hero img').evaluate(img=>img.complete&&img.naturalWidth>0));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout overflow');
+   assert.equal(await page.locator('a.free').getAttribute('href'),'https://daninihub.com/'+locale+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale);
+   await page.locator('[data-plan=seller]').click();assert.equal(await page.locator('#service').inputValue(),'seller');
+   await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isHidden());
+   await page.locator('#listing').fill('javascript:alert(1234)');await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isHidden());
+   await page.locator('#listing').fill(locale==='sr'?'Traktor: John Deere 6155R, 2019':'BMW: 320d, Baujahr 2018');await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isVisible());
+   await page.locator('#listing').fill('https://example.com/vehicle/fictional');await page.locator('button[type=submit]').click();
+   assert.ok(await page.locator('#draft').isVisible());
+   const msg=await page.locator('#message').inputValue();assert.ok(msg.includes('https://example.com/vehicle/fictional')&&msg.includes('utm_source=qa')&&msg.includes('REF-QA')&&msg.includes(locale==='de'?'Industriemaschinen':'Industrijske mašine'));assert.ok(msg.includes(locale==='de'?'keine Bestellung':'nije narudžbina'));
+   const href=await page.locator('#mail').getAttribute('href');assert.ok(href.startsWith('mailto:info@daninihub.com?subject='));
+   assert.deepEqual(outbound,[]);assert.deepEqual(errors,[]);
+   await page.locator('#listing').fill('Changed fictional description');assert.ok(await page.locator('#draft').isHidden());
+   await page.locator('[data-sector=tyres]').click();assert.ok(await page.locator('#parts-fields').isVisible());
+   await page.locator('#equipment').fill('Test truck');await page.locator('#part-spec').fill('315/70 R22.5');await page.locator('#quantity').fill('6');await page.locator('#destination').fill('Serbia');await page.locator('#listing').fill('');
+   await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isVisible());assert.ok((await page.locator('#message').inputValue()).includes('315/70 R22.5'));
+   await page.locator('[data-sector=cars]').click();assert.ok(await page.locator('#parts-fields').isHidden());assert.ok(await page.locator('#draft').isHidden());
+
+   if(process.env.SCREENSHOTS){await page.screenshot({path:path.join(process.env.SCREENSHOTS,locale+'-'+size.width+'.png'),fullPage:true});}
+   await page.locator('.langs a[lang='+ (locale==='de'?'sr':'de') +']').click();const switched=new URL(page.url());assert.equal(switched.pathname,'/'+(locale==='de'?'sr':'de')+'/');assert.equal(switched.searchParams.get('utm_source'),'qa');assert.equal(switched.searchParams.get('utm_content'),locale);assert.ok(!switched.searchParams.has('private'));await page.locator('#listing').fill('BMW: 320d, Baujahr 2018');await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isVisible());assert.ok((await page.locator('#message').inputValue()).includes('utm_source=qa'));
+   await page.close();
+   console.log('PASS '+locale+' '+size.width+'px — layout, image, package CTA, draft validation, email link, no external requests, switch');
+  }
+ }
+ }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(err=>{console.error(err);process.exit(1);});

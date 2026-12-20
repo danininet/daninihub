@@ -17,6 +17,8 @@ const publicHost = req => publicDomainEnabled(process.env, functionalFrontend, r
 const frontendCsp = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 app.disable('x-powered-by');
+// Exact-host isolation must run before ANY Hub-specific API, portal or static routes.
+app.use(require('./hostinger-autodanini-de.cjs').createAutoDaniniDomain({directory: dist, production: functionalFrontend}));
 // Mount only exact Gmail endpoints. All other preview backend guards stay intact.
 if (functionalFrontend) {
   const gmail = require('./hostinger-native-gmail.cjs').createNativeGmail();

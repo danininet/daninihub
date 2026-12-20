@@ -25,7 +25,7 @@ function fixture(t){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'danini-hostinger-layout-'));
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  fs.mkdirSync(path.join(root,'nodejs'));
- for(const file of ['hostinger-preview.cjs','hostinger-assets.cjs','hostinger-staging-health.cjs'])fs.copyFileSync(path.join(__dirname,'..',file),path.join(root,'nodejs',file));
+ for(const file of ['hostinger-preview.cjs','hostinger-assets.cjs','hostinger-staging-health.cjs','hostinger-autodanini-de.cjs'])fs.copyFileSync(path.join(__dirname,'..',file),path.join(root,'nodejs',file));
  fs.symlinkSync(path.resolve(__dirname,'../node_modules'),path.join(root,'nodejs/node_modules'),'dir');
  return root;
 }

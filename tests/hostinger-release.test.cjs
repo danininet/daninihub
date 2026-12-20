@@ -60,6 +60,37 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     req.on('error', reject);
     req.end();
   });
+  // The actual packaged artifact (not a /tmp-only CI build) serves AutoDanini
+  // on exact hostnames without ever calling Hub routes or making it indexable.
+  const autoHost = 'autodanini.de';
+  const autoRoot = await onHost(autoHost, '/');
+  assert.equal(autoRoot.status, 200);
+  assert.match(autoRoot.text, /Sprache wählen/);
+  assert.match(autoRoot.headers['x-robots-tag'], /noindex/);
+  for (const locale of ['de', 'sr']) {
+    const autoPage = await onHost(autoHost, '/' + locale + '/');
+    assert.equal(autoPage.status, 200);
+    assert.equal((autoPage.text.match(/data-sector=/g)||[]).length, 9);
+    assert.match(autoPage.text, /noindex,nofollow/);
+    assert.match(autoPage.headers['x-robots-tag'], /noindex/);
+    assert.match(autoPage.headers['content-security-policy'], /form-action 'none'/);
+    assert.equal((await onHost('www.autodanini.de', '/' + locale + '/')).status, 200);
+  }
+  assert.equal((await onHost(autoHost, '/sr?utm_source=qa')).headers.location, '/sr/?utm_source=qa');
+  for (const name of ['style.css', 'interest.js', 'hero.webp', 'mark.svg']) {
+    assert.equal((await onHost(autoHost, '/assets/' + name)).status, 200, name);
+  }
+  assert.match((await onHost(autoHost, '/robots.txt')).text, /Disallow: \//);
+  assert.match((await onHost(autoHost, '/sitemap.xml')).text, /https:\/\/autodanini\.de\/de\//);
+  assert.equal(JSON.parse((await onHost(autoHost, '/_danini/build.json')).text).revision, marker.revision);
+  for (const route of ['/api/health', '/portal/finance', '/de/business/', '/.autodanini-de/de/index.html', '/assets/not-a-real-file.js']) {
+    assert.equal((await onHost(autoHost, route)).status, 404, route);
+  }
+  assert.equal((await onHost(autoHost, '/sr/', 'POST')).status, 405);
+  for (const host of ['daninihub.com', 'localhost', 'autodanini.de.example.test']) {
+    assert.equal((await onHost(host, '/.autodanini-de/de/index.html')).status, 404, host);
+    assert.equal((await onHost(host, '/%2eautodanini-de/de/index.html')).status, 404, host);
+  }
   const primary = 'daninihub.com';
   const www = 'www.daninihub.com';
   const redirect = await onHost(www, '/de/business/?source=test');

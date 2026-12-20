@@ -90,6 +90,36 @@ const expectedRedirects = [
   "/wiki/javne-nabavke-nemacka-balkan-vodic /sr/wissen/javne-nabavke-nemacka-balkan-vodic/ 301",
   "/wiki/javne-nabavke-nemacka-balkan-vodic/ /sr/wissen/javne-nabavke-nemacka-balkan-vodic/ 301",
   ...["/cenovnik","/cenovnik/","/cenovnik.html","/auto/cenovnik","/auto/cenovnik/","/auto/cenovnik.html"].map(from=>from+" /sr/wissen/produkte/ 301")
+,
+  // Approved and deployed GSC recovery aliases from PR #406.
+  "/sr/uvoz-auta /sr/wissen/auto-deutschland-serbien/ 301",
+  "/sr/uvoz-auta/ /sr/wissen/auto-deutschland-serbien/ 301",
+  "/sr/kupovina-i-uvoz /sr/wissen/auto-deutschland-serbien/ 301",
+  "/sr/kupovina-i-uvoz/ /sr/wissen/auto-deutschland-serbien/ 301",
+  "/sr/vodic/provera-oglasa-pre-kapare /sr/wissen/gebrauchtwagen-anzahlung/ 301",
+  "/sr/vodic/provera-oglasa-pre-kapare/ /sr/wissen/gebrauchtwagen-anzahlung/ 301",
+  "/de/wissen/safebuy-vor-kaution /de/wissen/gebrauchtwagen-anzahlung/ 301",
+  "/de/wissen/safebuy-vor-kaution/ /de/wissen/gebrauchtwagen-anzahlung/ 301",
+  "/de/wissen/provera-oglasa-pre-kapare /de/wissen/gebrauchtwagen-anzahlung/ 301",
+  "/de/wissen/provera-oglasa-pre-kapare/ /de/wissen/gebrauchtwagen-anzahlung/ 301",
+  "/sr/vodici /sr/wissen/ 301",
+  "/sr/vodici/ /sr/wissen/ 301",
+  "/de/ratgeber /de/wissen/ 301",
+  "/de/ratgeber/ /de/wissen/ 301",
+  "/sr/recnik /sr/wissen/glossar/ 301",
+  "/sr/recnik/ /sr/wissen/glossar/ 301",
+  "/de/glossar /de/wissen/glossar/ 301",
+  "/de/glossar/ /de/wissen/glossar/ 301",
+  "/sr/privatnost /sr/datenschutz/ 301",
+  "/sr/privatnost/ /sr/datenschutz/ 301",
+  "/sr/uslovi-koriscenja /sr/agb/ 301",
+  "/sr/uslovi-koriscenja/ /sr/agb/ 301",
+  "/de/nutzungsbedingungen /de/agb/ 301",
+  "/de/nutzungsbedingungen/ /de/agb/ 301",
+  "/nutzungsbedingungen /de/agb/ 301",
+  "/nutzungsbedingungen/ /de/agb/ 301",
+  "/datenschutz /de/datenschutz/ 301",
+  "/datenschutz/ /de/datenschutz/ 301"
 ].map(line => line.split(/\s+/));
 assert.deepEqual(redirects, expectedRedirects, "Existing redirects and procurement aliases must remain intact");
 const map = new Map(redirects.map(([a, b]) => [a, b]));

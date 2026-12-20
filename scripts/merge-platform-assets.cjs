@@ -88,11 +88,25 @@ for (const name of pages) {
         : whole,
   );
   html = replaceRetiredPricingLinks(html);
-  // Canonicals belong to AutoDanini's namespace; omit stale locale alternates.
+  // Keep the import guides on their published, reciprocal language URLs.
+  const importGuideLocales = name === "uvoz-vodic.html" || name === "selbstimport.html";
+  const srImportGuide = "/auto/uvoz-vodic/";
+  const deImportGuide = "/auto/selbstimport/";
+  if (importGuideLocales) {
+    const otherGuide = name === "uvoz-vodic.html" ? deImportGuide : srImportGuide;
+    const oldGuide = otherGuide.slice(0, -1) + ".html";
+    html = html.replaceAll(`href="${oldGuide}"`, `href="${otherGuide}"`);
+  }
+  // Replace legacy metadata with the published AutoDanini canonical and, only
+  // for the two translated guides, a self-referencing and reciprocal pair.
   html = html.replace(/<link\b[^>]*rel="(?:canonical|alternate)"[^>]*>/g, "");
+  const guideAlternates = importGuideLocales
+    ? `<link rel="alternate" hreflang="sr" href="https://daninihub.com${srImportGuide}"/>` +
+      `<link rel="alternate" hreflang="de" href="https://daninihub.com${deImportGuide}"/>`
+    : "";
   html = html.replace(
     "</head>",
-    `<link rel="canonical" href="https://daninihub.com/auto/${name === "index.html" ? "" : name.replace(".html", "/")}"/></head>`,
+    `<link rel="canonical" href="https://daninihub.com/auto/${name === "index.html" ? "" : name.replace(".html", "/")}"/>${guideAlternates}</head>`,
   );
   // Legacy relative public assets must remain rooted, while external URLs stay intact.
   html = html.replace(

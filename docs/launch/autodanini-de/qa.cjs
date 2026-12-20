@@ -28,6 +28,9 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
    assert.equal(await page.locator('h1').count(),1);
    assert.equal(await page.locator('.plan').count(),3);
+   assert.equal(await page.locator('[data-sector]').count(),9);
+   await page.locator('[data-sector=industrial]').click();assert.equal(await page.locator('#sector').inputValue(),'industrial');
+   await page.locator('#referral').fill('REF-QA');
    assert.ok(await page.locator('.hero img').evaluate(img=>img.complete&&img.naturalWidth>0));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout overflow');
    assert.equal(await page.locator('a.free').getAttribute('href'),'https://daninihub.com/'+locale+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale);
@@ -36,10 +39,15 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    await page.locator('#listing').fill('javascript:alert(1234)');await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isHidden());
    await page.locator('#listing').fill('https://example.com/vehicle/fictional');await page.locator('button[type=submit]').click();
    assert.ok(await page.locator('#draft').isVisible());
-   const msg=await page.locator('#message').inputValue();assert.ok(msg.includes('https://example.com/vehicle/fictional')&&msg.includes('utm_source=qa'));assert.ok(msg.includes(locale==='de'?'keine Bestellung':'nije narudžbina'));
+   const msg=await page.locator('#message').inputValue();assert.ok(msg.includes('https://example.com/vehicle/fictional')&&msg.includes('utm_source=qa')&&msg.includes('REF-QA')&&msg.includes(locale==='de'?'Industriemaschinen':'Industrijske mašine'));assert.ok(msg.includes(locale==='de'?'keine Bestellung':'nije narudžbina'));
    const href=await page.locator('#mail').getAttribute('href');assert.ok(href.startsWith('mailto:info@daninihub.com?subject='));
    assert.deepEqual(outbound,[]);assert.deepEqual(errors,[]);
    await page.locator('#listing').fill('Changed fictional description');assert.ok(await page.locator('#draft').isHidden());
+   await page.locator('[data-sector=tyres]').click();assert.ok(await page.locator('#parts-fields').isVisible());
+   await page.locator('#equipment').fill('Test truck');await page.locator('#part-spec').fill('315/70 R22.5');await page.locator('#quantity').fill('6');await page.locator('#destination').fill('Serbia');await page.locator('#listing').fill('');
+   await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isVisible());assert.ok((await page.locator('#message').inputValue()).includes('315/70 R22.5'));
+   await page.locator('[data-sector=cars]').click();assert.ok(await page.locator('#parts-fields').isHidden());assert.ok(await page.locator('#draft').isHidden());
+
    if(process.env.SCREENSHOTS){await page.goto(origin+'/'+locale+'/');await page.screenshot({path:path.join(process.env.SCREENSHOTS,locale+'-'+size.width+'.png'),fullPage:true});}
    await page.locator('.langs a[lang='+ (locale==='de'?'sr':'de') +']').click();assert.ok(page.url().endsWith('/'+(locale==='de'?'sr':'de')+'/'));
    await page.close();

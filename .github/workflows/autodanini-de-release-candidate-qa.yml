@@ -28,14 +28,16 @@ jobs:
           node docs/launch/autodanini-de/test-static.cjs /tmp/auto-preview
           node docs/launch/autodanini-de/build.cjs /tmp/auto-release --release-candidate
           node docs/launch/autodanini-de/test-static.cjs /tmp/auto-release --release-candidate
+          node docs/launch/autodanini-de/test-case.cjs
       - name: Install existing locked test dependencies
         run: npm ci --include=dev --no-audit --no-fund
       - name: Install Chromium for existing Playwright
         run: npx playwright install --with-deps chromium
       - name: Responsive browser QA (SR/DE)
         run: |
-          mkdir -p /tmp/auto-screenshots
-          SCREENSHOTS=/tmp/auto-screenshots node docs/launch/autodanini-de/qa.cjs /tmp/auto-release
+          mkdir -p /tmp/auto-screenshots/preview /tmp/auto-screenshots/release
+          SCREENSHOTS=/tmp/auto-screenshots/preview node docs/launch/autodanini-de/qa.cjs /tmp/auto-preview
+          SCREENSHOTS=/tmp/auto-screenshots/release node docs/launch/autodanini-de/qa.cjs /tmp/auto-release
       - name: Verify the actual packaged Hostinger release and isolation
         run: |
           npm run build:hostinger-release

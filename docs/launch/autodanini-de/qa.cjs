@@ -1,6 +1,7 @@
 'use strict';
 // Run with existing Playwright dependency, against the private output directory.
 const {chromium}=require('playwright');
+const {processCase}=require('./process-case.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const http=require('node:http');
@@ -28,6 +29,13 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
    assert.equal(await page.locator('h1').count(),1);
    assert.equal(await page.locator('.plan').count(),3);
+   assert.ok(await page.locator('#pakete').evaluate(el=>el.offsetTop<document.querySelector('#sektori').offsetTop));
+   assert.ok(await page.locator('#sample-report').isVisible());
+   const sampleDownload=page.waitForEvent('download');await page.locator('#download-sample').click();
+   const sampleFile=await sampleDownload;const sampleBody=fs.readFileSync(await sampleFile.path(),'utf8');
+   assert.ok(sampleBody.includes('VW Golf')&&sampleBody.includes('9.330 €')&&!sampleBody.includes('src="../assets/'));
+   assert.ok(!sampleBody.includes('<script'));
+   assert.ok(await page.locator('#sample-report').evaluate(el=>el.scrollWidth<=el.clientWidth));
    assert.equal(await page.locator('[data-sector]').count(),9);
    await page.locator('[data-sector=industrial]').click();assert.equal(await page.locator('#sector').inputValue(),'industrial');
    await page.locator('#referral').fill('REF-QA');
@@ -41,12 +49,20 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    await page.locator('#listing').fill('https://example.com/vehicle/fictional');await page.locator('button[type=submit]').click();
    assert.ok(await page.locator('#draft').isVisible());
    const msg=await page.locator('#message').inputValue();assert.ok(msg.includes('https://example.com/vehicle/fictional')&&msg.includes('utm_source=qa')&&msg.includes('REF-QA')&&msg.includes(locale==='de'?'Industriemaschinen':'Industrijske mašine'));assert.ok(msg.includes(locale==='de'?'keine Bestellung':'nije narudžbina'));
+   const caseDownload=page.waitForEvent('download');await page.locator('#download-case').click();
+   const caseFile=await caseDownload, caseData=JSON.parse(fs.readFileSync(await caseFile.path(),'utf8'));
+   assert.equal(caseData.service,'seller');assert.equal(caseData.sector,'industrial');assert.equal(caseData.payment,'not_verified');
+   const work=processCase(caseData);assert.equal(work.workItems.length,4);assert.equal(work.state,'awaiting_owner_review');assert.equal(work.payment,'not_verified');
+   assert.equal(work.workItems[3].state,'blocked_pending_owner_approval');assert.equal(work.reference,processCase(caseData).reference);
+   assert.throws(()=>processCase({...caseData,listing:'javascript:alert(1234)'}));
    const href=await page.locator('#mail').getAttribute('href');assert.ok(href.startsWith('mailto:info@daninihub.com?subject='));
    assert.deepEqual(outbound,[]);assert.deepEqual(errors,[]);
    await page.locator('#listing').fill('Changed fictional description');assert.ok(await page.locator('#draft').isHidden());
    await page.locator('[data-sector=tyres]').click();assert.ok(await page.locator('#parts-fields').isVisible());
    await page.locator('#equipment').fill('Test truck');await page.locator('#part-spec').fill('315/70 R22.5');await page.locator('#quantity').fill('6');await page.locator('#destination').fill('Serbia');await page.locator('#listing').fill('');
    await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isVisible());assert.ok((await page.locator('#message').inputValue()).includes('315/70 R22.5'));
+   const partsDownload=page.waitForEvent('download');await page.locator('#download-case').click();const partsFile=await partsDownload;
+   const partsCase=JSON.parse(fs.readFileSync(await partsFile.path(),'utf8'));assert.equal(processCase(partsCase).source.parts.quantity,6);assert.equal(partsCase.listing,'');
    await page.locator('[data-sector=cars]').click();assert.ok(await page.locator('#parts-fields').isHidden());assert.ok(await page.locator('#draft').isHidden());
 
    if(process.env.SCREENSHOTS){await page.screenshot({path:path.join(process.env.SCREENSHOTS,locale+'-'+size.width+'.png'),fullPage:true});}

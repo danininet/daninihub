@@ -15,15 +15,19 @@ for(const locale of ['sr','de']){
  function elem(id){return elements[id]||=( {dataset:{},hidden:false,value:'',selectedOptions:[{textContent:'Test package'}],addEventListener:(evt,cb)=>handlers[id+':'+evt]=cb,focus(){},select(){}});}
  elem('#draft').hidden=true;elem('#service').value='online';elem('#result').dataset={invalid:'invalid',copied:'copied'};
  const ctas=['online','seller','inspection'].map(id=>{let el=elem(id);el.dataset.plan=id;return el;});
+ const campaignLinks=['../sr/','../de/'].map(href=>({href,getAttribute:()=>href}));
  const sectorCtas=sectors.map(a=>{let el=elem(a.id);el.dataset.sector=a.id;return el;});
  const select=elem('#sector');select.value='cars';Object.defineProperty(select,'selectedOptions',{get(){const a=sectors.find(s=>s.id===select.value);return [{textContent:a[locale][0],dataset:{question:a[locale][2],questionDe:a.de[2]}}]}});
- vm.runInNewContext(fs.readFileSync(path.join(dir,'assets','interest.js'),'utf8'),{document:{body:{dataset:{locale}},querySelector:elem,querySelectorAll:s=>s==='[data-plan]'?ctas:sectorCtas},URL,URLSearchParams,location:{search:'?utm_source=qa&utm_medium=test&utm_campaign=launch_validation&utm_content='+locale},navigator:{}});
+ vm.runInNewContext(fs.readFileSync(path.join(dir,'assets','interest.js'),'utf8'),{document:{body:{dataset:{locale}},querySelector:elem,querySelectorAll:s=>s==='[data-plan]'?ctas:s==='[data-campaign-link]'?campaignLinks:sectorCtas},URL,URLSearchParams,location:{search:'?utm_source=qa&utm_medium=test&utm_campaign=launch_validation&utm_content='+locale+'&unsafe=secret&bad_parameter=x'},navigator:{}});
+ for(const a of campaignLinks){assert.ok(a.href.includes('utm_source=qa'));assert.ok(!a.href.includes('unsafe')&&!a.href.includes('bad_parameter'));}
  const submit=()=>handlers['#interest:submit']({preventDefault(){}});
  handlers['seller:click']();assert.equal(elem('#service').value,'seller');
- for(const bad of ['', 'short','javascript:alert(1234)','https://user:pass@example.com/vehicle']){elem('#listing').value=bad;submit();assert.equal(elem('#draft').hidden,true);}
+ for(const bad of ['', 'short','javascript:alert(1234)','https://user:pass@example.com/vehicle','javascript: alert(1234)','ftp://example.com/vehicle','https:example.com']){elem('#listing').value=bad;submit();assert.equal(elem('#draft').hidden,true);}
  elem('#listing').value='https://example.com/vehicle/fictional';
  elem('#referral').value='bad code';submit();assert.equal(elem('#draft').hidden,true);
  elem('#referral').value='REF-TEST';
+ for(const sample of ['Traktor: John Deere 6155R, 2019','BMW: 320d, Baujahr 2018']){elem('#listing').value=sample;submit();assert.equal(elem('#draft').hidden,false);assert.ok(elem('#message').value.includes(sample));}
+ elem('#listing').value='https://example.com/vehicle/fictional';
  elem('#equipment').value='Test tractor';elem('#part-spec').value='OEM-FAKE-123';elem('#quantity').value='4';elem('#condition').value='new';elem('#destination').value='Serbia';
  for(const a of sectors){
   handlers[a.id+':click']();assert.equal(select.value,a.id);assert.equal(elem('#sector-question').textContent,a[locale][2]);assert.equal(elem('#draft').hidden,true);

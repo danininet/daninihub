@@ -28,7 +28,12 @@
  const fields=document.querySelector('#parts-fields'), equipment=document.querySelector('#equipment'), partSpec=document.querySelector('#part-spec'), quantity=document.querySelector('#quantity'), condition=document.querySelector('#condition'), destination=document.querySelector('#destination');
  const isPart=()=>['parts','tyres'].includes(sector.value);
  let caseData=null;
- const clearDraft=()=>{caseData=null;draft.hidden=true;message.value='';mail.href='mailto:info@daninihub.com';result.textContent='';};
+ const itemText = (id, text) => {const node=document.querySelector(id);if(node)node.textContent=text;};
+ const commonQuestions=['Können Sie die wesentlichen Angaben zum Angebot und zum Zustand schriftlich bestätigen?','Welche Unterlagen können Sie vorab bereitstellen, und welche Kosten sind im Angebot enthalten?'];
+ const partsQuestions=['Können Sie die Teilenummer bzw. Abmessungen sowie den Zustand schriftlich bestätigen?','Für welche Modelle ist das Teil laut Hersteller geeignet, und was ist im Angebot enthalten?'];
+ let checklist='';
+
+ const clearDraft=()=>{caseData=null;checklist='';draft.hidden=true;message.value='';mail.href='mailto:info@daninihub.com';result.textContent='';};
  const refreshSector=()=>{const opt=sector.selectedOptions[0];document.querySelector('#sector-question').textContent=opt.dataset.question;const q=document.querySelector('#sector-question-de');if(!de&&q)q.textContent=opt.dataset.questionDe;fields.hidden=!isPart();clearDraft();};
  for(const cta of document.querySelectorAll('[data-plan]'))cta.addEventListener('click',()=>{service.value=cta.dataset.plan;clearDraft();});
  for(const cta of document.querySelectorAll('[data-sector]'))cta.addEventListener('click',()=>{sector.value=cta.dataset.sector;refreshSector();});
@@ -54,9 +59,16 @@
    const subject='AutoDanini Interesse / Interesovanje ['+locale.toUpperCase()+'] '+category+' · '+name;
    const body=(de?'Guten Tag,\n\nich interessiere mich unverbindlich für: ':'Dobar dan,\n\nzanima me neobavezujuće: ')+name+'\n'+(de?'Kategorie: ':'Kategorija: ')+category+'\n'+(de?'Inserat / Maschine: ':'Oglas / oprema: ')+(input||(de?'Kein Inserat vorhanden':'Nema konkretnog oglasa'))+partsText+'\n'+(de?'Erste Verkäuferfrage: ':'Prvo pitanje prodavcu (DE): ')+opt.dataset.questionDe+'\n\n'+(de?'Bitte informieren Sie mich, wenn der konkrete Umfang verfügbar ist. Dies ist keine Bestellung.':'Molim da me obavestite kada konkretan obim bude dostupan. Ovo nije narudžbina.')+(ref?'\n\nREF: '+ref:'')+(sources?'\n\nQuelle / Izvor: '+sources:'');
    caseData={schema:'autodanini.case.v1',locale,service:service.value,sector:sector.value,listing:input,parts:partData,referral:ref||null,campaign:Object.fromEntries(campaign),sellerQuestion:opt.dataset.questionDe,state:'draft',payment:'not_verified',externalCommunication:'not_authorized'};
+   const questions=[opt.dataset.questionDe,...(isPart()?partsQuestions:commonQuestions)];
+   const entered=[input,partData&&[partData.equipment,partData.specification,'×'+partData.quantity].join(' · ')].filter(Boolean).join(' · ');
+   const evidence=isPart()?(de?'Schriftliche Spezifikation, Fotos und Bestätigung der Eignung für Ihr Modell.':'Pisana specifikacija, fotografije i potvrda da deo odgovara tvom modelu.'):(de?'Schriftliche Angaben zum Zustand, passende Unterlagen und Gesamtpreis. Offene Punkte vor Zusage oder Anzahlung klären.':'Pisani podaci o stanju, odgovarajuća dokumentacija i ukupna cena. Nejasnoće razreši pre dogovora ili uplate.');
+   itemText('#buyer-input',entered);itemText('#buyer-evidence',evidence);questions.forEach((q,i)=>itemText('#buyer-q'+(i+1),q));
+   checklist=['AutoDanini | '+(de?'Persönliche Kauf-Checkliste':'Lična lista pre kupovine'),category,entered,evidence,...questions.map((q,i)=>(i+1)+'. '+q),de?'Nur Vorbereitung. Inserat und Angaben wurden nicht unabhängig geprüft.':'Samo priprema. Oglas i podaci nisu nezavisno provereni.'].join('\n\n')+'\n';
    message.value=body;mail.href='mailto:info@daninihub.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);draft.hidden=false;
-   result.textContent=de?'Entwurf erstellt. Es wurde nichts gesendet.':'Nacrt je pripremljen. Ništa nije poslato.';
+   result.textContent=de?'Checkliste erstellt. Es wurde nichts gesendet.':'Lista je spremna. Ništa nije poslato.';
+   document.querySelector('#buyer-title')?.focus();
  });
+ document.querySelector('#download-list')?.addEventListener('click',()=>{if(checklist&&!draft.hidden)saveFile('AutoDanini-checklist-'+locale+'.txt',checklist,'text/plain;charset=utf-8');});
  document.querySelector('#download-case').addEventListener('click',()=>{if(!caseData||draft.hidden)return;saveFile('AutoDanini-request.json',JSON.stringify(caseData,null,2)+'\n','application/json');});
  document.querySelector('#copy').addEventListener('click',async()=>{if(draft.hidden)return;try{await navigator.clipboard.writeText(message.value);result.textContent=result.dataset.copied;}catch{message.focus();message.select();result.textContent=de?'Text markiert. Bitte manuell kopieren.':'Tekst je označen. Kopiraj ručno.';}});
 })();

@@ -17,7 +17,14 @@ async function main(){
  try{
   const [identity]=await pool.query('SELECT DATABASE() AS db');
   assert.equal(identity[0].db,'danini_finance_ci');
-  await initializeSandboxLedger(pool);await initializeSandboxCreditOrders(pool);await initializeAIQuota(pool);await initializeBudgetAlerts(pool);
+  const {createSandboxSchemaInitializer}=require('../hostinger-academy.cjs');
+  const schema=createSandboxSchemaInitializer(pool);
+  await Promise.all([schema.ledger(),schema.ledger()]);
+  assert.equal(await sandboxLedger(pool,{enabled:true}).balance({authenticated:true,userId:randomUUID()}),0);
+  const [orderTables]=await pool.query("SHOW TABLES LIKE 'danini_sandbox_credit_orders'");
+  assert.equal(orderTables.length,0,'Balance-only initialization must not create order tables');
+  await schema.checkout();await initializeAIQuota(pool);await initializeBudgetAlerts(pool);
+  console.log('PASS fresh MariaDB balance-only mode without checkout initialization');
   const a={authenticated:true,userId:randomUUID()},b={authenticated:true,userId:randomUUID()};
   const l=sandboxLedger(pool,{enabled:true});
   await l.grantFixture(a,'fixture-concurrency',5);
@@ -58,6 +65,44 @@ async function main(){
   const finance=await readFinance(pool,config);
   assert.equal(finance.daily.reservedMicroEur,80);assert.equal(finance.daily.state,'warning_80');assert.equal(finance.sandbox.refunded,1);assert.equal(finance.sandbox.held,1);assert.equal(finance.alerts.items[0].state,'accepted');
   console.log('PASS real MariaDB deduplicated alert and finance readback; mocked Brevo');
+  // Exercise the new RFQ checkout adapter using real transactions and a fake provider.
+  const {createRfqSandboxCommerce}=require('../hostinger-rfq-sandbox-commerce.cjs');
+  const buyer={authenticated:true,userId:randomUUID()},other={authenticated:true,userId:randomUUID()};
+  const rfqEnv={...env,HOSTINGER_RFQ_COMMERCE_TEST_ENABLED:'true',HOSTINGER_RFQ_SANDBOX_AMOUNT_CENTS:'100'};
+  let rfqRemote,providerCalls=0;
+  const rfq=createRfqSandboxCommerce({pool,env:rfqEnv,transport:async(path,options)=>{
+   providerCalls++;
+   if(path==='/v2/checkout/orders'&&options?.method==='POST'){
+    assert.equal(options.body.purchase_units[0].amount.value,'1.00');
+    rfqRemote={id:'CI-RFQ-ORDER',intent:'CAPTURE',status:'PAYER_ACTION_REQUIRED',purchase_units:structuredClone(options.body.purchase_units),links:[{rel:'approve',href:'https://www.sandbox.paypal.com/checkoutnow?token=CI-RFQ-ORDER'}]};
+   }else if(path==='/v2/checkout/orders/CI-RFQ-ORDER/capture'&&options?.method==='POST'){
+    rfqRemote.status='COMPLETED';
+    rfqRemote.purchase_units[0].payments={captures:[{id:'CI-RFQ-CAPTURE',status:'COMPLETED',amount:{currency_code:'EUR',value:'1.00'}}]};
+   }else assert.equal(path,'/v2/checkout/orders/CI-RFQ-ORDER');
+   return structuredClone(rfqRemote);
+  }});
+  const checkout=await rfq.createOrder(buyer);
+  assert.equal(await rfq.balance(buyer),0);
+  const before=providerCalls;
+  await assert.rejects(rfq.capture(other,checkout.reference),/order_not_found/);
+  assert.equal(providerCalls,before);
+  await assert.rejects(rfq.capture(buyer,checkout.reference),/order_not_approved/);
+  assert.equal(await rfq.balance(buyer),0);
+  rfqRemote.status='APPROVED';
+  assert.equal((await rfq.capture(buyer,checkout.reference)).applied,true);
+  const repeats=await Promise.all(Array.from({length:4},()=>rfq.capture(buyer,checkout.reference)));
+  assert.ok(repeats.every(x=>x.verified&&!x.applied));
+  assert.equal(await rfq.balance(buyer),10);
+  assert.equal(await rfq.balance(other),0);
+  await l.reserve(buyer,'ci-rfq-debit',1);
+  assert.equal(await rfq.balance(buyer),9);
+  rfqRemote.purchase_units[0].payments.captures[0].status='REFUNDED';
+  assert.equal((await rfq.reconcileRefund(buyer,checkout.reference)).applied,true);
+  assert.equal((await rfq.reconcileRefund(buyer,checkout.reference)).applied,false);
+  assert.equal(await rfq.balance(buyer),0);
+  await assert.rejects(l.reserve(buyer,'ci-rfq-after-refund',1),/review_required/);
+  console.log('PASS RFQ adapter real MariaDB checkout lifecycle, isolation, replay, debit and refund; mocked PayPal');
+
  }finally{await pool.end();}
 }
 main().catch(e=>{console.error(e.stack||e.message);process.exitCode=1;});

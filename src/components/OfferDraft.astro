@@ -30,6 +30,14 @@ const de=locale==="de";
 <h3 id="rfq-workspace-title">{de?"Meine RFQ-Vorgänge":"Moji poslovni upiti"}</h3>
 <p data-rfq-login hidden>{de?"Zum Speichern melden Sie sich mit Ihrem bestehenden DANINI-Konto an. Laden Sie vorher bei Bedarf den TXT-Entwurf herunter.":"Za čuvanje se prijavite postojećim DANINI nalogom. Pre prijave po potrebi preuzmite TXT nacrt."} <a href={"/"+locale+"/akademija/builder/"}>{de?"Zur Anmeldung":"Prijava"}</a></p>
 <div data-rfq-controls hidden>
+<p data-rfq-credit-balance hidden role="status"></p>
+<div data-rfq-checkout hidden>
+<p>{de?"Nur PayPal Sandbox – kein echtes Geld.":"Samo PayPal Sandbox – bez stvarnog novca."}</p>
+<button type="button" data-rfq-buy>{de?"Testbestellung erstellen":"Kreiraj testnu narudžbinu"}</button>
+<a data-rfq-approve hidden target="_blank" rel="noopener noreferrer">{de?"PayPal Sandbox öffnen":"Otvori PayPal Sandbox"}</a>
+<button type="button" data-rfq-capture disabled>{de?"Testzahlung prüfen":"Proveri testnu uplatu"}</button>
+<p data-rfq-checkout-status role="status"></p>
+</div>
 <p>{de?"Nur nach Klick auf Speichern werden die Eingaben in Ihrem privaten Konto gespeichert. Keine vertraulichen Kundendokumente eingeben. Maximal 10 Vorgänge im Pilotbetrieb.":"Podaci se čuvaju u vašem privatnom nalogu tek klikom na Sačuvaj. Ne unosite poverljiva dokumenta kupaca. Najviše 10 predmeta u pilot režimu."}</p>
 <label>{de?"Gespeicherte Vorgänge":"Sačuvani predmeti"}<select data-rfq-list><option value="">{de?"Neuer Vorgang":"Novi predmet"}</option></select></label>
 <button type="button" data-rfq-new>{de?"Neu":"Novi"}</button>
@@ -67,6 +75,13 @@ let draftKind="offer";
 const workspace=section.querySelector<HTMLElement>("[data-rfq-workspace]")!;
 const rfqLogin=workspace.querySelector<HTMLElement>("[data-rfq-login]")!;
 const rfqControls=workspace.querySelector<HTMLElement>("[data-rfq-controls]")!;
+const creditBalance=workspace.querySelector<HTMLElement>("[data-rfq-credit-balance]")!;
+const checkoutPanel=workspace.querySelector<HTMLElement>("[data-rfq-checkout]")!;
+const buyButton=workspace.querySelector<HTMLButtonElement>("[data-rfq-buy]")!;
+const approveLink=workspace.querySelector<HTMLAnchorElement>("[data-rfq-approve]")!;
+const captureButton=workspace.querySelector<HTMLButtonElement>("[data-rfq-capture]")!;
+const checkoutStatus=workspace.querySelector<HTMLElement>("[data-rfq-checkout-status]")!;
+let checkoutReference="",checkoutBusy=false;
 const rfqList=workspace.querySelector("[data-rfq-list]") as unknown as HTMLSelectElement;
 const rfqNew=workspace.querySelector<HTMLButtonElement>("[data-rfq-new]")!;
 const rfqSave=workspace.querySelector<HTMLButtonElement>("[data-rfq-save]")!;
@@ -119,15 +134,62 @@ function handleRfqError(error:unknown){
  const code=(error as {status?:number})?.status;
  if(code===401||code===404){
   pdfStatus.replaceChildren();
-  authenticated=false;records=[];selectedId="";pendingId="";refreshOptions();rfqControls.hidden=true;rfqLogin.hidden=code!==401;workspace.hidden=code===404;rfqButtons();
+  authenticated=false;creditBalance.hidden=true;creditBalance.textContent="";checkoutPanel.hidden=true;checkoutReference="";approveLink.hidden=true;approveLink.removeAttribute("href");checkoutStatus.textContent="";checkoutButtons();records=[];selectedId="";pendingId="";refreshOptions();rfqControls.hidden=true;rfqLogin.hidden=code!==401;workspace.hidden=code===404;rfqButtons();
  }
  rfqStatus.textContent=code===409?tr("Vorgangslimit erreicht oder Konflikt. Es wurde nichts gespeichert.","Dostignut limit ili konflikt. Ništa nije sačuvano."):tr("Aktion nicht bestätigt. Bitte erneut versuchen.","Radnja nije potvrđena. Pokušajte ponovo.");
 }
+async function refreshSandboxBalance(){
+ creditBalance.hidden=true;creditBalance.textContent="";checkoutPanel.hidden=true;
+ try{
+  const response=await fetch("/api/academy/rfq/credits",{credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(8000)});
+  if(!response.ok||!authenticated)return;
+  const data=await response.json() as {mode?:unknown;balance?:unknown;checkoutEnabled?:unknown}|null;
+  if(!data||data.mode!=="sandbox"||typeof data.balance!=="number"||!Number.isSafeInteger(data.balance)||data.balance<0||!authenticated)return;
+  creditBalance.textContent=tr("Testguthaben (Sandbox): ","Testni krediti (Sandbox): ")+String(data.balance);
+  creditBalance.hidden=false;
+  checkoutPanel.hidden=data.checkoutEnabled!==true;
+ }catch{/* Optional sandbox feature; never interrupt the free workspace. */}
+}
+async function checkoutRequest(path:string,body:Record<string,string>){
+ const response=await fetch("/api/academy/rfq/"+path,{method:"POST",credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(30000),headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ if(!response.ok)throw Error("sandbox_request_failed");
+ return await response.json() as {mode?:unknown;reference?:unknown;approvalUrl?:unknown;verified?:unknown}|null;
+}
+function checkoutButtons(){
+ buyButton.disabled=checkoutBusy||!!checkoutReference||!authenticated;
+ captureButton.disabled=checkoutBusy||!checkoutReference||!authenticated;
+}
+buyButton.addEventListener("click",async()=>{
+ if(checkoutBusy||checkoutReference||!authenticated||checkoutPanel.hidden)return;
+ checkoutBusy=true;checkoutButtons();checkoutStatus.textContent="";
+ try{
+  const data=await checkoutRequest("checkout",{});
+  if(!authenticated||!data||data.mode!=="sandbox"||typeof data.reference!=="string"||!/^[0-9a-f-]{36}$/i.test(data.reference)||typeof data.approvalUrl!=="string")throw Error("invalid_checkout");
+  const url=new URL(data.approvalUrl);
+  if(url.origin!=="https://www.sandbox.paypal.com"||url.username||url.password)throw Error("invalid_checkout");
+  checkoutReference=data.reference;approveLink.href=url.href;approveLink.hidden=false;
+  checkoutStatus.textContent=tr("Testzahlung im neuen Tab bestätigen, dann hier prüfen. Diesen Tab offen lassen.","Potvrdi testnu uplatu u novoj kartici, zatim je proveri ovde. Ovu karticu ostavi otvorenu.");
+ }catch{checkoutStatus.textContent=tr("Testbestellung nicht bestätigt.","Testna narudžbina nije potvrđena.");}
+ finally{checkoutBusy=false;checkoutButtons();}
+});
+captureButton.addEventListener("click",async()=>{
+ if(checkoutBusy||!checkoutReference||!authenticated||checkoutPanel.hidden)return;
+ checkoutBusy=true;checkoutButtons();
+ try{
+  const data=await checkoutRequest("capture",{reference:checkoutReference});
+  if(!authenticated||!data||data.mode!=="sandbox"||data.verified!==true)throw Error("not_verified");
+  checkoutReference="";approveLink.hidden=true;approveLink.removeAttribute("href");
+  checkoutStatus.textContent=tr("Testzahlung serverseitig bestätigt.","Testna uplata potvrđena na serveru.");
+  await refreshSandboxBalance();
+ }catch{checkoutStatus.textContent=tr("Noch nicht bestätigt. Bestehende Bestellung erneut prüfen.","Još nije potvrđena. Ponovo proveri postojeću narudžbinu.");}
+ finally{checkoutBusy=false;checkoutButtons();}
+});
 async function initializeRfq(){
  try{
   const result=await rfqRequest();
   if(!Array.isArray(result.cases))return;
   records=result.cases;authenticated=true;workspace.hidden=false;rfqControls.hidden=false;refreshOptions();rfqButtons();
+  void refreshSandboxBalance();
  }catch(error){if((error as {status?:number})?.status===401){workspace.hidden=false;rfqLogin.hidden=false;}}
 }
 rfqList.addEventListener("change",()=>{const id=rfqList.value;if(!allowDiscard()){rfqList.value=selectedId;return;}loadRecord(records.find(x=>x.id===id));rfqStatus.textContent="";});

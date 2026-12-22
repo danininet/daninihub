@@ -65,8 +65,11 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
   const autoHost = 'autodanini.de';
   const autoRoot = await onHost(autoHost, '/');
   assert.equal(autoRoot.status, 200);
-  assert.match(autoRoot.text, /href="de\/">Deutsch<\/a>/);
-  assert.match(autoRoot.text, /href="sr\/">Srpski<\/a>/);
+  assert.match(autoRoot.text, /<h1>AUTO-CHECK: Wissen, was vor dem Kauf noch fehlt\.<\/h1>/);
+  assert.match(autoRoot.text, /href="sr\/" lang="sr"[^>]*>SR<\/a>/);
+  assert.match(autoRoot.text, /id="sample-report"/);
+  assert.match(autoRoot.text, /id="download-sample"/);
+  assert.match(autoRoot.text, /id="download-list"/);
   assert.match(autoRoot.headers['x-robots-tag'], /noindex/);
   for (const locale of ['de', 'sr']) {
     const autoPage = await onHost(autoHost, '/' + locale + '/');

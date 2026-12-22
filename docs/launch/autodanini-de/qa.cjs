@@ -28,6 +28,7 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    await page.goto(origin+'/'+locale+'/?utm_source=qa&utm_medium=test&utm_campaign=launch_validation&utm_content='+locale+'&private=ignore');
    assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
    assert.equal(await page.locator('h1').count(),1);
+   if(process.env.SCREENSHOTS)await page.screenshot({path:path.join(process.env.SCREENSHOTS,locale+'-'+size.width+'.png')});
    assert.equal(await page.locator('.plan').count(),3);
    assert.ok(await page.locator('#pakete').evaluate(el=>el.offsetTop<document.querySelector('#sektori').offsetTop));
    assert.ok(await page.locator('#sample-report').isVisible());
@@ -38,8 +39,8 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    assert.ok(await page.locator('#sample-report').evaluate(el=>el.scrollWidth<=el.clientWidth));
    assert.equal(await page.locator('[data-sector]').count(),9);
    await page.locator('[data-sector=industrial]').click();assert.equal(await page.locator('#sector').inputValue(),'industrial');
-   await page.locator('#referral').fill('REF-QA');
-   assert.ok(await page.locator('.hero img').evaluate(img=>img.complete&&img.naturalWidth>0));
+   await page.locator('.form-options summary').click();await page.locator('#referral').fill('REF-QA');
+   assert.ok(await page.locator('.hero-proof').isVisible());
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout overflow');
    assert.equal(await page.locator('a.free').getAttribute('href'),'https://daninihub.com/'+locale+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale);
    await page.locator('[data-plan=seller]').click();assert.equal(await page.locator('#service').inputValue(),'seller');
@@ -48,6 +49,14 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    await page.locator('#listing').fill(locale==='sr'?'Traktor: John Deere 6155R, 2019':'BMW: 320d, Baujahr 2018');await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isVisible());
    await page.locator('#listing').fill('https://example.com/vehicle/fictional');await page.locator('button[type=submit]').click();
    assert.ok(await page.locator('#draft').isVisible());
+   assert.equal(await page.locator('#buyer-input').textContent(),'https://example.com/vehicle/fictional');
+   assert.equal(await page.locator('.buyer-result ol li').count(),3);
+   assert.ok(await page.locator('#buyer-q1').textContent());
+   const personalDownload=page.waitForEvent('download');await page.locator('#download-list').click();
+   const personal=fs.readFileSync(await (await personalDownload).path(),'utf8');
+   assert.ok(personal.includes('https://example.com/vehicle/fictional')&&personal.includes('Können Sie'));
+   if(process.env.SCREENSHOTS)await page.locator('.buyer-result').screenshot({path:path.join(process.env.SCREENSHOTS,locale+'-rezultat-'+size.width+'.png')});
+   await page.locator('.optional-mail summary').click();
    const msg=await page.locator('#message').inputValue();assert.ok(msg.includes('https://example.com/vehicle/fictional')&&msg.includes('utm_source=qa')&&msg.includes('REF-QA')&&msg.includes(locale==='de'?'Industriemaschinen':'Industrijske mašine'));assert.ok(msg.includes(locale==='de'?'keine Bestellung':'nije narudžbina'));
    const caseDownload=page.waitForEvent('download');await page.locator('#download-case').click();
    const caseFile=await caseDownload, caseData=JSON.parse(fs.readFileSync(await caseFile.path(),'utf8'));
@@ -61,14 +70,15 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    await page.locator('[data-sector=tyres]').click();assert.ok(await page.locator('#parts-fields').isVisible());
    await page.locator('#equipment').fill('Test truck');await page.locator('#part-spec').fill('315/70 R22.5');await page.locator('#quantity').fill('6');await page.locator('#destination').fill('Serbia');await page.locator('#listing').fill('');
    await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isVisible());assert.ok((await page.locator('#message').inputValue()).includes('315/70 R22.5'));
+   if(!await page.locator('#download-case').isVisible())await page.locator('.optional-mail summary').click();
    const partsDownload=page.waitForEvent('download');await page.locator('#download-case').click();const partsFile=await partsDownload;
    const partsCase=JSON.parse(fs.readFileSync(await partsFile.path(),'utf8'));assert.equal(processCase(partsCase).source.parts.quantity,6);assert.equal(partsCase.listing,'');
    await page.locator('[data-sector=cars]').click();assert.ok(await page.locator('#parts-fields').isHidden());assert.ok(await page.locator('#draft').isHidden());
 
-   if(process.env.SCREENSHOTS){await page.screenshot({path:path.join(process.env.SCREENSHOTS,locale+'-'+size.width+'.png'),fullPage:true});}
+
    await page.locator('.langs a[lang='+ (locale==='de'?'sr':'de') +']').click();const switched=new URL(page.url());assert.equal(switched.pathname,'/'+(locale==='de'?'sr':'de')+'/');assert.equal(switched.searchParams.get('utm_source'),'qa');assert.equal(switched.searchParams.get('utm_content'),locale);assert.ok(!switched.searchParams.has('private'));await page.locator('#listing').fill('BMW: 320d, Baujahr 2018');await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isVisible());assert.ok((await page.locator('#message').inputValue()).includes('utm_source=qa'));
    await page.close();
-   console.log('PASS '+locale+' '+size.width+'px — layout, image, package CTA, draft validation, email link, no external requests, switch');
+   console.log('PASS '+locale+' '+size.width+'px — layout, result preview, personal TXT, sample download, category/CTA, optional email and JSON, no external requests, language switch');
   }
  }
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

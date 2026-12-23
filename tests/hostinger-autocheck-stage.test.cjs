@@ -1,0 +1,32 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {stageConfig,sendStageResponse}=require('../hostinger-autocheck-stage.cjs');
+const ctx={production:false,origin:'https://gleaming-orangered-crow-58.hostingersite.com'};
+const env={HOSTINGER_AUTOCHECK_SANDBOX_ENABLED:'true',HOSTINGER_AUTOCHECK_SANDBOX_APPROVED:'true',HOSTINGER_AUTOCHECK_FIXTURE_ONLY:'true',HOSTINGER_AUTOCHECK_SANDBOX_TAX_APPROVED:'true',HOSTINGER_AUTOCHECK_SANDBOX_TAX_MODE:'none',HOSTINGER_AUTOCHECK_STRIPE_TEST_KEY:'sk_test_fixture',HOSTINGER_AUTOCHECK_STRIPE_ACCOUNT:'acct_fixture',HOSTINGER_AUTOCHECK_STRIPE_TEST_PRICE:'price_fixture',HOSTINGER_AUTOCHECK_STRIPE_WEBHOOK_SECRET:'whsec_fixture'};
+test('actual stage config never enables public or missing flags, live secret or unapproved tax',()=>{assert.equal(stageConfig(env,ctx).config.production,false);assert.equal(stageConfig(env,ctx).config.taxMode,'none');for(const patch of [{HOSTINGER_AUTOCHECK_SANDBOX_ENABLED:'false'},{HOSTINGER_AUTOCHECK_SANDBOX_APPROVED:''},{HOSTINGER_AUTOCHECK_FIXTURE_ONLY:'false'},{HOSTINGER_AUTOCHECK_SANDBOX_TAX_APPROVED:'false'},{HOSTINGER_AUTOCHECK_SANDBOX_TAX_MODE:'inclusive'},{HOSTINGER_AUTOCHECK_STRIPE_TEST_KEY:'sk_live_fixture'}])assert.equal(stageConfig({...env,...patch},ctx),null);assert.equal(stageConfig(env,{...ctx,production:true}),null);assert.equal(stageConfig(env,{...ctx,origin:'https://daninihub.com'}),null);});
+test('binary response goes through Express as Buffer without text conversion, security headers intact',async()=>{const bytes=Buffer.from([37,80,68,70,45,255,0,254]);const response=new Response(bytes,{headers:{'content-type':'application/pdf','cache-control':'private, no-store','content-disposition':'attachment; filename="fixture.pdf"'}});const out={set(v){this.headers=v},status(v){this.code=v;return this},send(v){this.body=v;return this}};await sendStageResponse(out,response);assert.equal(out.code,200);assert.ok(Buffer.isBuffer(out.body));assert.deepEqual(out.body,bytes);assert.equal(out.headers['cache-control'],'private, no-store');});
+test('hostinger existing academy mount routes to stage-only module and preserves legacy text response',()=>{const s=fs.readFileSync('hostinger-academy.cjs','utf8');assert.match(s,/stageConfig\(env,\s*ctx\)/);assert.match(s,/autocheck\/.*webhook/);assert.match(s,/stripe-signature/);assert.match(s,/sendStageResponse\(res,\s*response\)/);assert.match(s,/res.status\(response.status\).send\(await response.text\(\)\)/);});
+test('mount registers actual stage path with bounded raw middleware, rejects public and wrong origin before parsing',()=>{
+ const vm=require('node:vm');const source=fs.readFileSync('hostinger-academy.cjs','utf8'),registrations=[];
+ const mod={exports:{}},loads=[];const fakeRequire=name=>{
+  loads.push(name);
+  if(name==='./importos-store.js')return {createImportOSStore:()=>({connectionOptions:{}})};
+  if(name==='./hostinger-academy-db.cjs')return {initializeAcademy:()=>{throw Error('must not DB before gating')}};
+  if(name==='./hostinger-assets.cjs')return {publicDomainEnabled:()=>true};
+  if(name==='./hostinger-autocheck-stage.cjs')return {stageConfig,createStageDependencies:()=>{throw Error('must not stage deps before gate')},sendStageResponse};
+  throw Error('unexpected '+name);
+ };
+ vm.runInNewContext(source,{require:fakeRequire,module:mod,exports:mod.exports,Headers,Request,Response,Map,Promise,process});
+ const app={all(pattern,...handlers){registrations.push({pattern,handlers})}},parsed=[];
+ const express={raw(opts){return (req,res,next)=>{parsed.push(opts);next()}}};
+ mod.exports.mountHostingerAcademy(app,express,{...env,HOSTINGER_ACADEMY_TEST_ENABLED:'true',MAIL_TEST_RECIPIENT:'test@example.invalid',ACADEMY_AUTH_SECRET:'x'.repeat(50)});
+ const prefix='/api/academy/autocheck/',reg=registrations.find(x=>x.pattern.test(prefix+'webhook'));assert.ok(reg);
+ function invoke(path,hostname,method,origin){let called=0;const res={code:200,sendStatus(v){this.code=v},status(v){this.code=v;return this},json(v){this.value=v}};reg.handlers[0]({path,hostname,method,get(n){return n==='origin'?origin:undefined}},res,()=>called++);return {res,called}}
+ assert.equal(invoke(prefix+'webhook','daninihub.com','POST',null).res.code,404);assert.equal(parsed.length,0);
+ assert.equal(invoke(prefix+'orders','gleaming-orangered-crow-58.hostingersite.com','POST','https://evil.invalid').res.code,403);assert.equal(parsed.length,0);
+ assert.equal(invoke(prefix+'webhook','gleaming-orangered-crow-58.hostingersite.com','GET',null).res.code,405);
+ assert.equal(invoke(prefix+'webhook','gleaming-orangered-crow-58.hostingersite.com','POST',null).called,1);assert.equal(parsed.at(-1).limit,100000);assert.equal(parsed.at(-1).inflate,false);
+ assert.equal(invoke(prefix+'orders','gleaming-orangered-crow-58.hostingersite.com','POST',ctx.origin).called,1);assert.equal(parsed.at(-1).limit,15000);
+ assert.equal(registrations.filter(x=>x.pattern.test('/api/academy/projects')).length,1);assert.equal(registrations.filter(x=>x.pattern.test('/api/academy/rfq')).length,1);
+});

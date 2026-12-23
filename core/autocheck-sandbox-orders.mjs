@@ -1,0 +1,145 @@
+// AUTO-CHECK staging-only order ledger. Existing academy auth and MySQL pool.
+// No mounted route, checkout creation, provider API spend or real payment request.
+// Synthetic report remains marked MOCK. Live migration and genuine provider
+// sandbox must be explicitly tested and approved before a public sale.
+import {createHash,randomUUID} from 'node:crypto';
+import {verifySandboxCheckout} from './autocheck-stripe-proof.mjs';
+const fail=code=>{throw Object.assign(Error(code),{code});};
+const idPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const isId=x=>typeof x==='string'&&idPattern.test(x);
+const principal=a=>{if(a?.authenticated!==true||!isId(a.userId))fail('verified_identity_required');return a.userId;};
+const nonempty=x=>typeof x==='string'&&x.length>0&&x.length<=200;
+const key=(x,prefix)=>nonempty(x)&&x.startsWith(prefix);
+function requireSandbox(c){
+ if(c?.mode!=='sandbox'||c.enabled!==true||c.production!==false||!key(c.account,'acct_')||!key(c.priceId,'price_')||!key(c.signingSecret,'whsec_'))fail('sandbox_required');
+}
+const orderTable='academy_autocheck_sandbox_orders', eventTable='academy_autocheck_sandbox_events';
+const schema=[
+ `CREATE TABLE IF NOT EXISTS ${orderTable} (
+  id CHAR(36) PRIMARY KEY, owner_user_id CHAR(36) NOT NULL, draft_id CHAR(36) NOT NULL,
+  report_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  language CHAR(2) NOT NULL, sku VARCHAR(32) NOT NULL,
+  account_id VARCHAR(200) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  price_id VARCHAR(200) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  amount_cents INT NOT NULL, currency CHAR(3) NOT NULL,
+  state VARCHAR(16) NOT NULL, checkout_started_at BIGINT, session_id VARCHAR(200) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
+  intent_id VARCHAR(200) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
+  charge_id VARCHAR(200) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
+  delivery_count INT NOT NULL DEFAULT 0, report_json MEDIUMTEXT NOT NULL,
+  created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL,
+  UNIQUE KEY autocheck_owner_draft(owner_user_id,draft_id),
+  INDEX autocheck_owner_updated(owner_user_id,updated_at),
+  FOREIGN KEY(owner_user_id) REFERENCES academy_users(id) ON DELETE CASCADE
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+ `CREATE TABLE IF NOT EXISTS ${eventTable} (
+  id VARCHAR(200) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+  order_id CHAR(36) NOT NULL, event_type VARCHAR(32) NOT NULL, fingerprint CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  created_at BIGINT NOT NULL,
+  FOREIGN KEY(order_id) REFERENCES ${orderTable}(id) ON DELETE CASCADE
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
+];
+export async function initializeSandboxOrders(pool,config){requireSandbox(config);for(const statement of schema)await pool.execute(statement);}
+async function tx(pool,fn){const c=await pool.getConnection();try{await c.beginTransaction();const value=await fn(c);await c.commit();return value;}catch(e){try{await c.rollback()}catch{}throw e;}finally{c.release();}}
+const select='SELECT * FROM '+orderTable;
+function parse(r,c){
+ if(!r)fail('not_found');
+ if(r.account_id!==c.account||r.price_id!==c.priceId||r.sku!=='AUTO-CHECK'||Number(r.amount_cents)!==2900||r.currency!=='eur')fail('configuration_mismatch');
+ return {id:r.id,ownerId:r.owner_user_id,mode:'sandbox',language:r.language,sku:r.sku,account:r.account_id,priceId:r.price_id,amount:Number(r.amount_cents),currency:r.currency,status:r.state,checkoutStartedAt:r.checkout_started_at===null?null:Number(r.checkout_started_at),sessionId:r.session_id,intent:r.intent_id,charge:r.charge_id,deliveryCount:Number(r.delivery_count),report:JSON.parse(r.report_json)};
+}
+async function load(c,id,config,owner,lock=false){
+ if(!isId(id))fail('not_found');const sql=select+' WHERE id=?'+(owner?' AND owner_user_id=?':'')+(lock?' FOR UPDATE':'');
+ const [rows]=await c.execute(sql,owner?[id,owner]:[id]);return parse(rows[0],config);
+}
+const hash=raw=>createHash('sha256').update(raw).digest('hex');
+async function record(c,order,eventId,type,fingerprint){
+ const [rows]=await c.execute('SELECT order_id,event_type,fingerprint FROM '+eventTable+' WHERE id=? FOR UPDATE',[eventId]);
+ if(rows.length){
+  if(rows[0].order_id!==order.id||rows[0].event_type!==type||rows[0].fingerprint!==fingerprint)fail('event_collision');
+  return false;
+ }
+ await c.execute('INSERT INTO '+eventTable+'(id,order_id,event_type,fingerprint,created_at) VALUES (?,?,?,?,?)',[eventId,order.id,type,fingerprint,Date.now()]);return true;
+}
+async function verifyRefundProof(client,config,order,{rawBody,signature}){
+ if(!Buffer.isBuffer(rawBody)||rawBody.length===0||rawBody.length>100000||typeof signature!=='string'||signature.length===0||signature.length>2048)fail('signature_invalid');
+ let event;try{event=client.webhooks.constructEvent(rawBody,signature,config.signingSecret,300)}catch{fail('signature_invalid')}
+ const e=event.data?.object;
+ if(event.livemode!==false||event.type!=='charge.refunded'||!nonempty(event.id)||(event.account!=null&&event.account!==config.account)||e?.object!=='charge'||e.id!==order.charge||e.payment_intent!==order.intent||e.livemode!==false||e.currency!==order.currency||e.amount!==order.amount||!Number.isSafeInteger(e.amount_refunded)||e.amount_refunded<=0||e.amount_refunded>order.amount)fail('event_mismatch');
+ const account=await client.accounts.retrieveCurrent();
+ if(account?.id!==config.account)fail('account_mismatch');
+ const charge=await client.charges.retrieve(order.charge);
+ if(charge?.id!==order.charge||charge.livemode!==false||charge.payment_intent!==order.intent||charge.currency!==order.currency||charge.amount!==order.amount||charge.paid!==true||!Number.isSafeInteger(charge.amount_refunded)||charge.amount_refunded<e.amount_refunded||charge.amount_refunded>order.amount)fail('refund_mismatch');
+ return {id:event.id}; // any proven partial refund revokes conservatively; owner decides policy before live
+}
+const publicStatus=o=>({id:o.id,ownerId:o.ownerId,mode:o.mode,language:o.language,sku:o.sku,amount:o.amount,currency:o.currency,status:o.status,deliveryCount:o.deliveryCount});
+export function createSandboxOrderStore(pool,config){
+ requireSandbox(config);config=Object.freeze({...config}); // server-only configuration, no caller-supplied mode
+ return {
+  async create(actor,prepared){
+   const owner=principal(actor);if(prepared?.ownerId!==owner)fail('not_found');
+   if(prepared.mode!=='MOCK'||prepared.status!=='prepared'||!isId(prepared.id)||!['sr','de'].includes(prepared.language)||prepared.report?.mode!=='MOCK'||prepared.report.schema!=='autodanini.autocheck.mock.v1'||prepared.report.language!==prepared.language||!Array.isArray(prepared.report.documentation)||prepared.report.documentation.length!==4||!Array.isArray(prepared.report.questions))fail('fixture_only');
+   const json=JSON.stringify(prepared.report);if(!json||Buffer.byteLength(json)>120000)fail('invalid_report');
+   const id=randomUUID(),now=Date.now(),reportHash=hash(Buffer.from(json,'utf8'));
+   // One order per owner + prepared draft, including concurrent button retries.
+   await pool.execute('INSERT INTO '+orderTable+'(id,owner_user_id,draft_id,report_hash,language,sku,account_id,price_id,amount_cents,currency,state,report_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE id=id',[id,owner,prepared.id,reportHash,prepared.language,'AUTO-CHECK',config.account,config.priceId,2900,'eur','pending',json,now,now]);
+   const [rows]=await pool.execute(select+' WHERE owner_user_id=? AND draft_id=?',[owner,prepared.id]);
+   if(!rows.length||rows[0].report_hash!==reportHash)fail('draft_conflict');
+   return publicStatus(parse(rows[0],config));
+  },
+  // Reserve exactly once before external checkout creation; age >23h
+  // requires manual provider reconciliation instead of reusing expired
+  // Stripe idempotency guarantees. Only server routes call this method.
+  async reserveCheckout(actor,id){
+   const owner=principal(actor);
+   return tx(pool,async c=>{const o=await load(c,id,config,owner,true);
+    if(o.status!=='pending')fail('checkout_unavailable');
+    if(o.sessionId)return o;
+    const now=Date.now();
+    if(o.checkoutStartedAt!==null&&(!Number.isSafeInteger(o.checkoutStartedAt)||now-o.checkoutStartedAt>=23*3600000||o.checkoutStartedAt>now))fail('checkout_reconciliation_required');
+    if(o.checkoutStartedAt===null)await c.execute('UPDATE '+orderTable+' SET checkout_started_at=?,updated_at=? WHERE id=? AND owner_user_id=?',[now,now,id,owner]);
+    return {...o,checkoutStartedAt:o.checkoutStartedAt??now};
+   });
+  },
+  async findOrderByCharge(chargeId){
+   if(!key(chargeId,'ch_'))fail('event_mismatch');
+   const [rows]=await pool.execute('SELECT id FROM '+orderTable+' WHERE charge_id=?',[chargeId]);
+   return rows[0]?.id??null;
+  },
+  async bindCheckout(actor,id,sessionId){
+   const owner=principal(actor);if(!key(sessionId,'cs_test_'))fail('invalid_session');
+   return tx(pool,async c=>{const o=await load(c,id,config,owner,true);
+    if(o.sessionId===sessionId)return {...publicStatus(o),sessionId:o.sessionId};
+    if(o.sessionId||o.status!=='pending')fail('session_already_bound');
+    await c.execute('UPDATE '+orderTable+' SET session_id=?,updated_at=? WHERE id=? AND owner_user_id=?',[sessionId,Date.now(),id,owner]);return {...publicStatus(await load(c,id,config,owner)),sessionId};
+   });
+  },
+  async read(actor,id){return publicStatus(await load(pool,id,config,principal(actor)));},
+  async result(actor,id){const o=await load(pool,id,config,principal(actor));if(o.status!=='paid')fail('entitlement_required');return o.report;},
+  async download(actor,id,assets){
+   const owner=principal(actor);
+   return tx(pool,async c=>{const o=await load(c,id,config,owner,true);
+    if(o.status!=='paid')fail('entitlement_required');
+    const {privateMockPdf}=await import('./autocheck-private-pdf.mjs');
+    return privateMockPdf(actor,{mode:'MOCK',orderId:o.id,ownerId:o.ownerId,status:'paid',report:o.report},assets);
+   });
+  },
+  async verifyPay(id,client,input){
+   return tx(pool,async c=>{
+    const o=await load(c,id,config,null,true);if(o.status==='revoked')fail('revoked');
+    const proof=await verifySandboxCheckout({stripe:client,config,order:o,rawBody:input?.rawBody,signature:input?.signature});
+    if(o.intent&&o.intent!==proof.intent||o.charge&&o.charge!==proof.charge)fail('payment_identity_mismatch');
+    if(!await record(c,o,proof.eventId,'payment',hash(input.rawBody)))return {status:o.status,duplicate:true};
+    if(o.status!=='paid')await c.execute('UPDATE '+orderTable+' SET state=?,intent_id=?,charge_id=?,delivery_count=1,updated_at=? WHERE id=?',['paid',proof.intent,proof.charge,Date.now(),o.id]);
+    return {status:'paid',duplicate:false};
+   });
+  },
+  async verifyRefund(id,client,input){
+   return tx(pool,async c=>{
+    const o=await load(c,id,config,null,true);if(!o.intent||!o.charge||!['paid','revoked'].includes(o.status))fail('entitlement_required');
+    const proof=await verifyRefundProof(client,config,o,input);
+    if(!await record(c,o,proof.id,'refund',hash(input.rawBody)))return {status:o.status,duplicate:true};
+    if(o.status!=='revoked')await c.execute('UPDATE '+orderTable+' SET state=?,updated_at=? WHERE id=?',['revoked',Date.now(),o.id]);
+    return {status:'revoked',duplicate:false};
+   });
+  }
+ };
+}

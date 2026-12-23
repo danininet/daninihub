@@ -7,6 +7,11 @@ on:
       - 'src/academy/routes.mjs'
       - 'src/components/OfferDraft.astro'
       - 'hostinger-academy*.cjs'
+      - 'hostinger-autocheck-stage.cjs'
+      - 'src/academy/autocheck-sandbox-route.mjs'
+      - 'core/autocheck-*.mjs'
+      - 'qa/autocheck/**'
+      - 'private/autocheck-assets/**'
       - 'scripts/test-rfq-*'
       - '.github/workflows/rfq-acceptance.yml'
 permissions:
@@ -42,6 +47,13 @@ jobs:
       - run: npm run build:platform
       - run: npx playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: AUTO-CHECK isolated MariaDB, signed synthetic Stripe events, bundled PDF
+        run: |
+          node --test --test-concurrency=1 qa/autocheck/autocheck-innoDB.test.mjs qa/autocheck/autocheck-route.test.mjs tests/hostinger-autocheck-stage.test.cjs
+          npx --no-install esbuild qa/autocheck/bundled-pdf-smoke.mjs --bundle --platform=node --target=node22 --format=cjs --outfile=/tmp/autocheck-pdf-smoke.cjs
+          node /tmp/autocheck-pdf-smoke.cjs
+          pdftotext -layout outputs/autocheck/bundled-sr.pdf - | grep -q 'Golf čćžšđ'
+          pdftotext -layout outputs/autocheck/bundled-de.pdf - | grep -q 'Mercedes äöüß'
       - name: Browser and PDF checks on local static site (mock RFQ API)
         run: |
           python3 -m http.server 4321 --bind 127.0.0.1 --directory dist > /tmp/rfq-http.log 2>&1 &

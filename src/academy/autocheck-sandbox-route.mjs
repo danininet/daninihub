@@ -29,7 +29,12 @@ async function json(req,max=15000){
 function checkSession(session,o){
  if(!session||session.livemode!==false||session.mode!=='payment'||session.status!=='open'||session.payment_status!=='unpaid'||session.currency!=='eur'||session.amount_total!==2900||session.automatic_tax?.enabled!==false||session.total_details?.amount_tax!==0||typeof session.id!=='string'||!session.id.startsWith('cs_test_')||session.id.length>200||session.metadata?.order_id!==o.id||session.metadata?.owner_id!==o.ownerId||session.metadata?.sku!==o.sku||(o.sessionId&&session.id!==o.sessionId))fail('checkout_response_invalid',503);
  let url;try{url=new URL(session.url)}catch{fail('checkout_response_invalid',503)}
- if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com'||url.port||url.username||url.password||!url.pathname.startsWith('/c/pay/'))fail('checkout_response_invalid',503);
+ // Stripe hosted Checkout serves both /c/pay/ and /g/pay/ (observed
+ // provider sandbox). Bind either exact path to the server-verified test
+ // session; never allow a redirect to a different Checkout session.
+ if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com'||url.port||url.username||url.password||
+   !/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||
+   !['/c/pay/'+session.id,'/g/pay/'+session.id].includes(url.pathname))fail('checkout_response_invalid',503);
  return url.href;
 }
 async function checkout(store,client,c,actor,id){
@@ -42,11 +47,11 @@ async function checkout(store,client,c,actor,id){
   const price=await client.prices.retrieve(c.priceId);
   if(price?.id!==c.priceId||price.active!==true||price.livemode!==false||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==2900||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!=='AUTO-CHECK'||price.metadata?.environment!=='sandbox')fail('price_configuration_invalid',503);
   const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku};
-  const page=STAGING_ORIGIN+'/'+o.language+'/akademija/builder/';
+  const page=STAGING_ORIGIN+'/'+o.language+'/auto-check/';
   session=await client.checkout.sessions.create({mode:'payment',line_items:[{price:c.priceId,quantity:1}],
    payment_method_types:['card'],automatic_tax:{enabled:false},locale:o.language==='de'?'de':'auto',
    client_reference_id:o.id,metadata,payment_intent_data:{metadata},
-   success_url:page+'?autocheck_order='+o.id+'&checkout=returned',cancel_url:page+'?autocheck_order='+o.id+'&checkout=cancelled'},
+   success_url:page+'?autocheck_order='+o.id+'&checkout=returned#autocheck-sandbox',cancel_url:page+'?autocheck_order='+o.id+'&checkout=cancelled#autocheck-sandbox'},
    {idempotencyKey:'autocheck-sandbox:'+o.id});
  }
  const url=checkSession(session,o);await store.bindCheckout(actor,id,session.id);
@@ -91,6 +96,7 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
   if(method!=='GET'&&req.headers.get('origin')!==STAGING_ORIGIN)return error(403,'invalid_origin');
   if(method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==STAGING_ORIGIN)return error(403,'invalid_origin');
   const actor=await authenticate(req,env);
+  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:'sandbox',fixtureOnly:true});
   if(path===P+'orders'&&method==='POST'){
    const data=await json(req);
    if(!exact(data,['draftId','input'])||typeof data.draftId!=='string'||!uuid.test(data.draftId)||!exact(data.input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers']))return error(400,'invalid_input');

@@ -93,3 +93,13 @@ test('refund during pending AI response prevents candidate persistence or delive
  await assert.rejects(pending,{code:'entitlement_required'});await assert.rejects(cs.readCandidate(x.actor,x.order.id),{code:'entitlement_required'});
  const [rows]=await pool.execute('SELECT result_json FROM academy_autocheck_sandbox_candidates WHERE order_id=?',[x.order.id]);assert.equal(rows[0].result_json,null);
 });
+
+test('private candidate review uses real InnoDB paid owner row and stays separate from MOCK PDF; refund revokes both',async()=>{
+ const x=await prepare(tokenA,'sr','CANDIDATE TEST GOLF'),f=fixture(x.order);await store.verifyPay(x.order.id,f.client,signed(f.e));
+ const flags={...config,aiCandidateApproved:true,aiCandidateDeliveryApproved:true};const cs=createSandboxOrderStore(pool,flags,{candidateProvider:{async suggest(){return {mode:'AI_CANDIDATE',language:'sr',questions:[{field:'documents',text:'Da li postoje originalna dokumenta?'}],model:'injected/test:free',usage:{cost:0,promptTokens:10,completionTokens:5}};}}});
+ const assets={regular:readFileSync('private/autocheck-assets/DejaVuSans.ttf'),bold:readFileSync('private/autocheck-assets/DejaVuSans-Bold.ttf'),logo:Buffer.from(daniniBrandLogo.split(',')[1],'base64')};
+ await cs.generateCandidate(x.actor,x.order.id);const r=await cs.candidateReview(x.actor,x.order.id);assert.equal(r.provenance.commercialDelivery,false);assert.equal(r.report.mode,'MOCK');
+ const mock=await store.download(x.actor,x.order.id,assets),candidate=await cs.downloadCandidate(x.actor,x.order.id,assets);assert.match(mock.disposition,/-MOCK.pdf/);assert.match(candidate.disposition,/-AI-CANDIDATE-TEST.pdf/);assert.notDeepEqual(mock.body,candidate.body);
+ await assert.rejects(cs.downloadCandidate(await authenticate(request(tokenB),env),x.order.id,assets),{code:'not_found'});
+ await cs.verifyRefund(x.order.id,f.client,signed(f.refund()));await assert.rejects(cs.candidateReview(x.actor,x.order.id),{code:'entitlement_required'});await assert.rejects(cs.downloadCandidate(x.actor,x.order.id,assets),{code:'entitlement_required'});
+});

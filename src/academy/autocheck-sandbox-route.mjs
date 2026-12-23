@@ -80,7 +80,7 @@ async function webhook(req,store,client,c){
 function errorResponse(e){
  const code=e.code||e.message;
  const codes={not_found:404,verified_identity_required:401,login_required:401,entitlement_required:403,
-  draft_conflict:409,checkout_unavailable:409,checkout_reconciliation_required:409,session_already_bound:409,
+  ai_not_configured:404,candidate_unavailable:409,draft_conflict:409,checkout_unavailable:409,checkout_reconciliation_required:409,session_already_bound:409,
   signature_invalid:400,event_mismatch:400,event_collision:409,checkout_mismatch:400,refund_mismatch:400,revoked:409,
   invalid_input:400,fixture_only:400,invalid_answers:400,invalid_source_url:400,invalid_model_result:400};
  if(codes[code])return error(codes[code],code);
@@ -104,13 +104,19 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
    let prepared;try{prepared=prepareAutoCheckMock(actor,data.input,makeAutoCheckFixtureQuestions(data.input))}catch{return error(400,'invalid_input');}
    const order=await store.create(actor,{...prepared,id:data.draftId,language});return result({order},201);
   }
-  const m=path.match(/^\/api\/academy\/autocheck\/orders\/([0-9a-f-]{36})(?:\/(checkout|download))?$/i);
+  const m=path.match(/^\/api\/academy\/autocheck\/orders\/([0-9a-f-]{36})(?:\/(checkout|download|candidate|candidate-pdf))?$/i);
   if(!m||!uuid.test(m[1]))return error(404,'not_found');
   const [,id,action]=m;
   if(!action&&method==='GET')return result({order:await store.read(actor,id)});
   if(action==='checkout'&&method==='POST'){
    if(!exact(await json(req,1000),[]))return error(400,'invalid_input');
    return result(await checkout(store,client,config,actor,id));
+  }
+  if((action==='candidate'||action==='candidate-pdf')&&method==='GET'){
+   if(config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)return error(404,'not_found');
+   if(action==='candidate')return result({result:await store.candidateReview(actor,id)});
+   const out=await store.downloadCandidate(actor,id,assets);
+   return new Response(out.body,{headers:{...headers,'content-type':out.contentType,'cache-control':out.cacheControl,'content-disposition':out.disposition}});
   }
   if(action==='download'&&method==='GET'){
    const out=await store.download(actor,id,assets);

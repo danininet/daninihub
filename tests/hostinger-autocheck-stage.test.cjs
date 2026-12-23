@@ -30,3 +30,4 @@ test('mount registers actual stage path with bounded raw middleware, rejects pub
  assert.equal(invoke(prefix+'orders','gleaming-orangered-crow-58.hostingersite.com','POST',ctx.origin).called,1);assert.equal(parsed.at(-1).limit,15000);
  assert.equal(registrations.filter(x=>x.pattern.test('/api/academy/projects')).length,1);assert.equal(registrations.filter(x=>x.pattern.test('/api/academy/rfq')).length,1);
 });
+test('private AI candidate review requires independent opt-in and cannot be mounted on production',()=>{assert.equal(stageConfig(env,ctx).config.aiCandidateDeliveryApproved,false);const e={...env,HOSTINGER_AUTOCHECK_AI_CANDIDATE_REVIEW_APPROVED:'true'};assert.equal(stageConfig(e,ctx).config.aiCandidateDeliveryApproved,true);assert.equal(stageConfig(e,ctx).config.aiCandidateApproved,true);assert.equal(stageConfig(e,{...ctx,production:true}),null);});

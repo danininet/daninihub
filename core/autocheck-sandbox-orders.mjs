@@ -121,6 +121,30 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    const owner=principal(actor);
    return tx(pool,async c=>{const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');const candidate=await loadCandidate(c,id);if(candidate?.state!=='complete'||!candidate.result_json)fail('candidate_unavailable');return candidateResult(JSON.parse(candidate.result_json),o.language);});
   },
+  // Separate operator sandbox review; never falls back to MOCK or implies real inference.
+  async candidateReview(actor,id){
+   if(config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)fail('ai_not_configured');
+   const owner=principal(actor);
+   return tx(pool,async c=>{
+    const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');
+    const candidate=await loadCandidate(c,id);if(candidate?.state!=='complete'||!candidate.result_json)fail('candidate_unavailable');
+    const value=candidateResult(JSON.parse(candidate.result_json),o.language);
+    return {schema:'autodanini.autocheck.candidate-review.v1',mode:'AI_CANDIDATE',orderId:o.id,provenance:{sandbox:true,source:'provider_reported_not_verified',commercialDelivery:false},report:o.report,candidate:value};
+   });
+  },
+  async downloadCandidate(actor,id,assets){
+   if(config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)fail('ai_not_configured');
+   const owner=principal(actor);
+   // Lock the order through PDF rendering: a previously committed refund denies
+   // access, and concurrent refund/render is serialized at the same row.
+   return tx(pool,async c=>{
+    const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');
+    const candidate=await loadCandidate(c,id);if(candidate?.state!=='complete'||!candidate.result_json)fail('candidate_unavailable');
+    const value=candidateResult(JSON.parse(candidate.result_json),o.language);
+    const {privateCandidatePdf}=await import('./autocheck-private-pdf.mjs');
+    return privateCandidatePdf(actor,{mode:'MOCK',orderId:o.id,ownerId:o.ownerId,status:'paid',report:o.report},assets,value);
+   });
+  },
   async create(actor,prepared){
    const owner=principal(actor);if(prepared?.ownerId!==owner)fail('not_found');
    if(prepared.mode!=='MOCK'||prepared.status!=='prepared'||!isId(prepared.id)||!['sr','de'].includes(prepared.language)||prepared.report?.mode!=='MOCK'||prepared.report.schema!=='autodanini.autocheck.mock.v1'||prepared.report.language!==prepared.language||!Array.isArray(prepared.report.documentation)||prepared.report.documentation.length!==4||!Array.isArray(prepared.report.questions))fail('fixture_only');

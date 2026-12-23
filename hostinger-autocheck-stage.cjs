@@ -11,7 +11,8 @@ function stageConfig(env,ctx){
  const secret=env.HOSTINGER_AUTOCHECK_STRIPE_TEST_KEY,account=env.HOSTINGER_AUTOCHECK_STRIPE_ACCOUNT,
   priceId=env.HOSTINGER_AUTOCHECK_STRIPE_TEST_PRICE,signingSecret=env.HOSTINGER_AUTOCHECK_STRIPE_WEBHOOK_SECRET;
  if(!prefix(secret,'sk_test_')||!prefix(account,'acct_')||!prefix(priceId,'price_')||!prefix(signingSecret,'whsec_'))return null;
- return {secret,config:Object.freeze({mode:'sandbox',production:false,enabled:true,fixtureOnly:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret})};
+ const candidateReview=env.HOSTINGER_AUTOCHECK_AI_CANDIDATE_REVIEW_APPROVED==='true';
+ return {secret,config:Object.freeze({aiCandidateApproved:candidateReview,aiCandidateDeliveryApproved:candidateReview,mode:'sandbox',production:false,enabled:true,fixtureOnly:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret})};
 }
 async function createStageDependencies(pool,s){
  // Trusted server assets only; no paths supplied by user and no network font loads.

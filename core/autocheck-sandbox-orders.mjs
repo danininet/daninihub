@@ -13,7 +13,7 @@ const key=(x,prefix)=>nonempty(x)&&x.startsWith(prefix);
 function requireSandbox(c){
  if(c?.mode!=='sandbox'||c.enabled!==true||c.production!==false||!key(c.account,'acct_')||!key(c.priceId,'price_')||!key(c.signingSecret,'whsec_'))fail('sandbox_required');
 }
-const orderTable='academy_autocheck_sandbox_orders', eventTable='academy_autocheck_sandbox_events';
+const orderTable='academy_autocheck_sandbox_orders', eventTable='academy_autocheck_sandbox_events', candidateTable='academy_autocheck_sandbox_candidates';
 const schema=[
  `CREATE TABLE IF NOT EXISTS ${orderTable} (
   id CHAR(36) PRIMARY KEY, owner_user_id CHAR(36) NOT NULL, draft_id CHAR(36) NOT NULL,
@@ -35,6 +35,10 @@ const schema=[
   id VARCHAR(200) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
   order_id CHAR(36) NOT NULL, event_type VARCHAR(32) NOT NULL, fingerprint CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   created_at BIGINT NOT NULL,
+  FOREIGN KEY(order_id) REFERENCES ${orderTable}(id) ON DELETE CASCADE
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+ `CREATE TABLE IF NOT EXISTS ${candidateTable} (
+  order_id CHAR(36) PRIMARY KEY, state VARCHAR(16) NOT NULL, result_json TEXT, updated_at BIGINT NOT NULL,
   FOREIGN KEY(order_id) REFERENCES ${orderTable}(id) ON DELETE CASCADE
  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
 ];
@@ -71,9 +75,52 @@ async function verifyRefundProof(client,config,order,{rawBody,signature}){
  return {id:event.id}; // any proven partial refund revokes conservatively; owner decides policy before live
 }
 const publicStatus=o=>({id:o.id,ownerId:o.ownerId,mode:o.mode,language:o.language,sku:o.sku,amount:o.amount,currency:o.currency,status:o.status,deliveryCount:o.deliveryCount});
-export function createSandboxOrderStore(pool,config){
+// The candidate is never mixed into report_json or delivered by the fixture PDF.
+const candidateFields=['documents','seller','condition','costs'];
+function candidateFacts(o){
+ const r=o.report;if(r.mode!=='MOCK'||r.language!==o.language||!Array.isArray(r.documentation)||r.documentation.length!==4||!Number.isSafeInteger(r.costs?.budgetRemainderCents))fail('invalid_report');
+ const fields=Object.fromEntries(r.documentation.map(d=>[d.field,d.status]));
+ if(Object.keys(fields).length!==4||candidateFields.some(k=>!['unknown','customer_claim'].includes(fields[k])))fail('invalid_report');
+ return {language:o.language,fields,budgetOver:r.costs.budgetRemainderCents<0};
+}
+function candidateResult(r,language){
+ const exact=(v,ks)=>v&&Object.getPrototypeOf(v)===Object.prototype&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
+ if(!exact(r,['mode','language','questions','model','usage'])||r.mode!=='AI_CANDIDATE'||r.language!==language||typeof r.model!=='string'||r.model.length>160||!r.model.endsWith(':free')||!exact(r.usage,['cost','promptTokens','completionTokens'])||r.usage.cost!==0||![r.usage.promptTokens,r.usage.completionTokens].every(n=>Number.isSafeInteger(n)&&n>=0)||r.usage.completionTokens>350||!Array.isArray(r.questions)||r.questions.length<1||r.questions.length>3)fail('invalid_model_result');
+ const seen=new Set();for(const q of r.questions){if(!exact(q,['field','text'])||!candidateFields.includes(q.field)||seen.has(q.field)||typeof q.text!=='string'||!q.text.trim()||q.text.length>250||/[\x00-\x1f\x7f]/.test(q.text))fail('invalid_model_result');seen.add(q.field);}
+ return r;
+}
+async function loadCandidate(c,id){const [rows]=await c.execute('SELECT * FROM '+candidateTable+' WHERE order_id=? FOR UPDATE',[id]);return rows[0];}
+export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
  requireSandbox(config);config=Object.freeze({...config}); // server-only configuration, no caller-supplied mode
  return {
+  // Server-only and opt-in. The paid order row is the serialization lock;
+  // never hold a DB transaction open over a model request. No automatic retry
+  // after an uncertain provider response, crash or validation error.
+  async generateCandidate(actor,id){
+   if(config.aiCandidateApproved!==true||typeof candidateProvider?.suggest!=='function')fail('ai_not_configured');
+   const owner=principal(actor);
+   const reservation=await tx(pool,async c=>{
+    const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');
+    const existing=await loadCandidate(c,id);if(existing)return {state:existing.state};
+    const facts=candidateFacts(o);
+    await c.execute('INSERT INTO '+candidateTable+'(order_id,state,updated_at) VALUES (?,?,?)',[id,'reserved',Date.now()]);
+    return {facts};
+   });
+   if(!reservation.facts)return reservation;
+   let value;try{value=candidateResult(await candidateProvider.suggest(reservation.facts),reservation.facts.language);}
+   catch(e){await tx(pool,async c=>{await load(c,id,config,owner,true);await c.execute('UPDATE '+candidateTable+' SET state=?,result_json=?,updated_at=? WHERE order_id=?',['failed',null,Date.now(),id]);});throw e;}
+   return tx(pool,async c=>{
+    const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');
+    const candidate=await loadCandidate(c,id);if(candidate?.state!=='reserved')fail('candidate_unavailable');
+    await c.execute('UPDATE '+candidateTable+' SET state=?,result_json=?,updated_at=? WHERE order_id=?',['complete',JSON.stringify(value),Date.now(),id]);
+    return {state:'complete'};
+   });
+  },
+  async readCandidate(actor,id){
+   if(config.aiCandidateApproved!==true)fail('ai_not_configured');
+   const owner=principal(actor);
+   return tx(pool,async c=>{const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');const candidate=await loadCandidate(c,id);if(candidate?.state!=='complete'||!candidate.result_json)fail('candidate_unavailable');return candidateResult(JSON.parse(candidate.result_json),o.language);});
+  },
   async create(actor,prepared){
    const owner=principal(actor);if(prepared?.ownerId!==owner)fail('not_found');
    if(prepared.mode!=='MOCK'||prepared.status!=='prepared'||!isId(prepared.id)||!['sr','de'].includes(prepared.language)||prepared.report?.mode!=='MOCK'||prepared.report.schema!=='autodanini.autocheck.mock.v1'||prepared.report.language!==prepared.language||!Array.isArray(prepared.report.documentation)||prepared.report.documentation.length!==4||!Array.isArray(prepared.report.questions))fail('fixture_only');

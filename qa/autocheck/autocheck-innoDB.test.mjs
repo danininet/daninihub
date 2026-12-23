@@ -77,3 +77,19 @@ test('concurrent repeated prepare for same owner and immutable draft returns sam
  assert.equal(x.id,y.id);
  await assert.rejects(store.create(actor,{...d,report:{...d.report,listing:'Changed FIKTIVNI'} }),{code:'draft_conflict'});
 });
+
+test('AI candidate cannot run unpaid; one paid reservation persists across duplicate requests and restart; refund revokes candidate',async()=>{
+ const x=await prepare(tokenA,'sr','AI PRIVATE FIKTIVNI');let calls=0;
+ const candidateStore=()=>createSandboxOrderStore(pool,{...config,aiCandidateApproved:true},{candidateProvider:{async suggest(facts){calls++;assert.equal(facts.language,'sr');assert.equal(facts.listing,undefined);return {mode:'AI_CANDIDATE',language:'sr',questions:[{field:'documents',text:'Koja dokumenta postoje?'}],model:'test/model:free',usage:{cost:0,promptTokens:10,completionTokens:5}};}}});
+ let cs=candidateStore();await assert.rejects(cs.generateCandidate(x.actor,x.order.id),{code:'entitlement_required'});assert.equal(calls,0);
+ const f=fixture(x.order);await store.verifyPay(x.order.id,f.client,signed(f.e));await Promise.all([cs.generateCandidate(x.actor,x.order.id),cs.generateCandidate(x.actor,x.order.id)]);assert.equal(calls,1);
+ await pool.end();await setup();cs=candidateStore();const alice=await authenticate(request(tokenA),env),bob=await authenticate(request(tokenB),env);assert.equal((await cs.readCandidate(alice,x.order.id)).mode,'AI_CANDIDATE');await assert.rejects(cs.readCandidate(bob,x.order.id),{code:'not_found'});
+ await cs.generateCandidate(alice,x.order.id);assert.equal(calls,1);await store.verifyRefund(x.order.id,f.client,signed(f.refund()));await assert.rejects(cs.readCandidate(alice,x.order.id),{code:'entitlement_required'});
+});
+test('refund during pending AI response prevents candidate persistence or delivery',async()=>{
+ const x=await prepare(tokenA,'de','AI REFUND FIKTIVER');const f=fixture(x.order);await store.verifyPay(x.order.id,f.client,signed(f.e));let respond,started;const begin=new Promise(r=>started=r);
+ const cs=createSandboxOrderStore(pool,{...config,aiCandidateApproved:true},{candidateProvider:{async suggest(){started();return new Promise(r=>respond=r);}}});
+ const pending=cs.generateCandidate(x.actor,x.order.id);await begin;await store.verifyRefund(x.order.id,f.client,signed(f.refund()));respond({mode:'AI_CANDIDATE',language:'de',questions:[{field:'documents',text:'Welche Unterlagen liegen vor?'}],model:'test/model:free',usage:{cost:0,promptTokens:10,completionTokens:5}});
+ await assert.rejects(pending,{code:'entitlement_required'});await assert.rejects(cs.readCandidate(x.actor,x.order.id),{code:'entitlement_required'});
+ const [rows]=await pool.execute('SELECT result_json FROM academy_autocheck_sandbox_candidates WHERE order_id=?',[x.order.id]);assert.equal(rows[0].result_json,null);
+});

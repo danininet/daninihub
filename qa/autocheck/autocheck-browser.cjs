@@ -9,12 +9,18 @@ const id='b1111111-2222-4333-8444-555555555555',session='cs_test_fixture_browser
 const dist=path.resolve('dist'),api='/api/academy/autocheck/';
 const fileType=ext=>({'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'}[ext]||'application/octet-stream');
 async function run(browser,locale,width){
- const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
+ const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),page=await context.newPage();
  let state='pending',configStatus=200,creates=0,checkoutCalls=0,publicApi=0;const apiCalls=[];
  const order=()=>({id,status:state,amount:2900,currency:'eur',mode:'sandbox',language:locale});
  await context.route('**/*',async route=>{
   const u=new URL(route.request().url()),p=u.pathname;
-  if(u.origin==='https://checkout.stripe.com'){assert.equal(p,'/g/pay/'+session);return route.fulfill({status:302,headers:{location:stage+'/'+locale+'/auto-check/?autocheck_order='+id+'&checkout=returned#autocheck-sandbox'}})}
+  // Playwright intercepts only the first URL of an HTTP redirect. Use an actual
+  // navigation from an isolated fixture page so the return request is intercepted too.
+  if(u.origin==='https://checkout.stripe.com'){
+   assert.equal(p,'/g/pay/'+session);
+   const target=stage+'/'+locale+'/auto-check/?autocheck_order='+id+'&checkout=returned#autocheck-sandbox';
+   return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><a data-provider-return href="'+target.replaceAll('&','&amp;')+'">Return from sandbox fixture</a>'});
+  }
   if(![stage,publicHost].includes(u.origin))return route.abort();
   if(p.startsWith(api)){
    if(u.origin===publicHost){publicApi++;return route.fulfill({status:404})}
@@ -39,7 +45,7 @@ async function run(browser,locale,width){
  configStatus=200;await page.reload();await expect(panel.locator('form')).toBeVisible();
  for(const [name,value] of Object.entries({listing:locale==='de'?'Fiktiver Golf 2017':'Fiktivni Golf 2017',sourceUrl:'https://www.mobile.de/',price:'8900',travel:'200',budget:'10000'}))await panel.locator('[name='+name+']').fill(value);
  await panel.locator('button[type=submit]').click();await expect(panel.locator('[data-order]')).toBeVisible();await expect(panel.locator('[data-download]')).toBeHidden();assert.equal(creates,1);
- await panel.locator('[data-checkout]').click();await page.waitForURL(/checkout=returned/);await expect(panel.locator('[data-order]')).toBeVisible();await expect(panel.locator('[data-download]')).toBeHidden();assert.equal(checkoutCalls,1);assert.equal(creates,1);
+ await panel.locator('[data-checkout]').click();await page.waitForURL('https://checkout.stripe.com/g/pay/'+session+'#fixture');await page.locator('[data-provider-return]').click();await page.waitForURL(/checkout=returned/);await expect(panel.locator('[data-order]')).toBeVisible();await expect(panel.locator('[data-download]')).toBeHidden();assert.equal(checkoutCalls,1);assert.equal(creates,1);
  state='paid';await panel.locator('[data-refresh]').click();await expect(panel.locator('[data-download]')).toBeVisible();assert.equal(await panel.locator('[data-download]').getAttribute('href'),api+'orders/'+id+'/download');
  state='revoked';await panel.locator('[data-refresh]').click();await expect(panel.locator('[data-download]')).toBeHidden();
  // Test panel fits mobile width; no horizontal overflow in the panel.

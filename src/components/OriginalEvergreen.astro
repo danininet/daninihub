@@ -14,7 +14,7 @@ const peers=allEvergreen.filter(a=>a.locale===locale && a.key!==article.key && a
 const pairedOriginal=!!editorialLanguageSlug("wissen/"+article.slug, locale);
 const sourceTitle=article.title;
 const schema={"@context":"https://schema.org","@type":"Article",headline:sourceTitle,inLanguage:locale,dateModified:"2026-11-17",mainEntityOfPage:"https://daninihub.com/"+locale+"/wissen/"+article.slug+"/",isAccessibleForFree:true};
-const heading=(s:string)=>/^\d{1,2}\.\s+/.test(s) || (/^[^.!?]{8,95}$/.test(s) && !s.includes("http") && !s.includes("☐") && !s.includes(" | "));
+const heading=(s:string)=>!s.trim().endsWith(";") && (/^\d{1,2}\.\s+/.test(s) || (/^[^.!?]{8,95}$/.test(s) && !s.includes("http") && !s.includes("☐") && !s.includes(" | ")));
 const item=(s:string)=>s.startsWith("☐") || /^[-•]\s/.test(s);
 ---
 <Base locale={locale} slug={`wissen/${article.slug}`} title={article.seoTitle} description={article.description} noindex={!article.index} alternateLocales={article.index && pairedOriginal} ogImage={"/images/"+article.image}>

@@ -15,6 +15,8 @@ export function offerDraft(service, quantity, unit, extra, {destination = '', re
   return {kind:'clarification',total:null,text:[
    'Guten Tag,',
    'vielen Dank für Ihre Anfrage.'+(Number.isFinite(q)?' Angefragte Menge: '+q.toLocaleString('de-DE')+'.':'')+(date?' Gewünschter Liefertermin: '+date+'.':''),
+   s?'Angefragte Leistung: '+s+'.':'',
+   place?'Genannter Zielort: '+place+'.':'',
    questions.length?'Könnten Sie uns bitte Folgendes mitteilen: '+questions.join('; ')+'.':'',
    'Wir prüfen, ob der Termin möglich ist, und melden uns bei Ihnen.',
    'Mit freundlichen Grüßen',
@@ -24,5 +26,5 @@ export function offerDraft(service, quantity, unit, extra, {destination = '', re
  const cents=Math.round(Math.round(q*100)*Math.round(p*100)/100)+Math.round(e*100);
  const money=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n/100);
  const total=money(cents);
- return {kind:'offer',total,text:['ANGEBOTSENTWURF – zur Prüfung','Sehr geehrte Damen und Herren,','Leistung: '+s,'Menge: '+q.toLocaleString('de-DE'),'Einzelpreis netto: '+money(Math.round(p*100)),'Zusatzkosten netto: '+money(Math.round(e*100)),'Gesamtbetrag netto: '+total,'Liefertermin, Zahlungsbedingungen und steuerliche Behandlung sind noch abzustimmen.','Mit freundlichen Grüßen'].join('\n\n')};
+ return {kind:'offer',total,text:['ANGEBOTSENTWURF – zur Prüfung','Sehr geehrte Damen und Herren,','Leistung: '+s,'Menge: '+q.toLocaleString('de-DE'),'Einzelpreis netto: '+money(Math.round(p*100)),'Zusatzkosten netto: '+money(Math.round(e*100)),'Gesamtbetrag netto: '+total,place?'Lieferort (angefragt): '+place:'',date?'Gewünschter Liefertermin (nicht bestätigt): '+date:'','Liefertermin, Zahlungsbedingungen und steuerliche Behandlung sind noch abzustimmen.','Mit freundlichen Grüßen'].filter(Boolean).join('\n\n')};
 }

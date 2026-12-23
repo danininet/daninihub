@@ -9,6 +9,8 @@ on:
       - 'hostinger-academy*.cjs'
       - 'hostinger-autocheck-stage.cjs'
       - 'src/academy/autocheck-sandbox-route.mjs'
+      - 'src/components/AutoCheckSandbox.astro'
+      - 'src/lib/autocheck-sandbox-client.mjs'
       - 'core/autocheck-*.mjs'
       - 'qa/autocheck/**'
       - 'private/autocheck-assets/**'
@@ -54,6 +56,8 @@ jobs:
           node /tmp/autocheck-pdf-smoke.cjs
           pdftotext -layout outputs/autocheck/bundled-sr.pdf - | grep -q 'Golf čćžšđ'
           pdftotext -layout outputs/autocheck/bundled-de.pdf - | grep -q 'Mercedes äöüß'
+      - name: AUTO-CHECK sandbox browser (intercepted provider, no real payments)
+        run: node qa/autocheck/autocheck-browser.cjs
       - name: Browser and PDF checks on local static site (mock RFQ API)
         run: |
           python3 -m http.server 4321 --bind 127.0.0.1 --directory dist > /tmp/rfq-http.log 2>&1 &

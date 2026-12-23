@@ -1,0 +1,63 @@
+---
+import type { Locale } from "../lib/content";
+const { locale } = Astro.props as { locale: Locale };
+const de = locale === "de";
+---
+<section id="autocheck-sandbox" data-autocheck-sandbox data-locale={locale} hidden aria-labelledby="autocheck-sandbox-title">
+ <div class="wrap ac-sandbox-wrap">
+  <p class="ac-sandbox-badge">STRIPE SANDBOX · {de ? "INTERNER TEST" : "INTERNI TEST"}</p>
+  <h2 id="autocheck-sandbox-title">{de ? "AUTO-CHECK: Bestellung und Dossier testen" : "AUTO-CHECK: test narudžbine i dosijea"}</h2>
+  <p>{de ? "Nur fiktive Fahrzeugdaten verwenden. Keine echte Zahlung, keine KI-Analyse, kein Auftrag. Der Test prüft die sichere Bestellung, Zahlung und PDF-Auslieferung." : "Koristi samo izmišljene podatke o vozilu. Nema stvarne naplate, AI analize ni narudžbine usluge. Test proverava bezbedan tok narudžbine, plaćanja i PDF isporuke."}</p>
+  <p data-status role="status" aria-live="polite"></p>
+  <a data-login hidden class="button secondary" href={`/${locale}/akademija/builder/#account`}>{de ? "Mit vorhandenem Testkonto anmelden" : "Prijavi se postojećim testnim nalogom"}</a>
+  <form hidden data-form autocomplete="off">
+   <fieldset>
+    <legend>{de ? "Angaben zum fiktiven Fahrzeug" : "Podaci o izmišljenom vozilu"}</legend>
+    <label>{de ? "Anzeigentext (mindestens 10 Zeichen)" : "Opis oglasa (najmanje 10 znakova)"}<input name="listing" type="text" minlength="10" maxlength="500" required /></label>
+    <label>{de ? "Anzeigenlink (optional, nur mobile.de/AutoScout24.de)" : "Link do oglasa (opciono, samo mobile.de/AutoScout24.de)"}<input name="sourceUrl" type="url" maxlength="800" /></label>
+    <div class="ac-money">
+     <label>{de ? "Angebotspreis (EUR)" : "Cena oglasa (EUR)"}<input name="price" type="number" min="0.01" max="10000000" step="0.01" required /></label>
+     <label>{de ? "Bekannte Reisekosten (EUR)" : "Poznati troškovi puta (EUR)"}<input name="travel" type="number" min="0" max="10000000" step="0.01" value="0" required /></label>
+     <label>{de ? "Ihr Budget (EUR)" : "Tvoj budžet (EUR)"}<input name="budget" type="number" min="0.01" max="10000000" step="0.01" required /></label>
+    </div>
+    <p>{de ? "Offene Felder leer lassen. Alle Angaben gelten als ungeprüft." : "Nepoznata polja ostavi prazna. Svi uneti navodi smatraju se neproverenim."}</p>
+    <label>{de ? "Unterlagen" : "Dokumentacija"}<input name="documents" type="text" maxlength="300" /></label>
+    <label>{de ? "Verkäuferangaben (ohne Namen und Kontaktdaten)" : "Navodi prodavca (bez imena i kontakt podataka)"}<input name="seller" type="text" maxlength="300" /></label>
+    <label>{de ? "Zustand" : "Stanje"}<input name="condition" type="text" maxlength="300" /></label>
+    <label>{de ? "Weitere Kosten" : "Ostali troškovi"}<input name="costs" type="text" maxlength="300" /></label>
+    <button class="button" type="submit">{de ? "Testvorgang vorbereiten" : "Pripremi testni predmet"}</button>
+   </fieldset>
+  </form>
+  <div data-order hidden class="ac-order">
+   <h3>{de ? "Mein Testvorgang" : "Moj testni predmet"}</h3>
+   <p>{de ? "Bestellreferenz:" : "Referenca narudžbine:"} <code data-order-id></code></p>
+   <p>{de ? "Testbetrag (kein echtes Geld):" : "Testni iznos (bez stvarnog novca):"} <strong data-order-amount></strong></p>
+   <div class="ac-actions">
+    <button data-checkout hidden class="button" type="button">{de ? "Testzahlung öffnen" : "Otvori testno plaćanje"}</button>
+    <a data-download hidden class="button" >{de ? "Privates Test-PDF herunterladen" : "Preuzmi privatni testni PDF"}</a>
+    <button data-refresh class="button secondary" type="button">{de ? "Status aktualisieren" : "Osveži status"}</button>
+    <button data-reset class="button secondary" type="button">{de ? "Neuen Testvorgang starten" : "Novi testni predmet"}</button>
+   </div>
+  </div>
+ </div>
+</section>
+<style>
+ [hidden] {display:none!important}
+ #autocheck-sandbox {padding: 2rem 0;background:#f8fafc;color:#152238}
+ .ac-sandbox-wrap {max-width: 860px}
+ .ac-sandbox-badge {font-weight:700;color:#574107;background:#fef3c7;padding:.4rem .8rem;border-radius:.35rem;display:inline-block}
+ fieldset,.ac-order {border:1px solid #b6c2d2;border-radius:.65rem;background:white;padding:1rem}
+ legend {font-weight:700}
+ label {display:block;margin:.7rem 0;font-weight:600}
+ input {display:block;width:100%;margin-top:.25rem;padding:.6rem;border:1px solid #64748b;border-radius:.3rem;color:#152238;background:white}
+ .ac-money {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+ .ac-actions {display:flex;gap:.5rem;flex-wrap:wrap}
+ [data-status] {font-weight:600;min-height:1.5em}
+ code {overflow-wrap:anywhere}
+ @media(max-width:600px){.ac-money{grid-template-columns:1fr}}
+</style>
+<script>
+ import { connectAutoCheckPanel } from "../lib/autocheck-sandbox-client.mjs";
+ const root=document.querySelector<HTMLElement>("[data-autocheck-sandbox]");
+ if(root)void connectAutoCheckPanel(root);
+</script>

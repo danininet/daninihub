@@ -1,0 +1,79 @@
+// Same-origin, invite-only fixture UI. No live payments, card collection or AI calls.
+const STAGE='https://gleaming-orangered-crow-58.hostingersite.com';
+const API='/api/academy/autocheck/';
+const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+export const isAutoCheckStage=origin=>origin===STAGE;
+const money=v=>{
+ if(typeof v!=='string'||!/^\d{1,8}(?:\.\d{1,2})?$/.test(v))throw Error('invalid_amount');
+ const [whole,fraction='']=v.split('.'), cents=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+ if(!Number.isSafeInteger(cents)||cents>1_000_000_000)throw Error('invalid_amount');
+ return cents;
+};
+export function buildAutoCheckDraft(values,language,draftId){
+ if(!UUID.test(draftId||'')||!['de','sr'].includes(language))throw Error('invalid_input');
+ const text=(k,max,optional=false)=>{const s=String(values[k]??'').trim();if(s.length>max||/[\x00-\x1f\x7f]/.test(s))throw Error('invalid_input');return optional?s||null:s};
+ const listing=text('listing',500),sourceUrl=text('sourceUrl',800);
+ if(listing.length<10)throw Error('invalid_input');
+ const priceCents=money(values.price),travelCents=money(values.travel),budgetCents=money(values.budget);
+ if(!priceCents||!budgetCents)throw Error('invalid_amount');
+ return {draftId,input:{language,listing,sourceUrl,priceCents,travelCents,budgetCents,answers:Object.fromEntries(['documents','seller','condition','costs'].map(k=>[k,text(k,300,true)]))}};
+}
+export function orderReference(search){const value=new URLSearchParams(search).get('autocheck_order');return UUID.test(value||'')?value:null}
+export function orderState(order){
+ if(!UUID.test(order?.id||'')||!['pending','paid','revoked','payment_failed'].includes(order.status)||order.amount!==2900||order.currency!=='eur')throw Error('invalid_order');
+ return {id:order.id,status:order.status,amount:order.amount,download:order.status==='paid',checkout:order.status==='pending'};
+}
+export function checkoutDestination(value){
+ const id=value?.sessionId;
+ if(typeof id!=='string'||!/^cs_test_[A-Za-z0-9_-]+$/.test(id))throw Error('invalid_checkout');
+ const url=new URL(value.url);
+ if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com'||url.port||url.username||url.password||!['/c/pay/'+id,'/g/pay/'+id].includes(url.pathname))throw Error('invalid_checkout');
+ return url.href;
+}
+async function request(path,body){
+ const res=await fetch(API+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:body===undefined?{}:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ if(!res.ok)throw Object.assign(Error('request_failed'),{status:res.status});
+ return res.json();
+}
+export async function connectAutoCheckPanel(root){
+ // Return before even querying the DOM or making a request on either public site.
+ if(!isAutoCheckStage(window.location.origin))return;
+ const de=root.dataset.locale==='de',pick=(sr,ger)=>de?ger:sr,key='danini.autocheck.sandbox.order.'+(de?'de':'sr');
+ const form=root.querySelector('form'),status=root.querySelector('[data-status]'),orderBox=root.querySelector('[data-order]'),orderId=root.querySelector('[data-order-id]'),orderAmount=root.querySelector('[data-order-amount]'),login=root.querySelector('[data-login]'),checkout=root.querySelector('[data-checkout]'),download=root.querySelector('[data-download]'),refresh=root.querySelector('[data-refresh]'),reset=root.querySelector('[data-reset]'),submit=root.querySelector('[type=submit]');
+ let current=null,draftId=crypto.randomUUID(),draftFingerprint=null,busy=false;
+ const say=s=>{status.textContent=s};
+ const saved=()=>{try{return sessionStorage.getItem(key)}catch{return null}};
+ const remember=id=>{try{id?sessionStorage.setItem(key,id):sessionStorage.removeItem(key)}catch{}};
+ const showError=e=>{
+  if(e?.status===401){form.hidden=true;orderBox.hidden=true;login.hidden=false;say(pick('Prijavi se postojećim testnim nalogom, pa se vrati na ovu stranicu.','Melden Sie sich mit dem vorhandenen Testkonto an und kehren Sie hierher zurück.'));return;}
+  if(e?.status===404){current=null;remember(null);if(orderReference(window.location.search))window.history.replaceState(null,'',window.location.pathname+'#autocheck-sandbox');orderBox.hidden=true;form.hidden=false;login.hidden=true;say(pick('Predmet nije pronađen ili nije dostupan tom nalogu.','Der Vorgang ist nicht vorhanden oder für dieses Konto nicht verfügbar.'));return;}
+  if(e?.status===409){say(pick('Predmet je u drugom stanju. Osveži status; ne kreiraj novu uplatu.','Der Vorgang hat einen anderen Status. Aktualisieren Sie den Status; erstellen Sie keine erneute Zahlung.'));return;}
+  say(pick('Testni servis trenutno nije dostupan ili su podaci neispravni. Pokušaj ponovo bez duplog plaćanja.','Testdienst nicht verfügbar oder ungültige Daten. Versuchen Sie es erneut ohne doppelte Zahlung.'));
+ };
+ const render=raw=>{
+  current=orderState(raw);remember(current.id);form.hidden=true;login.hidden=true;orderBox.hidden=false;
+  orderId.textContent=current.id;orderAmount.textContent=new Intl.NumberFormat(de?'de-DE':'sr-RS',{style:'currency',currency:'EUR'}).format(current.amount/100);
+  checkout.hidden=!current.checkout;download.hidden=!current.download;
+  if(current.download)download.href=API+'orders/'+current.id+'/download';else download.removeAttribute('href');
+  const msg={pending:pick('Čeka se potvrda testne uplate.','Warten auf die bestätigte Testzahlung.'),paid:pick('Uplata u sandboxu potvrđena. Preuzmi svoj testni dosije.','Testzahlung bestätigt. Laden Sie Ihr Testdossier herunter.'),revoked:pick('Testna refundacija je opozvala preuzimanje.','Die Testrückerstattung hat den Download widerrufen.'),payment_failed:pick('Testna uplata nije uspela.','Die Testzahlung war nicht erfolgreich.')};
+  say(msg[current.status]);
+ };
+ const run=async fn=>{if(busy)return;busy=true;for(const b of [submit,checkout,refresh,reset])b.disabled=true;try{await fn()}catch(e){showError(e)}finally{busy=false;for(const b of [submit,checkout,refresh,reset])b.disabled=false;}};
+ const read=id=>run(async()=>{const v=await request('orders/'+id);render(v.order)});
+ form.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
+  const values=Object.fromEntries(new FormData(form)),fingerprint=JSON.stringify(values);
+  if(draftFingerprint!==null&&draftFingerprint!==fingerprint)draftId=crypto.randomUUID();draftFingerprint=fingerprint;
+  const draft=buildAutoCheckDraft(values,de?'de':'sr',draftId);
+  say(pick('Pripremam testni predmet…','Testvorgang wird vorbereitet…'));
+  const r=await request('orders',draft);render(r.order);
+ })});
+ checkout.addEventListener('click',()=>run(async()=>{
+  if(!current?.checkout)return;
+  say(pick('Otvaram isključivo Stripe sandbox…','Stripe-Sandbox wird geöffnet…'));
+  const r=await request('orders/'+current.id+'/checkout',{});window.location.assign(checkoutDestination(r));
+ }));
+ refresh.addEventListener('click',()=>{if(current?.id)read(current.id)});
+ reset.addEventListener('click',()=>{current=null;remember(null);orderBox.hidden=true;form.hidden=false;login.hidden=true;draftId=crypto.randomUUID();draftFingerprint=null;form.reset();download.removeAttribute('href');say(pick('Novi testni predmet.','Neuer Testvorgang.'));window.history.replaceState(null,'',window.location.pathname+'#autocheck-sandbox')});
+ try{const c=await request('config');if(c.enabled!==true||c.mode!=='sandbox'||c.fixtureOnly!==true)return;root.hidden=false;form.hidden=false;const id=orderReference(window.location.search)||saved();if(UUID.test(id||''))await read(id);else say(pick('Koristi izmišljene podatke i Stripe test karticu.','Nutzen Sie fiktive Daten und die Stripe-Testkarte.'));}
+ catch(e){if(e.status===401){root.hidden=false;showError(e)}}
+}

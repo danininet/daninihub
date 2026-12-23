@@ -4,7 +4,7 @@
  * A real provider sandbox must be separately authorized; no production mode.
  */
 import {authenticate,isConfigured} from './auth.mjs';
-import {prepareAutoCheckMock} from '../../core/autocheck-sandbox.mjs';
+import {prepareAutoCheckMock,makeAutoCheckFixtureQuestions} from '../../core/autocheck-sandbox.mjs';
 export const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
 const P='/api/academy/autocheck/';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -101,8 +101,7 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
    const data=await json(req);
    if(!exact(data,['draftId','input'])||typeof data.draftId!=='string'||!uuid.test(data.draftId)||!exact(data.input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers']))return error(400,'invalid_input');
    const language=data.input.language;
-   const ai={mode:'MOCK',language,questions:[{field:'documents',text:language==='de'?'Welche Originalunterlagen liegen vor?':'Koja originalna dokumenta postoje?'}]};
-   let prepared;try{prepared=prepareAutoCheckMock(actor,data.input,ai)}catch{return error(400,'invalid_input');}
+   let prepared;try{prepared=prepareAutoCheckMock(actor,data.input,makeAutoCheckFixtureQuestions(data.input))}catch{return error(400,'invalid_input');}
    const order=await store.create(actor,{...prepared,id:data.draftId,language});return result({order},201);
   }
   const m=path.match(/^\/api\/academy\/autocheck\/orders\/([0-9a-f-]{36})(?:\/(checkout|download))?$/i);

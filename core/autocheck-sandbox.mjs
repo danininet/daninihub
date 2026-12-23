@@ -13,6 +13,32 @@ const allowedHosts=new Set(['mobile.de','www.mobile.de','suchen.mobile.de','auto
 const safeSource=value=>{if(value==='')return null;let u;try{u=new URL(value)}catch{fail('invalid_source_url')}if(u.protocol!=='https:'||u.username||u.password||u.port||!allowedHosts.has(u.hostname))fail('invalid_source_url');return u.href;};
 const labels={de:{documents:'Unterlagen',seller:'Verkäufer',condition:'Zustand',costs:'Kosten',notice:'Mit KI erstellt — MOCK. Angaben des Kunden, nicht unabhängig geprüft. Kein Gutachten, Rechtsrat oder VIN-Zertifikat.',support:'Bei fehlendem Ergebnis: Support mit Bestellreferenz kontaktieren.'},sr:{documents:'Dokumentacija',seller:'Prodavac',condition:'Stanje',costs:'Troškovi',notice:'Kreirano uz AI — MOCK. Podaci korisnika, nisu nezavisno provereni. Nije stručni pregled, pravni savet ni VIN sertifikat.',support:'Ako rezultat nedostaje, kontaktirati podršku sa referencom narudžbine.'}};
 const fields=['documents','seller','condition','costs'];
+// Narrow, language-aware evidence states. Nonempty statements remain unverified;
+// explicit unknown answers are open, not proof. Never reinterpret negative damage claims.
+const unknownAnswer=v=>v===null||typeof v==='string'&&/^(?:nepoznato|nije poznato|nije potvrđeno|nije provereno|nedostaje|unknown|not known|nicht bekannt|unbekannt|nicht bestätigt|nicht geprüft|fehlt)[.!?]?$/iu.test(v.trim());
+function validateInput(input){
+ if(!exact(input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers'])||!['de','sr'].includes(input.language)||!bounded(input.listing,500)||!cents(input.priceCents)||input.priceCents===0||!cents(input.travelCents)||!cents(input.budgetCents)||input.budgetCents===0||typeof input.sourceUrl!=='string'||input.sourceUrl.length>800)fail('invalid_input');
+ const source=safeSource(input.sourceUrl);
+ if(!exact(input.answers,fields)||fields.some(k=>input.answers[k]!==null&&!bounded(input.answers[k],300)))fail('invalid_answers');
+ return source;
+}
+// Only enumerated states and an over-budget flag are eligible for optional
+// external wording assistance. Raw listing, URL, identity, answers and costs
+// never leave this function.
+export function autoCheckQuestionFacts(input){
+ validateInput(input);
+ return {language:input.language,fields:Object.fromEntries(fields.map(k=>[k,unknownAnswer(input.answers[k])?'unknown':'customer_claim'])),budgetOver:input.priceCents+input.travelCents>input.budgetCents};
+}
+const fixtureQuestions={
+ sr:{documents:'Koja originalna dokumenta postoje?',seller:'Kako prodavac može pisano dokazati pravo prodaje?',condition:'Koji poznati nedostaci i servisni dokazi mogu biti potvrđeni?',costs:'Koji dodatni troškovi još nisu potvrđeni?',over:'Poznati međuzbir prelazi budžet. Šta konkretno još treba uračunati?'},
+ de:{documents:'Welche Originalunterlagen liegen vor?',seller:'Wie kann der Verkäufer seine Verkaufsberechtigung schriftlich belegen?',condition:'Welche bekannten Mängel und Wartungsnachweise lassen sich belegen?',costs:'Welche zusätzlichen Kosten sind noch nicht bestätigt?',over:'Die bekannte Zwischensumme übersteigt das Budget. Welche weiteren Kosten fehlen?'}
+};
+export function makeAutoCheckFixtureQuestions(input){
+ const f=autoCheckQuestionFacts(input), words=fixtureQuestions[f.language];
+ const priority=[...(f.budgetOver?['costs']:[]),...fields.filter(k=>f.fields[k]==='unknown'),...fields];
+ const selected=[...new Set(priority)].slice(0,3);
+ return {mode:'MOCK',language:f.language,questions:selected.map(field=>({field,text:field==='costs'&&f.budgetOver?words.over:words[field]}))};
+}
 function owner(actor){if(actor?.authenticated!==true||!uuid.test(actor.userId||''))fail('verified_identity_required');return actor.userId;}
 function owns(actor,order){if(owner(actor)!==order?.ownerId)fail('not_found');}
 function validateAI(ai,locale){
@@ -22,13 +48,11 @@ function validateAI(ai,locale){
 }
 export function prepareAutoCheckMock(actor,input,ai){
  const ownerId=owner(actor);
- if(!exact(input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers'])||!['de','sr'].includes(input.language)||!bounded(input.listing,500)||!cents(input.priceCents)||input.priceCents===0||!cents(input.travelCents)||!cents(input.budgetCents)||input.budgetCents===0||typeof input.sourceUrl!=='string'||input.sourceUrl.length>800)fail('invalid_input');
- const source=safeSource(input.sourceUrl); // reference only: absolutely no URL fetch
+ const source=validateInput(input); // reference only: absolutely no URL fetch
  const work=processCase({schema:'autodanini.case.v1',locale:input.language,service:'online',sector:'cars',listing:input.listing,parts:null});
  const questions=validateAI(ai,input.language);
- if(!exact(input.answers,fields)||fields.some(k=>input.answers[k]!==null&&!bounded(input.answers[k],300)))fail('invalid_answers');
  const total=input.priceCents+input.travelCents; const lang=labels[input.language];
- const report={schema:'autodanini.autocheck.mock.v1',mode:'MOCK',language:input.language,listing:input.listing.trim(),source:{url:source,verification:'customer_supplied_not_verified'},questions,documentation:fields.map(k=>({field:k,label:lang[k],value:input.answers[k],status:input.answers[k]===null?'unknown':'customer_claim'})),costs:{currency:'EUR',priceCents:input.priceCents,travelCents:input.travelCents,knownSubtotalCents:total,budgetRemainderCents:input.budgetCents-total,unpricedCosts:'unknown',complete:false},sellerQuestions:work.workItems[1].result.sellerQuestions,notice:lang.notice,support:lang.support};
+ const report={schema:'autodanini.autocheck.mock.v1',mode:'MOCK',language:input.language,listing:input.listing.trim(),source:{url:source,verification:'customer_supplied_not_verified'},questions,documentation:fields.map(k=>({field:k,label:lang[k],value:input.answers[k],status:unknownAnswer(input.answers[k])?'unknown':'customer_claim'})),costs:{currency:'EUR',priceCents:input.priceCents,travelCents:input.travelCents,knownSubtotalCents:total,budgetRemainderCents:input.budgetCents-total,unpricedCosts:'unknown',complete:false},sellerQuestions:work.workItems[1].result.sellerQuestions,notice:lang.notice,support:lang.support};
  return {id:randomUUID(),ownerId,mode:'MOCK',status:'prepared',report,coreReference:work.reference};
 }
 export function prepareMockOrder(actor,draft,config){

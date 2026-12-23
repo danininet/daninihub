@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /** DANINI production SEO smoke test. Read only; no auth or data writes. */
 import { pathToFileURL } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { resolve, relative, sep } from 'node:path';
 
 export const domains = [
   {base:'https://daninihub.com',hold:false,min:19,required:['/sr/','/de/','/sr/business/','/de/business/','/sr/wissen/','/de/wissen/']},
@@ -58,7 +60,7 @@ export async function auditDomain(config,read=liveRead){
   const get=async(url)=>{
     try{
       const data=await read(url);
-      if(data.response.status===429||data.response.status>=500){unknown(url,'HTTP '+data.response.status);return null;}
+      if(data.response.status===403||data.response.status===429||data.response.status>=500){unknown(url,'HTTP '+data.response.status);return null;}
       consecutiveUnavailable=0;
       if(data.response.status!==200){fail('non-200 '+url+' => '+data.response.status);return null;}
       if(data.response.url!==url)fail('redirected '+url+' => '+data.response.url);
@@ -158,8 +160,28 @@ export function summarizeGscChart({property,searchType,filterKey,start,end,rows}
     position:impressions&&positionImpressions===impressions?positionSum/impressions:null,
     positionImpressions,positionCoverage:impressions?positionImpressions/impressions:null};
 }
+// PR validation reads only the built artifacts. This cannot prove production HTTP.
+export function builtReader(base,root){
+  root=resolve(root);
+  return async url=>{
+    const u=new URL(url);
+    if(u.origin!==base||u.search||u.hash)throw Error('unexpected origin or URL');
+    const file=resolve(root,'.'+u.pathname);
+    if(relative(root,file).startsWith('..'+sep)||relative(root,file)==='..')throw Error('outside artifact');
+    const files=u.pathname.endsWith('/')?[resolve(file,'index.html'),...(/^\/auto\/[a-z0-9-]+\/$/.test(u.pathname)?[file+'.html']:[])]:[file,file+'.html',resolve(file,'index.html')];
+    for(const f of files){
+      try{const body=await readFile(f,'utf8');return {body,response:{url,status:200,headers:new Headers({'content-type':f.endsWith('.html')?'text/html':f.endsWith('.xml')?'application/xml':'text/plain'})}};}
+      catch(e){if(!['ENOENT','EISDIR','ENOTDIR'].includes(e.code))throw e;}
+    }
+    return {body:'',response:{url,status:404,headers:new Headers()}};
+  }
+}
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  const report=[];for(const domain of domains)report.push(await auditDomain(domain));
-  console.log(JSON.stringify({reports:report},null,2));
+  const built=process.argv[2]==='--built';
+  if(built&&process.argv.length!==5)throw new Error('usage: --built HUB_DIR AUTO_DIR');
+  const report=[];for(let i=0;i<domains.length;i++){
+    const domain=domains[i];report.push(await auditDomain(domain,built?builtReader(domain.base,process.argv[3+i]):undefined));
+  }
+  console.log(JSON.stringify({source:built?'BUILT_ARTIFACT_NOT_LIVE':'LIVE',reports:report},null,2));
   if(report.some(r=>r.failures.length||r.incomplete))process.exitCode=1;
 }

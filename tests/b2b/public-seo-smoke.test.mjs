@@ -100,3 +100,22 @@ test('same-language duplicate metadata appears as notes, not SEO failure; cross-
  const r=await fixture(domains[0],{broken:{'/de/business/':{transform:duplicate},'/de/wissen/':{transform:duplicate},'/sr/business/':{transform:duplicate}}});
  assert.deepEqual(r.failures,[]);assert.ok(r.notes.some(n=>n.includes('duplicate title (de)')));assert.ok(r.notes.some(n=>n.includes('duplicate description (de)')));assert.ok(!r.notes.some(n=>n.includes('duplicate title (sr)')));
 });
+test('live origin denial is inconclusive, not proof of a structural SEO defect',async()=>{
+ const r=await fixture(domains[0],{broken:{'/sr/':{status:403}}});
+ assert.equal(r.incomplete,true);assert.ok(r.unavailable.some(x=>x.reason==='HTTP 403'));
+ assert.deepEqual(r.failures,[]);
+});
+test('built reader resolves canonical legacy HTML without network, and returns real missing-file status',async()=>{
+ const {builtReader}=await import('../../scripts/check-danini-public-seo.mjs');
+ const {mkdtemp,mkdir,writeFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const dir=await mkdtemp(join(tmpdir(),'danini-seo-fixture-'));
+ try{
+  await mkdir(join(dir,'auto'));await writeFile(join(dir,'auto','selbstimport.html'),'<html></html>');
+  const read=builtReader(domains[0].base,dir);
+  const known=await read(domains[0].base+'/auto/selbstimport/');
+  assert.equal(known.response.status,200);assert.equal(known.body,'<html></html>');
+  assert.equal((await read(domains[0].base+'/missing/')).response.status,404);
+  await assert.rejects(read('https://example.invalid/'),/origin/);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

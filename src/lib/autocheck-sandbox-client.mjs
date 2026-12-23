@@ -25,7 +25,7 @@ export function orderState(order){
 }
 export function checkoutDestination(value){
  const id=value?.sessionId;
- if(typeof id!=='string'||!/^cs_test_[A-Za-z0-9_]+$/.test(id))throw Error('invalid_checkout');
+ if(typeof id!=='string'||!/^cs_test_[A-Za-z0-9_-]+$/.test(id))throw Error('invalid_checkout');
  const url=new URL(value.url);
  if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com'||url.port||url.username||url.password||!['/c/pay/'+id,'/g/pay/'+id].includes(url.pathname))throw Error('invalid_checkout');
  return url.href;

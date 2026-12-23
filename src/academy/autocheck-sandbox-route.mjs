@@ -33,7 +33,7 @@ function checkSession(session,o){
  // provider sandbox). Bind either exact path to the server-verified test
  // session; never allow a redirect to a different Checkout session.
  if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com'||url.port||url.username||url.password||
-   !/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||
+   !/^cs_test_[A-Za-z0-9_-]+$/.test(session.id)||
    !['/c/pay/'+session.id,'/g/pay/'+session.id].includes(url.pathname))fail('checkout_response_invalid',503);
  return url.href;
 }

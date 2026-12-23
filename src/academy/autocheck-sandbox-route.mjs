@@ -1,0 +1,116 @@
+/** Staging-only, explicit fixture checkout. Never mount on a public host.
+ * Reuses existing Academy auth, order ledger, existing PDF renderer and Stripe
+ * verifier; no client-supplied actor, payment amount, price, redirect or report.
+ * A real provider sandbox must be separately authorized; no production mode.
+ */
+import {authenticate,isConfigured} from './auth.mjs';
+import {prepareAutoCheckMock} from '../../core/autocheck-sandbox.mjs';
+export const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
+const P='/api/academy/autocheck/';
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const headers={'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};
+function result(value,status=200){return new Response(JSON.stringify(value),{status,headers});}
+function error(status,code){return result({error:code},status);}
+function fail(code,status){throw Object.assign(Error(code),{code,status});}
+const plain=x=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===Object.prototype;
+const exact=(x,keys)=>plain(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+const enabled=(env,c)=>isConfigured(env)&&env.SITE_ORIGIN===STAGING_ORIGIN&&c?.mode==='sandbox'&&c.production===false&&c.enabled===true&&c.fixtureOnly===true&&c.taxApproved===true&&c.taxMode==='none';
+async function bytes(req,max){
+ const len=req.headers.get('content-length');if(len!==null&&(!/^\d+$/.test(len)||Number(len)>max))fail('too_large',413);
+ const reader=req.body?.getReader();if(!reader)return Buffer.alloc(0);let n=0;const chunks=[];
+ try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>max){await reader.cancel();fail('too_large',413);}chunks.push(Buffer.from(value));}}
+ finally{reader.releaseLock();}
+ return Buffer.concat(chunks,n);
+}
+async function json(req,max=15000){
+ if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))fail('json_required',415);
+ try{return JSON.parse((await bytes(req,max)).toString('utf8'));}catch(e){if(e.status)throw e;fail('invalid_json',400);}
+}
+function checkSession(session,o){
+ if(!session||session.livemode!==false||session.mode!=='payment'||session.status!=='open'||session.payment_status!=='unpaid'||session.currency!=='eur'||session.amount_total!==2900||session.automatic_tax?.enabled!==false||session.total_details?.amount_tax!==0||typeof session.id!=='string'||!session.id.startsWith('cs_test_')||session.id.length>200||session.metadata?.order_id!==o.id||session.metadata?.owner_id!==o.ownerId||session.metadata?.sku!==o.sku||(o.sessionId&&session.id!==o.sessionId))fail('checkout_response_invalid',503);
+ let url;try{url=new URL(session.url)}catch{fail('checkout_response_invalid',503)}
+ if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com'||url.port||url.username||url.password||!url.pathname.startsWith('/c/pay/'))fail('checkout_response_invalid',503);
+ return url.href;
+}
+async function checkout(store,client,c,actor,id){
+ const o=await store.reserveCheckout(actor,id);
+ const acct=await client.accounts.retrieveCurrent();
+ if(acct?.id!==c.account)fail('account_mismatch',503);
+ let session;
+ if(o.sessionId){session=await client.checkout.sessions.retrieve(o.sessionId);}
+ else {
+  const price=await client.prices.retrieve(c.priceId);
+  if(price?.id!==c.priceId||price.active!==true||price.livemode!==false||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==2900||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!=='AUTO-CHECK'||price.metadata?.environment!=='sandbox')fail('price_configuration_invalid',503);
+  const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku};
+  const page=STAGING_ORIGIN+'/'+o.language+'/akademija/builder/';
+  session=await client.checkout.sessions.create({mode:'payment',line_items:[{price:c.priceId,quantity:1}],
+   payment_method_types:['card'],automatic_tax:{enabled:false},locale:o.language==='de'?'de':'auto',
+   client_reference_id:o.id,metadata,payment_intent_data:{metadata},
+   success_url:page+'?autocheck_order='+o.id+'&checkout=returned',cancel_url:page+'?autocheck_order='+o.id+'&checkout=cancelled'},
+   {idempotencyKey:'autocheck-sandbox:'+o.id});
+ }
+ const url=checkSession(session,o);await store.bindCheckout(actor,id,session.id);
+ return {sessionId:session.id,url}; // checkout return is not proof of payment
+}
+async function webhook(req,store,client,c){
+ if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))fail('json_required',415);
+ const rawBody=await bytes(req,100000),signature=req.headers.get('stripe-signature')||'';
+ if(!signature||signature.length>2048)fail('signature_invalid',400);
+ let event;try{event=client.webhooks.constructEvent(rawBody,signature,c.signingSecret,300)}catch{fail('signature_invalid',400)}
+ if(event.livemode!==false||(event.account!=null&&event.account!==c.account))fail('event_mismatch',400);
+ if(event.type==='checkout.session.completed'){
+  const id=event.data?.object?.metadata?.order_id;if(!uuid.test(id||''))fail('event_mismatch',400);
+  // The outer signature/account gate already passed; a late completion cannot
+  // restore an irrevocably revoked order. Acknowledge it to stop provider retry.
+  try{const out=await store.verifyPay(id,client,{rawBody,signature});return result({received:true,duplicate:out.duplicate});}
+  catch(e){if(e.code==='revoked')return result({received:true,ignored:true});throw e;}
+ }
+ if(event.type==='charge.refunded'){
+  const id=await store.findOrderByCharge(event.data?.object?.id);
+  if(!id)fail('refund_reconciliation_required',503); // provider retry, not a false acknowledgment
+  const out=await store.verifyRefund(id,client,{rawBody,signature});return result({received:true,duplicate:out.duplicate});
+ }
+ return result({received:true,ignored:true}); // authenticated but unrelated event, no effect
+}
+function errorResponse(e){
+ const code=e.code||e.message;
+ const codes={not_found:404,verified_identity_required:401,login_required:401,entitlement_required:403,
+  draft_conflict:409,checkout_unavailable:409,checkout_reconciliation_required:409,session_already_bound:409,
+  signature_invalid:400,event_mismatch:400,event_collision:409,checkout_mismatch:400,refund_mismatch:400,revoked:409,
+  invalid_input:400,fixture_only:400,invalid_answers:400,invalid_source_url:400,invalid_model_result:400};
+ if(codes[code])return error(codes[code],code);
+ if(Number.isInteger(e.status)&&[400,401,403,404,409,413,415,503].includes(e.status))
+  return error(e.status,e.status===503?'autocheck_service_unavailable':code);
+ return error(503,'autocheck_service_unavailable');
+}
+export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}={}){
+ const u=new URL(req.url),path=u.pathname,method=req.method;
+ if(!enabled(env,config)||u.origin!==STAGING_ORIGIN||!path.startsWith(P)||!store||!client)return error(404,'not_found');
+ try{
+  if(path===P+'webhook'&&method==='POST')return await webhook(req,store,client,config);
+  if(method!=='GET'&&req.headers.get('origin')!==STAGING_ORIGIN)return error(403,'invalid_origin');
+  if(method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==STAGING_ORIGIN)return error(403,'invalid_origin');
+  const actor=await authenticate(req,env);
+  if(path===P+'orders'&&method==='POST'){
+   const data=await json(req);
+   if(!exact(data,['draftId','input'])||typeof data.draftId!=='string'||!uuid.test(data.draftId)||!exact(data.input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers']))return error(400,'invalid_input');
+   const language=data.input.language;
+   const ai={mode:'MOCK',language,questions:[{field:'documents',text:language==='de'?'Welche Originalunterlagen liegen vor?':'Koja originalna dokumenta postoje?'}]};
+   let prepared;try{prepared=prepareAutoCheckMock(actor,data.input,ai)}catch{return error(400,'invalid_input');}
+   const order=await store.create(actor,{...prepared,id:data.draftId,language});return result({order},201);
+  }
+  const m=path.match(/^\/api\/academy\/autocheck\/orders\/([0-9a-f-]{36})(?:\/(checkout|download))?$/i);
+  if(!m||!uuid.test(m[1]))return error(404,'not_found');
+  const [,id,action]=m;
+  if(!action&&method==='GET')return result({order:await store.read(actor,id)});
+  if(action==='checkout'&&method==='POST'){
+   if(!exact(await json(req,1000),[]))return error(400,'invalid_input');
+   return result(await checkout(store,client,config,actor,id));
+  }
+  if(action==='download'&&method==='GET'){
+   const out=await store.download(actor,id,assets);
+   return new Response(out.body,{headers:{...headers,'content-type':out.contentType,'cache-control':out.cacheControl,'content-disposition':out.disposition}});
+  }
+  return error(405,'method_not_allowed');
+ }catch(e){return errorResponse(e);}
+}

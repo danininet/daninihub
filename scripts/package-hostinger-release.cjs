@@ -15,6 +15,13 @@ fs.cpSync('dist', output, {
     return !excluded.has(relative);
   },
 });
+// Only the approved Serbian/German PDF font assets enter the private
+// release directory; hostinger-preview denies /private/ on every host.
+const autoCheckAssets = path.join(output, 'private', 'autocheck-assets');
+fs.mkdirSync(autoCheckAssets, { recursive: true });
+for (const name of ['DejaVuSans.ttf','DejaVuSans-Bold.ttf','LICENSE-DejaVu.txt']) {
+  fs.copyFileSync(path.join('private','autocheck-assets',name), path.join(autoCheckAssets,name));
+}
 buildSync({
   entryPoints: ['hostinger-preview.cjs'],
   outfile: path.join(output, 'hostinger-preview.cjs'),

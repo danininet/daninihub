@@ -2,6 +2,7 @@
 
 const { createImportOSStore } = require('./importos-store.js');
 const { initializeAcademy } = require('./hostinger-academy-db.cjs');
+const { stageConfig, createStageDependencies, sendStageResponse } = require('./hostinger-autocheck-stage.cjs');
 const HOST = 'gleaming-orangered-crow-58.hostingersite.com';
 const ORIGIN = 'https://' + HOST;
 
@@ -40,13 +41,17 @@ function mountHostingerAcademy(app, express, env = process.env) {
       ...connectionOptions, connectTimeout: 5000, connectionLimit: 5, queueLimit: 20
     });
     try {
-      return await initializeAcademy(pool, production);
+      return { db: await initializeAcademy(pool, production), pool };
     } catch (error) {
       await pool.end().catch(() => {});
       throw error;
     }
   }
   const databases = new Map();
+  const getConnection = production => {
+    if (!databases.has(production)) databases.set(production, connect(production).catch(error => { databases.delete(production); throw error; }));
+    return databases.get(production);
+  };
   const parseBody = express.raw({ type: 'application/json', limit: 15000, inflate: false });
   const send = async (req, res) => {
     const ctx = academyContext(env, req.hostname);
@@ -65,14 +70,46 @@ function mountHostingerAcademy(app, express, env = process.env) {
       }
       const method = req.method === 'HEAD' ? 'GET' : req.method;
       const request = new Request(ctx.origin + req.path, { method, headers, ...(['GET','HEAD'].includes(method) ? {} : {body: req.body}) });
-      if (!databases.has(ctx.production)) databases.set(ctx.production, connect(ctx.production).catch(error => { databases.delete(ctx.production); throw error; }));
-      const response = await academyRoute(request, { ...academyEnv, DANINI_DB: await databases.get(ctx.production) });
+      const { db } = await getConnection(ctx.production);
+      const response = await academyRoute(request, { ...academyEnv, DANINI_DB: db });
       res.set(Object.fromEntries(response.headers));
       return res.status(response.status).send(await response.text());
     } catch {
       return res.status(503).json({ error: 'academy_service_unavailable' });
     }
   };
+  // AUTO-CHECK sandbox paths are a strict subset and are off by default.
+  // Existing Academy routes/production data remain unchanged.
+  let stageDependencies;
+  const autoCheckWebhook = '/api/academy/autocheck/webhook';
+  const parseRawHook = express.raw({type:'application/json',limit:100000,inflate:false});
+  const autoCheckSend = async(req,res) => {
+    const ctx=academyContext(env,req.hostname),s=stageConfig(env,ctx);
+    if(!s||!connectionOptions)return res.sendStatus(404);
+    try {
+      const {autoCheckSandboxRoute}=await import('./src/academy/autocheck-sandbox-route.mjs');
+      const {isConfigured}=await import('./src/academy/auth.mjs');
+      if(!isConfigured({...ctx.env,DANINI_DB:true}))return res.sendStatus(404);
+      const {db,pool}=await getConnection(false);
+      if(!stageDependencies)stageDependencies=createStageDependencies(pool,s).catch(e=>{stageDependencies=null;throw e;});
+      const headers=new Headers();
+      for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){
+        const value=req.get(name);if(value)headers.set(name,value);
+      }
+      const request=new Request(ctx.origin+req.path,{method:req.method,headers,...(req.method==='POST'?{body:req.body}:{})});
+      const response=await autoCheckSandboxRoute(request,{...ctx.env,DANINI_DB:db},await stageDependencies);
+      return sendStageResponse(res,response);
+    } catch {return res.status(503).json({error:'autocheck_service_unavailable'});}
+  };
+  app.all(/^\/api\/academy\/autocheck\/(?:orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download))?)?|webhook)$/, (req,res,next)=>{
+    const ctx=academyContext(env,req.hostname);
+    if(!stageConfig(env,ctx))return res.sendStatus(404);
+    const hook=req.path===autoCheckWebhook;
+    if(hook&&req.method!=='POST'||!hook&&!['GET','POST'].includes(req.method))return res.sendStatus(405);
+    if(!hook&&req.method==='POST'&&req.get('origin')!==ctx.origin)return res.status(403).json({error:'invalid_origin'});
+    const parser=hook?parseRawHook:parseBody;
+    return parser(req,res,error=>error?res.status(error.status===413?413:400).json({error:error.status===413?'too_large':'invalid_body'}):next());
+  }, autoCheckSend);
   app.all(/^\/api\/academy\/(?:config|auth\/(?:start|verify)|session|logout|account|rfq(?:\/[0-9a-f-]{36})?|projects(?:\/[0-9a-f-]{36}(?:\/export|\/steps\/[a-z_]+)?)?)$/, (req, res, next) => {
     const ctx = academyContext(env, req.hostname);
     if (!ctx) return res.sendStatus(404);

@@ -1,0 +1,33 @@
+'use strict';
+// Dedicated opt-in staging gate; no public host can enter this module.
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
+const prefix=(s,p)=>typeof s==='string'&&s.startsWith(p)&&s.length>p.length&&s.length<=200;
+function stageConfig(env,ctx){
+ if(ctx?.production!==false||ctx.origin!==STAGING_ORIGIN||
+  env.HOSTINGER_AUTOCHECK_SANDBOX_ENABLED!=='true'||env.HOSTINGER_AUTOCHECK_SANDBOX_APPROVED!=='true'||
+  env.HOSTINGER_AUTOCHECK_FIXTURE_ONLY!=='true'||env.HOSTINGER_AUTOCHECK_SANDBOX_TAX_APPROVED!=='true'||env.HOSTINGER_AUTOCHECK_SANDBOX_TAX_MODE!=='none')return null;
+ const secret=env.HOSTINGER_AUTOCHECK_STRIPE_TEST_KEY,account=env.HOSTINGER_AUTOCHECK_STRIPE_ACCOUNT,
+  priceId=env.HOSTINGER_AUTOCHECK_STRIPE_TEST_PRICE,signingSecret=env.HOSTINGER_AUTOCHECK_STRIPE_WEBHOOK_SECRET;
+ if(!prefix(secret,'sk_test_')||!prefix(account,'acct_')||!prefix(priceId,'price_')||!prefix(signingSecret,'whsec_'))return null;
+ return {secret,config:Object.freeze({mode:'sandbox',production:false,enabled:true,fixtureOnly:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret})};
+}
+async function createStageDependencies(pool,s){
+ // Trusted server assets only; no paths supplied by user and no network font loads.
+ const dir=path.join(__dirname,'private','autocheck-assets');
+ const {daniniBrandLogo}=await import('./src/lib/danini-brand-logo.ts');
+ const logo=Buffer.from(daniniBrandLogo.split(',')[1],'base64');
+ const [regular,bold]=await Promise.all(['DejaVuSans.ttf','DejaVuSans-Bold.ttf'].map(name=>fs.readFile(path.join(dir,name))));
+ if(![logo,regular,bold].every(v=>v.length>100))throw Error('trusted_assets_required');
+ const {initializeSandboxOrders,createSandboxOrderStore}=await import('./core/autocheck-sandbox-orders.mjs');
+ const Stripe=require('stripe');
+ const client=new Stripe(s.secret,{timeout:10000,maxNetworkRetries:0});
+ await initializeSandboxOrders(pool,s.config);
+ return {store:createSandboxOrderStore(pool,s.config),client,config:s.config,assets:{logo,regular,bold}};
+}
+async function sendStageResponse(res,response){
+ res.set(Object.fromEntries(response.headers));
+ return res.status(response.status).send(Buffer.from(await response.arrayBuffer()));
+}
+module.exports={stageConfig,createStageDependencies,sendStageResponse};

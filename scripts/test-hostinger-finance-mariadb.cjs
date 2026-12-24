@@ -66,7 +66,7 @@ async function main(){
   await rfqApi.registerRfqOrder(c,{reference_id:ref,paypal_order_id:orderId});
   const rfqGrants=await Promise.all(Array.from({length:4},()=>rfqApi.reconcile(c,ref)));
   assert.equal(rfqGrants.filter(x=>x.applied).length,1);assert.equal(await l.balance(c),10);
-  const {runSandboxRfqProduct}=await import('../src/academy/rfq.mjs');
+  const {runSandboxRfqProduct}=await import('../core/rfq-sandbox-product.mjs');
   const rfq={language:'sr',service:'CI CNC MP-042',quantity:'120',unit:'8.40',extra:'32',destination:'Dortmund',requestedDate:'22.01.2027'};
   const run=(actor,input=rfq)=>runSandboxRfqProduct({pool,actor,input,enabled:true});
   const results=await Promise.all(Array.from({length:4},()=>run(c)));

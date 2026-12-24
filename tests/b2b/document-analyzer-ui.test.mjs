@@ -13,5 +13,9 @@ test('document center visibly separates free materials and legal drafts with exp
  assert.match(page,/7-pitanja-pre-kapare\.txt/);
  assert.match(details,/noindex=\{true\}/);
  assert.match(details,/window\.print\(\)/);
+ // CSP script-src 'self' blocks inline event attributes, even on a native button.
+ assert.doesNotMatch(details,/onclick=/);
+ assert.match(details,/data-document-print/);
+ assert.match(details,/addEventListener\("click",\(\)=>window\.print\(\)\)/);
  assert.match(css,/\.document-center[\s\S]{0,350}--danini-muted:\s*var\(--danini-muted-light\)/);
 });

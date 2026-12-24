@@ -145,3 +145,15 @@ for(const lang of ['de','sr']){
  for(const href of ['/'+lang+'/auto-check/#vehicle-categories','/'+lang+'/wissen/checkliste/#seller-message','/'+lang+'/business/#offer-draft','/'+lang+'/business/#tender-quick-audit','/'+lang+'/wissen/dokumente/'])assert.ok(html.includes('href="'+href+'"'),'Missing direct tool '+href);
 }
 console.log('PASS 20 available product presentations and distinct planned concepts');
+for(const lang of ['de','sr']){
+ const html=read(lang+'/wissen/produkte/index.html');
+ assert.match(html,/<details[^>]*open[^>]*id="planned"/);
+ const cards=[...html.matchAll(/<article[^>]*data-catalog-id="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];assert.equal(cards.length,15);
+ for(const [,id,card] of cards){
+  assert.ok(card.includes('pd-commercial-result'),'missing product result '+id);
+  const href=card.match(/href="(\/[^"#]+)(?:#([^"]+))?"/);assert.ok(href,'missing preview '+id);
+  const target=read(href[1].slice(1)+'index.html');
+  if(href[2])assert.ok(target.includes('id="'+href[2]+'"'),'missing target anchor '+id+' '+href[2]);
+ }
+}
+console.log('PASS all 30 product preview destinations and declared anchors');

@@ -42,3 +42,23 @@ export async function deleteRfq(db,actor,id){
  const r=await db.prepare('DELETE FROM academy_rfq_cases WHERE id=? AND owner_user_id=?').bind(key,user).run();
  return r.meta?.changes===1;
 }
+
+// Private sandbox execution of the existing RFQ-10 product. No route, payment,
+// price, external communication or model call. The caller must supply the
+// already-verified Academy actor and the isolated sandbox connection pool.
+export async function runSandboxRfqProduct({pool,actor,input,enabled=false}={}){
+ if(enabled!==true)fail(403,'sandbox_rfq_disabled');
+ owner(actor);
+ const normalized=normalizeRfq(input);
+ const {language: _language,...fields}=normalized;
+ const draft=offerDraft(fields.service,fields.quantity,fields.unit,fields.extra,{destination:fields.destination,requestedDate:fields.requestedDate});
+ const {createHash}=await import('node:crypto');
+ const {default:ledger}=await import('../../hostinger-sandbox-credit-ledger.cjs');
+ const l=ledger.sandboxLedger(pool,{enabled:true});
+ // The complete normalized request is immutable for credit purposes. Same
+ // text and data in another UI language, or repeated export, are not new work.
+ const reference='RFQ-'+createHash('sha256').update(JSON.stringify(fields)).digest('hex');
+ if(draft.kind==='clarification')return {productId:'RFQ-10',sandbox:true,aiUsed:false,freeClarification:true,balance:await l.balance(actor),draft};
+ const receipt=await l.reserve(actor,reference,1);
+ return {productId:'RFQ-10',sandbox:true,aiUsed:false,reference,balance:receipt.balance,duplicate:receipt.duplicate,draft};
+}

@@ -96,6 +96,7 @@ const path=require('node:path');
       console.log('PASS '+results.length+' catalog text/action contrast checks '+lang+' '+width);
      }
      if(route==='dokumente/'){
+ await require('./test-document-center-browser.cjs').testDocumentCenter(page,base,lang,width);
  const nav=page.locator('[data-regulatory-navigator]');await nav.locator('[data-market]').selectOption('RS');await nav.locator('[data-topic]').selectOption('tender');if(await nav.locator('[data-reg-source]:visible').count()!==1)throw Error('Navigator RS tender filter failed');await nav.locator('[data-market]').selectOption('CH');if(!await nav.locator('[data-reg-empty]').isVisible())throw Error('Navigator empty state failed');
  const doc=page.locator('[data-document-analyzer]');if(await doc.locator('[data-doc-controls]').isVisible())throw Error('Document controls exposed before authorization');
  await page.route('**/api/academy/documents/status',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,siteKey:'mock-test-key',mode:'invited_test_only'})}));

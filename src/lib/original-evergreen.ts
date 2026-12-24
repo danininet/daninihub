@@ -193,7 +193,7 @@ export const originalEvergreen = [
     "slug": "eur1-poreklo-vozila-uvoz-nemacka-srbija",
     "index": true,
     "title": "EUR.1 i carina na auto iz Nemačke u Srbiju",
-    "description": "Šta je EUR.1, kada je carina 0%, kako dokazati poreklo vozila i šta proveriti pre kapare. Vodič, kontrolna lista i praktični primeri.",
+    "description": "Saznajte kada je EUR.1 potreban, kako se dokazuje poreklo vozila i šta treba proveriti pre kupovine i carinjenja automobila u Srbiji.",
     "image": "DANINI_Kartica_02_Uvoz_Dokumentacija_EUR1.jpg",
     "sourceId": "1mYKGkuFGiYRfgl58moa26zTO9ONSO7wf",
     "lines": [
@@ -388,7 +388,7 @@ export const originalEvergreen = [
       "Evropska komisija — Pan-Euro-Med pravila i dokazi porekla: https://taxation-customs.ec.europa.eu/customs/international-affairs/pan-euro-mediterranean-cumulation-and-pem-convention_en",
       "Datum provere zvaničnih internet izvora: 17.11.2026. Proveriti eventualne izmene propisa pri objavi i ažuriranju članka."
     ],
-    "seoTitle": "EUR.1 i poreklo vozila: uvoz auta iz Nemačke u Srbiju"
+    "seoTitle": "EUR.1 za uvoz auta iz Nemačke u Srbiju"
   },
   {
     "key": "b2b-inquiry",

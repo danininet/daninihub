@@ -125,3 +125,23 @@ for(const lang of ['de','sr']){
   assert.ok(builder.indexOf('id="account"')<builder.indexOf('id="signin"'));
   console.log('PASS '+lang+' catalog navigation, free tools, 15 planned concepts, stable account anchor');
 }
+
+// Commercial intent: real free products are shown before collapsed unreleased ideas.
+// Every free card identifies its output, includes a product visual and direct functional route.
+for(const lang of ['de','sr']){
+ const html=read(lang+'/wissen/produkte/index.html');
+ const ids=[...html.matchAll(/data-free-product="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(ids.length,10,'Ten concrete free tools/materials');
+ assert.equal(new Set(ids).size,10);
+ assert.ok(html.indexOf('data-free-product=')<html.indexOf('data-catalog-state="planned"'));
+ assert.match(html,/<details[^>]*id="planned"/);
+ const liveHome=read(lang+'/index.html');
+ assert.ok(liveHome.includes('href="/'+lang+'/wissen/produkte/#digital-products"'),'Home should link directly to real products');
+ assert.ok(liveHome.includes('href="/'+lang+'/wissen/dokumente/"'),'Home should link directly to documents');
+ for(const id of ids){
+  const card=html.match(new RegExp('<article[^>]*data-free-product="'+id+'"[^>]*>([\\s\\S]*?)</article>'))?.[1];
+  assert.ok(card&&card.includes('pd-product-visual')&&card.includes('pd-product-output')&&card.includes('pd-cta'),'Missing result, visual or action: '+id);
+ }
+ for(const href of ['/'+lang+'/auto-check/#vehicle-categories','/'+lang+'/wissen/checkliste/#seller-message','/'+lang+'/business/#offer-draft','/'+lang+'/business/#tender-quick-audit','/'+lang+'/wissen/dokumente/'])assert.ok(html.includes('href="'+href+'"'),'Missing direct tool '+href);
+}
+console.log('PASS 20 available product presentations and distinct planned concepts');

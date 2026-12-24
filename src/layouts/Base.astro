@@ -1,5 +1,7 @@
 ---
 import "../styles/global.css";
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import interLatinExt from "@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2?url";
 import type { Locale } from "../lib/content";
 import { editorialLanguageSlug } from "../lib/editorial-language-pairs";
 import Header from "../components/Header.astro";
@@ -23,6 +25,7 @@ const canonical = new URL(
   "https://daninihub.com",
 );
 const isDe = locale === "de";
+const fullTitle = /\| (?:DANINI(?: Business)?|AutoDanini)$/.test(title) ? title : `${title} | DANINI`;
 const supportTopic = slug === "business" ? "draft" :
   slug === "wissen/checkliste" ? "pdf" : slug === "akademija/builder" ? "login" : "";
 const localizedSlug = (language: "de" | "sr") => {
@@ -37,7 +40,9 @@ const localizedSlug = (language: "de" | "sr") => {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>{title.endsWith("| DANINI") ? title : `${title} | DANINI`}</title>
+    {slug === "" && <link rel="preload" as="font" type="font/woff2" href={interLatin} crossorigin="anonymous" />}
+    {slug === "" && <link rel="preload" as="font" type="font/woff2" href={interLatinExt} crossorigin="anonymous" />}
+    <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="p:domain_verify" content="6dd37e8ed81b4e44ae3eb77130d8a271" />
     <meta name="theme-color" content="#0A0E14" />
@@ -56,7 +61,7 @@ const localizedSlug = (language: "de" | "sr") => {
       href={`https://daninihub.com/de/${localizedSlug("de") ? localizedSlug("de") + "/" : ""}`}
     />}
     <link rel="icon" type="image/svg+xml" href="/danini-favicon.svg" />
-    <meta property="og:title" content={title.endsWith("| DANINI") ? title : `${title} | DANINI`} />
+    <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={article ? "article" : "website"} />
     <meta property="og:site_name" content="DANINI" />
@@ -66,12 +71,12 @@ const localizedSlug = (language: "de" | "sr") => {
     <meta property="og:url" content={canonical} />
     {ogImage && <meta property="og:image" content={new URL(ogImage,"https://daninihub.com").toString()} />}
     <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
-    <meta name="twitter:title" content={title} />
+    <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     {ogImage && <meta name="twitter:image" content={new URL(ogImage,"https://daninihub.com").toString()} />}
     <meta property="og:locale" content={isDe ? "de_DE" : "sr_RS"} />
   </head>
-  <body>
+  <body class={slug === "" ? "danini-home" : undefined}>
     {hostingerPreview && <aside data-hostinger-preview role="note" style="padding:12px 20px;background:#fff3cd;color:#3d3013;text-align:center;font-size:14px;line-height:1.5;">{isDe?"Testversion: keine Kundendaten oder Dokumente hier eingeben. Für echte Anfragen und KI öffnen Sie die Hauptplattform.":"Testna verzija: ne unosite podatke klijenata ni dokumente. Za stvarne upite i AI otvorite glavnu platformu."} <a style="color:#164b6a;text-decoration:underline;font-weight:bold" href={canonical.toString()}>{isDe?"Diese Seite auf daninihub.com öffnen":"Otvori ovu stranicu na daninihub.com"}</a></aside>}
     <a class="skip" href="#main">
       {isDe ? "Zum Inhalt" : "Pređi na sadržaj"}

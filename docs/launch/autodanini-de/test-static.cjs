@@ -36,7 +36,7 @@ for(const locale of ['sr','de']){
   assert.ok(msg.includes('utm_source=qa')&&msg.includes('example.com/vehicle')&&msg.includes(a[locale][0])&&msg.includes(a.de[2])&&msg.includes('REF-TEST'));
   assert.ok(elem('#mail').href.startsWith('mailto:info@daninihub.com?subject='));
   const part=['parts','tyres'].includes(a.id);assert.equal(elem('#parts-fields').hidden,!part);assert.equal(msg.includes('OEM-FAKE-123'),part);
-  if(part){elem('#listing').value='';submit();assert.equal(elem('#draft').hidden,false);assert.ok(elem('#message').value.includes('OEM-FAKE-123')&&elem('#message').value.includes('Serbia'));elem('#quantity').value='0';submit();assert.equal(elem('#draft').hidden,true);elem('#quantity').value='4';elem('#listing').value='https://example.com/vehicle/fictional';}
+  if(part){elem('#listing').value='';submit();assert.equal(elem('#draft').hidden,false);assert.ok(elem('#message').value.includes('OEM-FAKE-123')&&elem('#message').value.includes('Serbia'));assert.ok(elem('#buyer-input').textContent.includes('Serbia'),'personal checklist must preserve destination');assert.ok(elem('#buyer-input').textContent.includes(locale==='de'?'Neu':'Novo'),'personal checklist must preserve condition');elem('#quantity').value='0';submit();assert.equal(elem('#draft').hidden,true);elem('#quantity').value='4';elem('#listing').value='https://example.com/vehicle/fictional';}
  }
  handlers['inspection:click']();assert.ok(elem('#draft').hidden);assert.equal(elem('#service').value,'inspection');assert.equal(elem('#message').value,'');
  console.log('PASS '+locale+' — 9 categories, local questions, CTA, invalid input, email draft, UTM/referral, draft reset, metadata, inactive prices');

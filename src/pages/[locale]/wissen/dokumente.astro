@@ -5,11 +5,55 @@ import Base from "../../../layouts/Base.astro";
 import {documentDrafts} from "../../../lib/document-drafts";
 export function getStaticPaths(){return ["de","sr"].map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale as "de"|"sr";const de=locale==="de";
-const legalPaths=["impressum","datenschutz","agb"];
+const legalPaths=[["impressum","Impressum","Podaci o izdavaču"],["datenschutz","Datenschutz","Privatnost"],["agb","AGB","Uslovi korišćenja"]];
+const descriptions:Record<string,string[]> = {
+ "auto-dienstleistungsvereinbarung":["Arbeitsentwurf zu Parteien, Prüfauftrag, Ergebnis und Leistungsgrenzen.","Radni nacrt o stranama, predmetu provere, rezultatu i ograničenjima usluge."],
+ "auto-leistungsbeschreibung":["Welche Fahrzeugdaten und Nachweise werden benötigt, was enthält das Informationsdossier?","Koji podaci i dokazi o vozilu su potrebni i šta sadrži informativni dosije?"],
+ "auto-kaufvertrag-checkliste":["Vor einer Unterschrift Fahrzeugdaten, Zustand, Kaufpreis, Anzahlung und Übergabe durchgehen.","Pre potpisa prođite podatke o vozilu, stanje, cenu, kaparu i primopredaju."],
+ "business-dienstleistungsvereinbarung":["Arbeitsentwurf zu Zuständigkeiten, Mitwirkung und Grenzen digitaler Administration.","Radni nacrt o odgovornostima, saradnji i granicama digitalne administracije."],
+ "business-leistungsbeschreibung":["Eingehende Kundenanfragen strukturieren, Rückfragen vorbereiten und Grenzen klären.","Razvrstajte poslovne upite, pripremite dopunska pitanja i razjasnite ograničenja."],
+ "business-sow":["Arbeitsschritte, erwartete Ergebnisse und Kriterien für die Abnahme vorbereiten.","Pripremite korake rada, očekivane rezultate i kriterijume prihvatanja."]
+};
+const materials=de?[
+ {title:"7 Fragen vor der Anzahlung",desc:"Fragen an den Verkäufer vor Reise und Zahlung vorbereiten.",href:"/de/materialien/7-fragen-vor-der-anzahlung.txt",format:"TXT"},
+ {title:"Arbeitsblatt: Läuft Ihr Betrieb ohne KI?",desc:"Eine praktische Übung für digitale Abläufe, Entscheidungen und menschliche Kontrolle.",href:"/de/materiali/wiki-test/DANINI-Arbeitsblatt-DE.pdf",format:"PDF"}
+]:[
+ {title:"7 pitanja pre kapare",desc:"Pripremite pitanja prodavcu pre putovanja i plaćanja.",href:"/sr/materiali/7-pitanja-pre-kapare.txt",format:"TXT"},
+ {title:"Radni list: Radi li tvoj posao bez AI?",desc:"Praktična vežba za digitalne procese, odlučivanje i ljudsku kontrolu.",href:"/sr/materiali/wiki-test/DANINI-Radni-list-SR.pdf",format:"PDF"}
+];
 ---
-<Base locale={locale} slug="wissen/dokumente" title={de?"Dokumente & Vorlagen":"Dokumenti i obrasci"} description={de?"Leistungsbeschreibungen, Checklisten und nicht freigegebene Vertragsentwürfe für AutoDanini und DANINI Business.":"Opisi usluga, kontrolne liste i nacrti ugovora za AutoDanini i DANINI Business."}>
-<section class="section white"><div class="wrap"><p><a href={`/${locale}/wissen/`}>{de?"Wissen & Ratgeber":"Vodiči i saveti"}</a></p><h1>{de?"Dokumente & Vorlagen":"Dokumenti i obrasci"}</h1><p class="draft-status"><strong>{de?"Arbeitsentwürfe – rechtliche Prüfung und ausdrückliche Freigabe ausstehend. Keine Vertragsbedingungen werden hiermit aktiviert.":"Radni nacrti – pravna provera i izričito odobrenje nisu završeni. Nijedan ugovorni uslov ovime nije aktiviran."}</strong></p><div class="document-grid">{documentDrafts.map(doc=><article class="document-card"><small>{doc.cat==="auto"?"AutoDanini":"DANINI Business"}</small><h2>{doc.name[de?0:1]}</h2><p>{de?"Druckbare, ausdrücklich unverbindliche Arbeitsvorlage.":"Obrazac za štampanje, jasno označen kao neobavezujući nacrt."}</p><a href={`/${locale}/wissen/dokumente/${doc.slug}/`}>{de?"Entwurf ansehen":"Pogledajte nacrt"}</a></article>)}</div><h2>{de?"Rechtliche Pflichtinformationen":"Pravne informacije"}</h2><p>{de?"Bestehende Rechtstexte sind getrennt von diesen Vorlagen; diese Seite ersetzt sie nicht.":"Postojeći pravni tekstovi su odvojeni od obrazaca i ova stranica ih ne menja."}</p><ul>{legalPaths.map(path=><li><a href={`/${locale}/${path}/`}>{path}</a></li>)}</ul><p>{de?"Bitte klären Sie vor einer Beauftragung Leistungsgrenzen, Datenschutz, gegebenenfalls AVV, Vergütung sowie erforderliche Widerrufsbelehrungen individuell.":"Pre narudžbine potrebno je posebno potvrditi obim, zaštitu podataka, eventualni DPA/AVV, cenu i potrebna obaveštenja o odustanku."}</p></div></section>
-<style>.document-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.5rem 0}.document-card{border:1px solid #cddae1;padding:1.4rem;border-radius:14px;background:#f4f8fa}.document-card h2{font-size:1.18rem;margin:.6rem 0}.document-card a{color:#075b72;text-decoration:underline;font-weight:700}.draft-status{padding:1rem 1.3rem;border-left:4px solid #b97b18;background:#fff5db;color:#4b3611}@media(max-width:640px){.document-grid{grid-template-columns:1fr}}</style>
+<Base locale={locale} slug="wissen/dokumente" title={de?"Dokumente & Vorlagen":"Dokumenti i obrasci"} description={de?"Kostenlose Arbeitsmaterialien, Checklisten, Orientierung und nicht freigegebene Vertragsentwürfe für AutoDanini und DANINI Business.":"Besplatni radni materijali, kontrolne liste, orijentacija i neodobreni nacrti dokumenata za AutoDanini i DANINI Business."}>
+<section class="section white document-center"><div class="wrap">
+<p class="document-back"><a href={`/${locale}/wissen/`}>{de?"← Wissen & Ratgeber":"← Vodiči i saveti"}</a></p>
+<header class="document-intro">
+ <span class="document-kicker">{de?"DANINI · KOSTENLOSE ARBEITSMATERIALIEN":"DANINI · BESPLATNI RADNI MATERIJALI"}</span>
+ <h1>{de?"Dokumente & Vorlagen":"Dokumenti i obrasci"}</h1>
+ <p>{de?"Finden Sie passende Unterlagen für die Vorbereitung eines Fahrzeugkaufs, einer Geschäftsanfrage oder eines digitalen Arbeitsablaufs. Nutzen Sie kostenlose Materialien direkt und unterscheiden Sie Arbeitsentwürfe von freigegebenen Verträgen.":"Pronađite odgovarajuće materijale za pripremu kupovine vozila, poslovnog upita ili digitalnog procesa. Koristite besplatne materijale odmah i razlikujte radne nacrte od odobrenih ugovora."}</p>
+ <nav class="document-nav" aria-label={de?"Zu den Bereichen":"Izaberite oblast"}>
+  <a href="#free-materials">{de?"Kostenlose Downloads":"Besplatno preuzimanje"}</a><a href="#auto-documents">AutoDanini</a><a href="#business-documents">Business</a><a href="#regulatory-navigator">{de?"Regulierungsnavigator":"Regulatorni navigator"}</a><a href="#document-analyzer">{de?"KI-Testzugang":"AI testni pristup"}</a>
+ </nav>
+</header>
+<section id="free-materials" data-document-free-materials class="document-block" aria-labelledby="free-heading">
+ <h2 id="free-heading">{de?"Sofort nutzbare Materialien":"Materijali spremni za korišćenje"}</h2><p>{de?"Kostenlos und ohne Registrierung herunterladen.":"Preuzmite besplatno, bez registracije."}</p>
+ <div class="material-grid">{materials.map(m=><article class="material-card"><span class="document-format">{m.format}</span><h3>{m.title}</h3><p>{m.desc}</p><a class="doc-action" href={m.href} download>{de?"Datei herunterladen":"Preuzmi datoteku"} · {m.format}</a></article>)}</div>
+ <p class="document-tools"><a href={`/${locale}/wissen/checkliste/`}>{de?"Fahrzeug-Checkliste öffnen":"Otvori kontrolnu listu vozila"}</a><a href={`/${locale}/business/#offer-draft`}>{de?"Geschäftsanfrage vorbereiten":"Pripremi poslovni upit"}</a><a href={`/${locale}/business/#tender-quick-audit`}>{de?"Tender-Grundcheck öffnen":"Otvori osnovnu proveru tendera"}</a></p>
+</section>
+<p class="draft-status"><strong>{de?"Arbeitsentwürfe – rechtliche Prüfung und ausdrückliche Freigabe ausstehend. Keine Vertragsbedingungen werden hiermit aktiviert.":"Radni nacrti – pravna provera i izričito odobrenje nisu završeni. Nijedan ugovorni uslov ovime nije aktiviran."}</strong></p>
+{["auto","business"].map(cat=><section class="document-block" id={cat+"-documents"} aria-labelledby={cat+"-heading"}><h2 id={cat+"-heading"}>{cat==="auto"?(de?"AutoDanini · Kaufvorbereitung":"AutoDanini · priprema kupovine"):(de?"DANINI Business · Geschäftsdokumente":"DANINI Business · poslovna dokumentacija")}</h2><div class="document-grid">{documentDrafts.filter(doc=>doc.cat===cat).map(doc=><article class="document-card"><small class="document-tag">{de?"Arbeitsentwurf":"Radni nacrt"}</small><h3>{doc.name[de?0:1]}</h3><p>{descriptions[doc.slug][de?0:1]}</p><a class="doc-action" href={`/${locale}/wissen/dokumente/${doc.slug}/`}>{de?"Entwurf öffnen und drucken":"Otvori i odštampaj nacrt"}</a></article>)}</div></section>)}
+<section class="document-legal" aria-labelledby="legal-heading"><h2 id="legal-heading">{de?"Rechtliche Pflichtinformationen":"Pravne informacije"}</h2><p>{de?"Bestehende Rechtstexte sind getrennt von diesen Vorlagen; diese Seite ersetzt sie nicht.":"Postojeći pravni tekstovi su odvojeni od obrazaca i ova stranica ih ne menja."}</p><ul>{legalPaths.map(([path,dename,srname])=><li><a href={`/${locale}/${path}/`}>{de?dename:srname}</a></li>)}</ul><p>{de?"Bitte klären Sie vor einer Beauftragung Leistungsgrenzen, Datenschutz, gegebenenfalls AVV, Vergütung sowie erforderliche Widerrufsbelehrungen individuell.":"Pre narudžbine potrebno je posebno potvrditi obim, zaštitu podataka, eventualni DPA/AVV, cenu i potrebna obaveštenja o odustanku."}</p></section>
+</div></section>
 <RegulatoryNavigator locale={locale} />
 <DocumentAnalyzer locale={locale} />
+<style>
+.document-intro{background:#e5edf3;color:#132e43;border:1px solid #aebdcb;padding:clamp(1.2rem,4vw,2.4rem);border-radius:18px;margin:1.5rem 0 2.5rem;overflow-wrap:anywhere}
+.document-intro h1{font-size:clamp(2rem,6vw,4rem);margin:.7rem 0}.document-kicker{display:block;color:#334155;font-size:.8rem;font-weight:750;letter-spacing:.08em}
+.document-back a,.document-tools a,.document-legal a{text-decoration:underline;color:#075b72;font-weight:700}
+.document-nav,.document-tools{display:flex;flex-wrap:wrap;gap:.6rem 1rem;margin:1.3rem 0 0}.document-nav a{background:#fff;border:1px solid #66798c;color:#173247;border-radius:8px;display:inline-flex;align-items:center;padding:.5rem .85rem;min-height:44px;font-weight:650;text-decoration:underline}
+.document-block{scroll-margin-top:6rem;margin:2.5rem 0}.document-grid,.material-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1.2rem 0}
+.material-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.document-card,.material-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;border:1px solid #afbecb;padding:1.4rem;border-radius:14px;background:#fff;overflow-wrap:anywhere}.document-card h3,.material-card h3{font-size:1.22rem;line-height:1.3;margin:.7rem 0}.document-card p,.material-card p{flex:1}
+.document-tag,.document-format{background:#fff5db;color:#4b3611;font-size:.82rem;font-weight:750;padding:.25rem .6rem;border-radius:5px}.document-format{background:#dceeea;color:#17544b}
+.doc-action{color:#fff;background:#07584f;padding:.65rem .85rem;border-radius:7px;min-height:44px;font-weight:700;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:.2em}
+.draft-status{padding:1rem 1.3rem;border-left:4px solid #b97b18;background:#fff5db;color:#4b3611}.document-legal{border-top:1px solid #b5c3ce;padding-top:1rem}.document-legal ul{display:flex;flex-wrap:wrap;gap:1rem;list-style-type:none;padding:0}
+@media(max-width:850px){.document-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.document-grid,.material-grid{grid-template-columns:1fr}}
+</style>
 </Base>

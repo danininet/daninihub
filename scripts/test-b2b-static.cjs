@@ -44,6 +44,8 @@ for (const locale of locales)
         [
           candidate,
           candidate + ".html",
+          // Hostinger legacy contract: /auto/name/ maps to /auto/name.html.
+          ...(/^\/auto\/[a-z0-9-]+\/$/.test(url) ? [path.join(root,url.slice(0,-1)+".html")] : []),
           path.join(candidate, "index.html"),
         ].some((p) => fs.existsSync(p)),
         `${file}: missing ${url}`,

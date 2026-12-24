@@ -96,6 +96,13 @@ for (const name of pages) {
     const otherGuide = name === "uvoz-vodic.html" ? deImportGuide : srImportGuide;
     const oldGuide = otherGuide.slice(0, -1) + ".html";
     html = html.replaceAll(`href="${oldGuide}"`, `href="${otherGuide}"`);
+    // Only verified legacy routes: preserve their own canonical and indexability.
+    const guideCanonicalAliases = ["exclusive", "live", "about", "guides", "inspection", "ai-advisor", "cookies", "impressum", "import"];
+    for (const slug of guideCanonicalAliases) {
+      if (pages.includes(slug + ".html"))
+        html = html.replaceAll(`href="/auto/${slug}.html"`, `href="/auto/${slug}/"`);
+    }
+    html = html.replaceAll('href="/auto/import"', 'href="/auto/import/"');
   }
   // Replace legacy metadata with the published AutoDanini canonical and, only
   // for the two translated guides, a self-referencing and reciprocal pair.

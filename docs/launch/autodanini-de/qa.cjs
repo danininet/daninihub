@@ -68,8 +68,11 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    assert.deepEqual(outbound,[]);assert.deepEqual(errors,[]);
    await page.locator('#listing').fill('Changed fictional description');assert.ok(await page.locator('#draft').isHidden());
    await page.locator('[data-sector=tyres]').click();assert.ok(await page.locator('#parts-fields').isVisible());
-   await page.locator('#equipment').fill('Test truck');await page.locator('#part-spec').fill('315/70 R22.5');await page.locator('#quantity').fill('6');await page.locator('#destination').fill('Serbia');await page.locator('#listing').fill('');
+   await page.locator('#equipment').fill('Test truck');await page.locator('#part-spec').fill('315/70 R22.5');await page.locator('#quantity').fill('6');await page.locator('#destination').fill('Serbia');await page.locator('#condition').selectOption('used');await page.locator('#listing').fill('');
    await page.locator('button[type=submit]').click();assert.ok(await page.locator('#draft').isVisible());assert.ok((await page.locator('#message').inputValue()).includes('315/70 R22.5'));
+   const fields=await page.locator('#buyer-input').textContent();assert.ok(fields.includes('Serbia')&&fields.includes(locale==='de'?'Gebraucht':'Polovno'));
+   const txtDownload=page.waitForEvent('download');await page.locator('#download-list').click();
+   const txtFile=await txtDownload;const txt=fs.readFileSync(await txtFile.path(),'utf8');assert.ok(txt.includes('Serbia')&&txt.includes(locale==='de'?'Gebraucht':'Polovno'));
    if(!await page.locator('#download-case').isVisible())await page.locator('.optional-mail summary').click();
    const partsDownload=page.waitForEvent('download');await page.locator('#download-case').click();const partsFile=await partsDownload;
    const partsCase=JSON.parse(fs.readFileSync(await partsFile.path(),'utf8'));assert.equal(processCase(partsCase).source.parts.quantity,6);assert.equal(partsCase.listing,'');

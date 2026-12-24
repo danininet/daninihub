@@ -1,4 +1,27 @@
 @import "@fontsource-variable/inter";
+/* Homepage lab CLS was caused by the late Latin/Latin-ext font swap. Preserve
+   Inter on fast connections; on slow connections keep the fallback stable. */
+/* inter-latin-ext-wght-normal */
+@font-face {
+  font-family: 'Inter Home';
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 900;
+  src: url(@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* inter-latin-wght-normal */
+@font-face {
+  font-family: 'Inter Home';
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 900;
+  src: url(@fontsource-variable/inter/files/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+.danini-home { font-family: "Inter Home", Inter, system-ui, sans-serif; }
+
 :root {
   font-family: "Inter Variable", Inter, sans-serif;
   color: #0f172a;
@@ -707,14 +730,20 @@ input::placeholder, textarea::placeholder { color: var(--danini-muted); }
    canvas navy while editorial links stayed dark teal and p text was muted.
    Scope this fix to editorial pages, not to other intentionally dark cards. */
 article.section.white:has(:is(.source-article,.knowledge-article)),
-section.section.white:has(.glossary-item) {
+section.section.white:has(.glossary-item),
+section.section.white.document-center,
+article.section.white:has(.contract-doc),
+section.section.white:is(#regulatory-navigator,#document-analyzer) {
   --danini-muted: var(--danini-muted-light);
   background: #f8fafc;
   color: #173247;
   color-scheme: light;
 }
 article.section.white:has(:is(.source-article,.knowledge-article)) :is(h1,h2,h3),
-section.section.white:has(.glossary-item) :is(h1,h2,h3) {
+section.section.white:has(.glossary-item) :is(h1,h2,h3),
+.document-center :is(h1,h2,h3),
+.contract-doc :is(h1,h2,h3),
+:is(#regulatory-navigator,#document-analyzer) :is(h2,h3) {
   color: #132e43;
 }
 
@@ -873,3 +902,8 @@ body:has(.auto-hero) .auto-inspection .button {
   .detail h1,.detail h2,.detail h3,.legal h1,.legal h2,.legal h3{overflow-wrap:anywhere;hyphens:auto;}
   .detail .actions,.detail .button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
 }
+
+/* Document workspace: readable text on local light cards, including focus and notes. */
+:is(.document-center,.contract-doc,#regulatory-navigator,#document-analyzer) :is(a,button,input,textarea,select):focus-visible{outline:3px solid #075b72;outline-offset:3px}
+.contract-doc a:not(.button),#regulatory-navigator a:not(.button){color:#075b72;text-decoration:underline}
+.contract-doc .note{color:#334155}

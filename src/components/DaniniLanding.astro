@@ -30,7 +30,7 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
       <a class="d-solidarity-link" href={"/"+locale+"/pomoc-baric/"}>{de?"Hilfe, Spenden & kostenlose PDFs":"Pomoć, donacije i besplatni PDF-ovi"} <span aria-hidden="true">→</span></a>
       <small>{de?"DANINI sammelt weder Geld noch persönliche Daten.":"DANINI ne prikuplja novac ni lične podatke."}</small>
     </div>
-    <figure class="d-solidarity-media"><img class="d-solidarity-photo" src="/images/danini-editorial/solidarity.webp" alt="" width="1200" height="800" loading="eager" decoding="async" /><figcaption>{de?"Symbolbild · KI-Illustration":"Simbolična slika · AI ilustracija"}</figcaption></figure>
+    <figure class="d-solidarity-media"><img class="d-solidarity-photo" src="/images/danini-editorial/solidarity.webp" alt="" width="1200" height="800" loading="eager" fetchpriority="high" decoding="async" /><figcaption>{de?"Symbolbild · KI-Illustration":"Simbolična slika · AI ilustracija"}</figcaption></figure>
   </div>
   </aside>
   <section class="d-hero" aria-labelledby="danini-home-title">

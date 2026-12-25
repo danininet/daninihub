@@ -3,6 +3,7 @@
 const { createImportOSStore } = require('./importos-store.js');
 const { initializeAcademy } = require('./hostinger-academy-db.cjs');
 const { stageConfig, createStageDependencies, sendStageResponse } = require('./hostinger-autocheck-stage.cjs');
+const { stageRfqCreditConfig, createRfqCreditStageDependencies } = require('./hostinger-rfq-credit-stage.cjs');
 const { stageStarterPackConfig, createStarterPackStageDependencies } = require('./hostinger-starter-pack-stage.cjs');
 const HOST = 'gleaming-orangered-crow-58.hostingersite.com';
 const ORIGIN = 'https://' + HOST;
@@ -142,6 +143,34 @@ function mountHostingerAcademy(app, express, env = process.env) {
     const parser=hook?parseRawHook:parseBody;
     return parser(req,res,error=>error?res.status(error.status===413?413:400).json({error:error.status===413?'too_large':'invalid_body'}):next());
   },starterPackSend);
+  // RFQ-10 uses the same Academy session, Stripe proof and private order ledger.
+  let rfqCreditDependencies;
+  const rfqCreditSend=async(req,res)=>{
+    const ctx=academyContext(env,req.hostname),s=stageRfqCreditConfig(env,ctx);
+    if(!s||!connectionOptions)return res.sendStatus(404);
+    try{
+      const {isConfigured}=await import('./src/academy/auth.mjs');
+      if(!isConfigured({...ctx.env,DANINI_DB:true}))return res.sendStatus(404);
+      const {db,pool}=await getConnection(false);
+      if(!rfqCreditDependencies)rfqCreditDependencies=createRfqCreditStageDependencies(pool,s).catch(e=>{rfqCreditDependencies=null;throw e;});
+      const {rfqCreditSandboxRoute}=await import('./src/academy/rfq-credit-sandbox-route.mjs');
+      const headers=new Headers();
+      for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){
+        const value=req.get(name);if(value)headers.set(name,value);
+      }
+      const request=new Request(ctx.origin+req.path,{method:req.method,headers,...(req.method==='POST'?{body:req.body}:{})});
+      return sendStageResponse(res,await rfqCreditSandboxRoute(request,{...ctx.env,DANINI_DB:db},await rfqCreditDependencies));
+    }catch{return res.status(503).json({error:'rfq_credit_unavailable'});}
+  };
+  app.all(/^\/api\/academy\/rfq-credit\/(?:config|run|orders(?:\/[0-9a-f-]{36}(?:\/checkout)?)?|webhook)$/, (req,res,next)=>{
+    const ctx=academyContext(env,req.hostname);
+    if(!stageRfqCreditConfig(env,ctx))return res.sendStatus(404);
+    const hook=req.path==='/api/academy/rfq-credit/webhook';
+    if(hook&&req.method!=='POST'||!hook&&!['GET','POST'].includes(req.method))return res.sendStatus(405);
+    if(!hook&&req.method==='POST'&&req.get('origin')!==ctx.origin)return res.status(403).json({error:'invalid_origin'});
+    const parser=hook?parseRawHook:parseBody;
+    return parser(req,res,error=>error?res.status(error.status===413?413:400).json({error:error.status===413?'too_large':'invalid_body'}):next());
+  },rfqCreditSend);
   app.all(/^\/api\/academy\/(?:config|auth\/(?:start|verify)|session|logout|account|rfq(?:\/[0-9a-f-]{36})?|projects(?:\/[0-9a-f-]{36}(?:\/export|\/steps\/[a-z_]+)?)?)$/, (req, res, next) => {
     const ctx = academyContext(env, req.hostname);
     if (!ctx) return res.sendStatus(404);

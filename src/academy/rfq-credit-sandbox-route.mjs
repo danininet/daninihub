@@ -1,0 +1,43 @@
+// Stripe TEST-only RFQ-10 purchase + consumption. Existing Academy session,
+// Stripe verification, InnoDB order and credit tables; no new account system.
+import {authenticate,isConfigured} from './auth.mjs';
+import {rfqCreditPrepared,runSandboxRfqProduct} from '../../core/rfq-sandbox-product.mjs';
+import ledger from '../../hostinger-sandbox-credit-ledger.cjs';
+import {STAGING_ORIGIN,verifiedSandboxCheckout,verifiedSandboxWebhook,sandboxJSON,sandboxErrorResponse} from './autocheck-sandbox-route.mjs';
+export {STAGING_ORIGIN};
+const P='/api/academy/rfq-credit/';
+const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const headers={'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','x-robots-tag':'noindex, nofollow'};
+const result=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
+const error=(status,code)=>result({error:code},status);
+const exact=(x,keys)=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+export async function rfqCreditSandboxRoute(req,env,{store,client,config,pool}={}){
+ const u=new URL(req.url),path=u.pathname,method=req.method;
+ if(!isConfigured(env)||env.SITE_ORIGIN!==STAGING_ORIGIN||u.origin!==STAGING_ORIGIN||!path.startsWith(P)||!store||!client||!pool||
+ config?.sku!=='RFQ-10'||config.amount!==1234||config.mode!=='sandbox'||config.production!==false||config.enabled!==true||config.taxApproved!==true||config.taxMode!=='none')return error(404,'not_found');
+ try{
+  if(path===P+'webhook'&&method==='POST')return await verifiedSandboxWebhook(req,store,client,config);
+  if(method!=='GET'&&req.headers.get('origin')!==STAGING_ORIGIN||method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==STAGING_ORIGIN)return error(403,'invalid_origin');
+  const actor=await authenticate(req,env),l=ledger.sandboxLedger(pool,{enabled:true});
+  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:'sandbox',sku:'RFQ-10',balance:await l.balance(actor)});
+  if(path===P+'orders'&&method==='GET')return result({orders:await store.listRecent(actor)});
+  if(path===P+'orders'&&method==='POST'){
+   const data=await sandboxJSON(req,1000);
+   if(!exact(data,['language','draftId'])||!['de','sr'].includes(data.language)||!UUID.test(data.draftId||''))return error(400,'invalid_input');
+   return result({order:await store.create(actor,rfqCreditPrepared(actor,data.language,data.draftId))},201);
+  }
+  if(path===P+'run'&&method==='POST'){
+   const input=await sandboxJSON(req,7500);
+   return result(await runSandboxRfqProduct({pool,actor,input,enabled:true}));
+  }
+  const m=path.match(/^\/api\/academy\/rfq-credit\/orders\/([0-9a-f-]{36})(?:\/(checkout))?$/i);
+  if(!m||!UUID.test(m[1]))return error(404,'not_found');
+  const [,id,action]=m;
+  if(!action&&method==='GET')return result({order:await store.read(actor,id),balance:await l.balance(actor)});
+  if(action==='checkout'&&method==='POST'){
+   if(!exact(await sandboxJSON(req,1000),[]))return error(400,'invalid_input');
+   return result(await verifiedSandboxCheckout(store,client,config,actor,id));
+  }
+  return error(405,'method_not_allowed');
+ }catch(e){if(e.message==='insufficient_credits')return error(409,'insufficient_credits');if(e.message==='account_refund_review_required')return error(409,'account_refund_review_required');return sandboxErrorResponse(e);}
+}

@@ -1,6 +1,6 @@
 // The existing Stripe hosted checkout URL validator is shared. Production
 // does not make any sandbox request, even with a forged return query.
-import {isAutoCheckStage,checkoutDestination} from './autocheck-sandbox-client.mjs';
+import {isAutoCheckStage,checkoutDestination,recentOrders} from './autocheck-sandbox-client.mjs';
 const API='/api/academy/starter-pack/';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function starterOrderState(o){
@@ -36,6 +36,10 @@ export async function connectStarterPackPanel(root){
  try{
   const c=await request('config');if(c.enabled!==true||c.mode!=='sandbox'||c.sku!=='ACADEMY-STARTER')return;
   root.hidden=false;prepare.hidden=false;
-  const id=new URLSearchParams(window.location.search).get('starter_pack_order');if(UUID.test(id||''))await load(id);
+  const id=new URLSearchParams(window.location.search).get('starter_pack_order');
+  if(UUID.test(id||'')){await load(id);return;}
+  // Reopen the current owner’s existing order without writing another order
+  // or calling Stripe, even when the checkout return URL was lost.
+  await run(async()=>{const recent=recentOrders(await request('orders'));if(recent.length)render((await request('orders/'+recent[0].id)).order);});
  }catch(e){if(e.status===401)error(e);}
 }

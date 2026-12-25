@@ -4,6 +4,8 @@
 // sandbox must be explicitly tested and approved before a public sale.
 import {createHash,randomUUID} from 'node:crypto';
 import {verifySandboxCheckout} from './autocheck-stripe-proof.mjs';
+import creditLedger from '../hostinger-sandbox-credit-ledger.cjs';
+import {validateRfqCreditPrepared} from './rfq-sandbox-product.mjs';
 import {sandboxProductPolicy,STARTER_PACK_SKU,STARTER_PACK_FILENAME,STARTER_PACK_SHA,STARTER_PACK_BYTES,validateStarterPackPrepared,readStarterPackZip} from './academy-starter-pack.mjs';
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const idPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -44,7 +46,7 @@ const schema=[
   FOREIGN KEY(order_id) REFERENCES ${orderTable}(id) ON DELETE CASCADE
  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
 ];
-export async function initializeSandboxOrders(pool,config){requireSandbox(config);for(const statement of schema)await pool.execute(statement);}
+export async function initializeSandboxOrders(pool,config){requireSandbox(config);for(const statement of schema)await pool.execute(statement);if(config.sku==='RFQ-10')await creditLedger.initializeSandboxLedger(pool);}
 async function tx(pool,fn){const c=await pool.getConnection();try{await c.beginTransaction();const value=await fn(c);await c.commit();return value;}catch(e){try{await c.rollback()}catch{}throw e;}finally{c.release();}}
 const select='SELECT * FROM '+orderTable;
 function parse(r,c){
@@ -152,6 +154,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
   async create(actor,prepared){
    const owner=principal(actor);if(prepared?.ownerId!==owner)fail('not_found');
    if(product.sku===STARTER_PACK_SKU){validateStarterPackPrepared(actor,prepared);await readStarterPackZip(config.privateZipPath);}
+   else if(product.sku==='RFQ-10')validateRfqCreditPrepared(actor,prepared);
    else if(prepared.mode!=='MOCK'||prepared.status!=='prepared'||!isId(prepared.id)||!['sr','de'].includes(prepared.language)||prepared.report?.mode!=='MOCK'||prepared.report.schema!=='autodanini.autocheck.mock.v1'||prepared.report.language!==prepared.language||!Array.isArray(prepared.report.documentation)||prepared.report.documentation.length!==4||!Array.isArray(prepared.report.questions))fail('fixture_only');
    const json=JSON.stringify(prepared.report);if(!json||Buffer.byteLength(json)>120000)fail('invalid_report');
    const id=randomUUID(),now=Date.now(),reportHash=hash(Buffer.from(json,'utf8'));
@@ -201,6 +204,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    const owner=principal(actor);
    return tx(pool,async c=>{const o=await load(c,id,config,owner,true);
     if(o.status!=='paid')fail('entitlement_required');
+    if(product.sku==='RFQ-10')fail('entitlement_required'); // credit packs have no PDF artifact
     if(product.sku===STARTER_PACK_SKU){
      if(o.report?.packageSha!==STARTER_PACK_SHA||o.report?.packageBytes!==STARTER_PACK_BYTES||o.report?.mode!=='STATIC_PACKAGE')fail('package_unavailable');
      return {body:await readStarterPackZip(config.privateZipPath),contentType:'application/zip',cacheControl:'private, no-store',disposition:'attachment; filename="'+STARTER_PACK_FILENAME+'"'};
@@ -215,7 +219,13 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
     const proof=await verifySandboxCheckout({stripe:client,config,order:o,rawBody:input?.rawBody,signature:input?.signature});
     if(o.intent&&o.intent!==proof.intent||o.charge&&o.charge!==proof.charge)fail('payment_identity_mismatch');
     if(!await record(c,o,proof.eventId,'payment',hash(input.rawBody)))return {status:o.status,duplicate:true};
-    if(o.status!=='paid')await c.execute('UPDATE '+orderTable+' SET state=?,intent_id=?,charge_id=?,delivery_count=1,updated_at=? WHERE id=?',['paid',proof.intent,proof.charge,Date.now(),o.id]);
+    if(o.status!=='paid'){
+     if(product.sku==='RFQ-10'){
+      const credit=await creditLedger.applyStripeRfqCredit(c,o,proof.charge);
+      if(!credit.applied)fail('payment_identity_mismatch');
+     }
+     await c.execute('UPDATE '+orderTable+' SET state=?,intent_id=?,charge_id=?,delivery_count=1,updated_at=? WHERE id=?',['paid',proof.intent,proof.charge,Date.now(),o.id]);
+    }
     return {status:'paid',duplicate:false};
    });
   },
@@ -224,7 +234,13 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
     const o=await load(c,id,config,null,true);if(!o.intent||!o.charge||!['paid','revoked'].includes(o.status))fail('entitlement_required');
     const proof=await verifyRefundProof(client,config,o,input);
     if(!await record(c,o,proof.id,'refund',hash(input.rawBody)))return {status:o.status,duplicate:true};
-    if(o.status!=='revoked')await c.execute('UPDATE '+orderTable+' SET state=?,updated_at=? WHERE id=?',['revoked',Date.now(),o.id]);
+    if(o.status!=='revoked'){
+     if(product.sku==='RFQ-10'){
+      const credit=await creditLedger.applyStripeRfqCredit(c,o,o.charge,true);
+      if(!credit.applied)fail('payment_identity_mismatch');
+     }
+     await c.execute('UPDATE '+orderTable+' SET state=?,updated_at=? WHERE id=?',['revoked',Date.now(),o.id]);
+    }
     return {status:'revoked',duplicate:false};
    });
   }

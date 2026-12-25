@@ -1,5 +1,6 @@
 ---
 import type { Locale } from "../lib/content";
+import RfqCreditSandbox from "./RfqCreditSandbox.astro";
 import {daniniBrandLogo} from "../lib/danini-brand-logo";
 const {locale}=Astro.props as {locale:Locale};
 const de=locale==="de";
@@ -42,6 +43,7 @@ const de=locale==="de";
 </div>
 <p data-rfq-status role="status"></p>
 </section>
+<RfqCreditSandbox locale={locale}/>
 <small>{de?"Lernwerkzeug, mit KI entwickelt. Keine steuerliche Prüfung. Entwurf vor Verwendung prüfen.":"Edukativni alat, razvijen uz AI. Bez poreske provere. Proverite nacrt pre korišćenja."}</small>
 <noscript>{de?"JavaScript erforderlich.":"Potreban je JavaScript."}</noscript>
 </div></section>

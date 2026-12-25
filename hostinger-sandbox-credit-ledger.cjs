@@ -20,18 +20,11 @@ async function initializeSandboxLedger(pool){
  created_at BIGINT NOT NULL, INDEX sandbox_credit_owner(user_id,created_at)
  ) ENGINE=InnoDB`);
 }
-function sandboxLedger(pool,{enabled=false}={}){
- function requireEnabled(){if(enabled!==true)throw Error('sandbox_ledger_disabled');}
- async function change(actor,{type,reference,units,guard}){
-  requireEnabled();const user=ownerId(actor);
-  if(!['fixture_grant','payment_grant','reserve','ai_reserve','refund_full'].includes(type)||!validId(reference)||!positive(units))throw Error('invalid_credit_event');
-  // Grants deduplicated globally; reservations scoped to the authenticated user.
-  const key=digest(type+':'+(['reserve','ai_reserve'].includes(type)?user+':':'')+reference);
-  for(let attempt=0;;attempt++){
-  const c=await pool.getConnection();
-  let committing=false;
-  try{
-   await c.beginTransaction();
+// The caller must own the InnoDB transaction. Reuse this exact ledger mutation
+// for providers rather than adding a second balance or doing a second commit.
+async function changeOnConnection(c,user,{type,reference,units,guard}){
+ if(!['fixture_grant','payment_grant','reserve','ai_reserve','refund_full'].includes(type)||!validId(reference)||!positive(units))throw Error('invalid_credit_event');
+ const key=digest(type+':'+(['reserve','ai_reserve'].includes(type)?user+':':'')+reference);
    await c.execute('INSERT INTO danini_sandbox_credit_accounts (user_id,balance) VALUES (?,0) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id)',[user]);
    const [accounts]=await c.execute('SELECT balance FROM danini_sandbox_credit_accounts WHERE user_id=? FOR UPDATE',[user]);
    const balance=accounts[0]?.balance;
@@ -45,15 +38,36 @@ function sandboxLedger(pool,{enabled=false}={}){
     const [existing]=await c.execute('SELECT user_id,event_type,units,reference_id FROM danini_sandbox_credit_events WHERE event_key=? FOR UPDATE',[key]);
     const old=existing[0];
     if(!old||old.user_id!==user||old.event_type!==type||old.units!==units||old.reference_id!==reference)throw Error('credit_event_conflict');
-    committing=true;await c.commit();return {applied:false,duplicate:true,balance};
+    return {applied:false,duplicate:true,balance};
    }
    const next=type==='refund_full'?Math.max(0,balance-units):balance+(['fixture_grant','payment_grant'].includes(type)?units:-units);
    if(next<0||next>1000000)throw Error(next<0?'insufficient_credits':'credit_limit');
    const [updated]=await c.execute('UPDATE danini_sandbox_credit_accounts SET balance=? WHERE user_id=?',[next,user]);
    if(updated.affectedRows!==1&&next!==balance)throw Error('credit_write_failed');
    if(['ai_reserve','payment_grant','refund_full'].includes(type)&&(typeof guard!=='function'||!await guard(c)))throw Error('ai_budget_unavailable_or_exhausted');
-   await c.commit();return {applied:true,duplicate:false,balance:next};
-  }catch(e){await c.rollback();if(committing||e.code!=='ER_LOCK_DEADLOCK'||attempt>=4)throw e;}finally{c.release();}
+   return {applied:true,duplicate:false,balance:next};
+}
+// Internal only: invoked by the dedicated sandbox Stripe order transaction
+// AFTER signed event + provider account/price/amount/owner verification.
+// No public endpoint or fixture grant. Use a provider-namespaced digest to
+// avoid provider/capture identifier length limits and cross-provider collision.
+async function applyStripeRfqCredit(c,order,charge,refund=false){
+ if(order?.mode!=='sandbox'||order.sku!=='RFQ-10'||order.amount!==1234||order.currency!=='eur'||order.report?.schema!=='danini.rfq.credit-pack.v1'||order.report.mode!=='RFQ_CREDIT'||order.report.units!==10||
+    typeof order.account!=='string'||!order.account.startsWith('acct_')||typeof charge!=='string'||!charge.startsWith('ch_')||charge.length>200)throw Error('invalid_rfq_credit_order');
+ const user=ownerId({authenticated:true,userId:order.ownerId});
+ const reference='STRIPE-'+digest(order.account+':'+charge);
+ return changeOnConnection(c,user,{type:refund?'refund_full':'payment_grant',reference,units:10,guard:async()=>true});
+}
+function sandboxLedger(pool,{enabled=false}={}){
+ function requireEnabled(){if(enabled!==true)throw Error('sandbox_ledger_disabled');}
+ async function change(actor,event){
+  requireEnabled();const user=ownerId(actor);
+  for(let attempt=0;;attempt++){
+   const c=await pool.getConnection();let committing=false;
+   try{
+    await c.beginTransaction();const result=await changeOnConnection(c,user,event);
+    committing=true;await c.commit();return result;
+   }catch(e){await c.rollback();if(committing||e.code!=='ER_LOCK_DEADLOCK'||attempt>=4)throw e;}finally{c.release();}
   }
  }
  return Object.freeze({
@@ -84,4 +98,4 @@ function createSandboxCreditAI({pool,enabled=false,actor,reference,units,financi
   return r.applied===true&&r.duplicate===false;
  }});
 }
-module.exports={initializeSandboxLedger,sandboxLedger,createSandboxCreditAI};
+module.exports={initializeSandboxLedger,sandboxLedger,createSandboxCreditAI,applyStripeRfqCredit};

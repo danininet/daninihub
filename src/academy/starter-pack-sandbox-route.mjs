@@ -22,6 +22,10 @@ export async function starterPackSandboxRoute(req,env,{store,client,config}={}){
    await readStarterPackZip(config.privateZipPath);
    return result({enabled:true,mode:'sandbox',sku:STARTER_PACK_SKU});
   }
+  if(path===P+'orders'&&method==='GET'){
+   if(u.search)return error(400,'invalid_input');
+   return result({orders:await store.listRecent(actor)});
+  }
   if(path===P+'orders'&&method==='POST'){
    const data=await sandboxJSON(req,1000);
    if(!exact(data,['language'])||!['de','sr'].includes(data.language))return error(400,'invalid_input');

@@ -15,6 +15,7 @@ function fakePool(){
  const rows=new Map(),events=new Map();const pool={
  async execute(sql,x){
   if(sql.startsWith('INSERT INTO academy_autocheck_sandbox_orders')){const [id,owner_user_id,draft_id,report_hash,language,sku,account_id,price_id,amount_cents,currency,state,report_json,created_at,updated_at]=x;if(![...rows.values()].some(r=>r.owner_user_id===owner_user_id&&r.draft_id===draft_id))rows.set(id,{id,owner_user_id,draft_id,report_hash,language,sku,account_id,price_id,amount_cents,currency,state,report_json,created_at,updated_at,checkout_started_at:null,session_id:null,intent_id:null,charge_id:null,delivery_count:0});return [{}]}
+  if(sql.startsWith('SELECT id,language,state,created_at FROM academy_autocheck_sandbox_orders WHERE owner_user_id='))return [[...rows.values()].filter(r=>r.owner_user_id===x[0]&&r.sku===x[1]&&r.account_id===x[2]&&r.price_id===x[3]&&r.amount_cents===x[4]&&r.currency===x[5]).sort((a,b)=>b.created_at-a.created_at).slice(0,20).map(({id,language,state,created_at})=>({id,language,state,created_at}))];
   if(sql.startsWith('SELECT * FROM academy_autocheck_sandbox_orders WHERE owner_user_id=? AND draft_id=?'))return [[...rows.values()].filter(r=>r.owner_user_id===x[0]&&r.draft_id===x[1]).map(r=>({...r}))];
   if(sql.startsWith('SELECT * FROM academy_autocheck_sandbox_orders WHERE id=?'))return [[...rows.values()].filter(r=>r.id===x[0]&&(x.length<2||r.owner_user_id===x[1])).map(r=>({...r}))];
   if(sql.startsWith('UPDATE academy_autocheck_sandbox_orders SET checkout_started_at=')){rows.get(x[2]).checkout_started_at=x[0];return [{}]}
@@ -56,10 +57,18 @@ test('stage route owner-private actual ZIP, no client amount, fake provider sign
  assert.equal((await route(request(base+'/download'))).status,403);
  assert.equal((await hook(signed)).status,200);assert.equal((await hook(signed)).status,200);
  assert.equal((await route(request(base+'/download',{token:tokenB}))).status,404);
+ // A new browser has no return query yet can recover the paid order.
+ const list=await route(request('orders'));assert.equal(list.status,200);assert.match(list.headers.get('cache-control'),/no-store/);
+ assert.deepEqual((await list.json()).orders.map(({id,status})=>({id,status})),[{id:order.id,status:'paid'}]);
+ assert.deepEqual((await (await route(request('orders',{token:tokenB}))).json()).orders,[]);
+ assert.equal((await route(request('orders',{token:null}))).status,401);
+ assert.equal((await route(request('orders?owner='+b))).status,400);
+ assert.equal(p.creates,1);
  const zip=await route(request(base+'/download'));assert.equal(zip.status,200);assert.equal(zip.headers.get('content-type'),'application/zip');assert.match(zip.headers.get('cache-control'),/no-store/);
  assert.equal(createHash('sha256').update(Buffer.from(await zip.arrayBuffer())).digest('hex'),STARTER_PACK_SHA);
  assert.equal((await hook(p.signed(p.refund(sessionId)))).status,200);
  assert.equal((await route(request(base+'/download'))).status,403);
+ assert.equal((await (await route(request('orders'))).json()).orders[0].status,'revoked');
  assert.equal((await hook(p.signed({...e,id:'evt_late'}))).status,200);
  assert.equal((await route(request(base+'/download'))).status,403);
 });

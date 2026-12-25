@@ -49,14 +49,14 @@ async function checkout(store,client,c,actor,id){
   const price=await client.prices.retrieve(c.priceId);
   if(price?.id!==c.priceId||price.active!==true||price.livemode!==false||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==o.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==o.sku||price.metadata?.environment!=='sandbox')fail('price_configuration_invalid',503);
   const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku};
-  const starter=o.sku==='ACADEMY-STARTER';
-  const page=STAGING_ORIGIN+'/'+o.language+(starter?'/akademija/starter-pack/':'/auto-check/');
-  const ref=starter?'starter_pack_order':'autocheck_order',anchor=starter?'#starter-pack-sandbox':'#autocheck-sandbox';
+  const starter=o.sku==='ACADEMY-STARTER',rfq=o.sku==='RFQ-10';
+  const page=STAGING_ORIGIN+'/'+o.language+(starter?'/akademija/starter-pack/':rfq?'/business/':'/auto-check/');
+  const ref=starter?'starter_pack_order':rfq?'rfq_credit_order':'autocheck_order',anchor=starter?'#starter-pack-sandbox':rfq?'#rfq-credit-sandbox':'#autocheck-sandbox';
   session=await client.checkout.sessions.create({mode:'payment',line_items:[{price:c.priceId,quantity:1}],
    payment_method_types:['card'],automatic_tax:{enabled:false},locale:o.language==='de'?'de':'auto',
    client_reference_id:o.id,metadata,payment_intent_data:{metadata},
    success_url:page+'?'+ref+'='+o.id+'&checkout=returned'+anchor,cancel_url:page+'?'+ref+'='+o.id+'&checkout=cancelled'+anchor},
-   {idempotencyKey:(starter?'starter-pack-sandbox:':'autocheck-sandbox:')+o.id});
+   {idempotencyKey:(starter?'starter-pack-sandbox:':rfq?'rfq-credit-sandbox:':'autocheck-sandbox:')+o.id});
  }
  const url=checkSession(session,o);await store.bindCheckout(actor,id,session.id);
  return {sessionId:session.id,url}; // checkout return is not proof of payment
@@ -69,7 +69,7 @@ async function webhook(req,store,client,c){
  if(event.livemode!==false||(event.account!=null&&event.account!==c.account))fail('event_mismatch',400);
  if(event.type==='checkout.session.completed'){
   const eventSku=event.data?.object?.metadata?.sku;
-  if(['AUTO-CHECK','ACADEMY-STARTER'].includes(eventSku)&&eventSku!==(c.sku||'AUTO-CHECK'))return result({received:true,ignored:true});
+  if(['AUTO-CHECK','ACADEMY-STARTER','RFQ-10'].includes(eventSku)&&eventSku!==(c.sku||'AUTO-CHECK'))return result({received:true,ignored:true});
   const id=event.data?.object?.metadata?.order_id;if(!uuid.test(id||''))fail('event_mismatch',400);
   // The outer signature/account gate already passed; a late completion cannot
   // restore an irrevocably revoked order. Acknowledge it to stop provider retry.
@@ -78,7 +78,7 @@ async function webhook(req,store,client,c){
  }
  if(event.type==='charge.refunded'){
   const eventSku=event.data?.object?.metadata?.sku;
-  if(['AUTO-CHECK','ACADEMY-STARTER'].includes(eventSku)&&eventSku!==(c.sku||'AUTO-CHECK'))return result({received:true,ignored:true});
+  if(['AUTO-CHECK','ACADEMY-STARTER','RFQ-10'].includes(eventSku)&&eventSku!==(c.sku||'AUTO-CHECK'))return result({received:true,ignored:true});
   const id=await store.findOrderByCharge(event.data?.object?.id);
   if(!id)fail('refund_reconciliation_required',503); // provider retry, not a false acknowledgment
   const out=await store.verifyRefund(id,client,{rawBody,signature});return result({received:true,duplicate:out.duplicate});

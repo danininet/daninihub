@@ -131,8 +131,8 @@ for(const lang of ['de','sr']){
 for(const lang of ['de','sr']){
  const html=read(lang+'/wissen/produkte/index.html');
  const ids=[...html.matchAll(/data-free-product="([^"]+)"/g)].map(m=>m[1]);
- assert.equal(ids.length,10,'Ten concrete free tools/materials');
- assert.equal(new Set(ids).size,10);
+ assert.equal(ids.length,11,'Eleven concrete free tools/materials');
+ assert.equal(new Set(ids).size,11);
  assert.ok(html.indexOf('data-free-product=')<html.indexOf('data-catalog-state="planned"'));
  assert.match(html,/<details[^>]*id="planned"/);
  const liveHome=read(lang+'/index.html');
@@ -142,9 +142,9 @@ for(const lang of ['de','sr']){
   const card=html.match(new RegExp('<article[^>]*data-free-product="'+id+'"[^>]*>([\\s\\S]*?)</article>'))?.[1];
   assert.ok(card&&card.includes('pd-product-visual')&&card.includes('pd-product-output')&&card.includes('pd-cta'),'Missing result, visual or action: '+id);
  }
- for(const href of ['/'+lang+'/auto-check/#vehicle-categories','/'+lang+'/wissen/checkliste/#seller-message','/'+lang+'/business/#offer-draft','/'+lang+'/business/#tender-quick-audit','/'+lang+'/wissen/dokumente/'])assert.ok(html.includes('href="'+href+'"'),'Missing direct tool '+href);
+ for(const href of ['/'+lang+'/auto-check/#vehicle-categories','/'+lang+'/wissen/checkliste/#seller-message','/'+lang+'/business/#business-check','/'+lang+'/business/#offer-draft','/'+lang+'/business/#tender-quick-audit','/'+lang+'/wissen/dokumente/'])assert.ok(html.includes('href="'+href+'"'),'Missing direct tool '+href);
 }
-console.log('PASS 20 available product presentations and distinct planned concepts');
+console.log('PASS 22 available product presentations and distinct planned concepts');
 for(const lang of ['de','sr']){
  const html=read(lang+'/wissen/produkte/index.html');
  assert.doesNotMatch(html,/<details[^>]*\bopen\b[^>]*id="planned"/);

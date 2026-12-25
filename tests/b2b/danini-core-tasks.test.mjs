@@ -21,8 +21,8 @@ const run = createCoreTaskRunner();
 const noAI = r => assert.deepEqual(r.usage,{model:null,ai_calls:0,input_tokens:0,output_tokens:0,
   reserved_ai_micro_eur:0,actual_ai_micro_eur:0});
 
-test('three registry tools are fixed, documented, side-effect-free and not AI routes',()=>{
-  assert.equal(coreTaskRegistry.length,3);
+test('four registry tools are fixed, documented, side-effect-free and not AI routes',()=>{
+  assert.equal(coreTaskRegistry.length,4);
   for(const entry of coreTaskRegistry) {
     assert.equal(entry.mode,'CORE'); assert.equal(entry.side_effect,'none');
     assert.equal(entry.idempotency,'safe_replay_no_write');
@@ -135,4 +135,44 @@ test('existing financial guard denies model call with absent budget; Core still 
     {role:'user',content:'synthetic'}],max_tokens:5}),/ai_budget_unavailable_or_exhausted/);
   const r=run(tender(yes()),business);
   assert.equal(r.status,'completed'); noAI(r); assert.equal(modelCalls,0);
+});
+
+
+const sales = {subject:'fixture-sales',role:'fixture-sales-role',permissions:['core:demand:qualify']};
+const signal = {source:'TED',reference:'123456-2026',asOf:'2026-12-24',published:'2026-12-21',deadline:'2027-01-03',kind:'buyer_request',need:'specific',intent:'related_purchase',fit:'possible',channel:'official'};
+const qualify = (signals, principal=sales) => run(task('sales.demand.qualify',{signals}),principal);
+test('qualification scores an adjacent public tender conservatively, not a confirmed DANINI buyer',()=>{
+  const r=qualify([signal]); assert.equal(r.status,'completed');
+  assert.equal(r.result.items[0].score,30+10+10+15+10);
+  assert.equal(r.result.items[0].qualified,false);
+  assert.equal(r.result.items[0].externalCommunication,'not_authorized');
+  assert.equal(r.result.items[0].next,'prepare_for_review'); noAI(r);
+});
+test('direct documented paid need can qualify only with fit and permitted channel',()=>{
+  const direct={...signal,kind:'buyer_request',intent:'direct_paid',fit:'direct'};
+  const r=qualify([direct,{...direct,reference:'other',channel:'unknown'}]);
+  assert.equal(r.result.items[0].score,100); assert.equal(r.result.items[0].qualified,true);
+  assert.equal(r.result.items[1].qualified,false);
+});
+test('expiration and uncertain dates stop qualification; seller offers and hypotheses never qualify',()=>{
+  const results=qualify([{...signal,deadline:'2026-12-23'},{...signal,reference:'expired2',deadline:null,published:'2026-10-01'},
+    {...signal,reference:'seller',kind:'supplier_offer',intent:'direct_paid',fit:'direct'},
+    {...signal,reference:'hypothesis',kind:'hypothesis',intent:'direct_paid',fit:'direct'}]).result.items;
+  assert.equal(results[0].next,'archive'); assert.equal(results[1].next,'recheck');
+  assert.deepEqual(results.map(x=>x.qualified),[false,false,false,false]);
+});
+test('same source reference deduplicates; conflicting duplicate requires review, not score inflation',()=>{
+  const r=qualify([signal,{...signal},{...signal,intent:'direct_paid'}]);
+  assert.equal(r.result.items.length,1); assert.equal(r.result.duplicateCount,2);
+  assert.equal(r.result.items[0].next,'recheck'); assert.equal(r.result.items[0].qualified,false);
+});
+test('demand qualification denies unrelated roles and disallows raw contact or arbitrary ratings',()=>{
+  assert.equal(qualify([signal],business).status,'denied');
+  for(const s of [{...signal,email:'test@example.invalid'},{...signal,score:100},{...signal,asOf:'2026-02-31'},{...signal,source:'unknown'},{...signal,published:'2026-12-25'}]){
+    assert.equal(qualify([s]).status,'rejected');
+  }
+});
+test('no product fit is research only; public procurement without deadline requires recheck',()=>{
+  const results=qualify([{...signal,fit:'none'},{...signal,reference:'missing-deadline',deadline:null}]).result.items;
+  assert.equal(results[0].next,'research_only'); assert.equal(results[1].next,'recheck');
 });

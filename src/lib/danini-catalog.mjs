@@ -211,7 +211,7 @@ const outcomes = {
  'BUS-PRO':['business/#offer-draft','Radni prostor za prijem, organizovanje upita, ponude i praćenje predmeta.','Arbeitsbereich für Eingang, Organisation, Angebote und Vorgangsverfolgung.'],
  'BUILDER-PRO':['akademija/builder/','Sopstveni poslovni projekat: niša, dokazi potražnje, računica, ponuda i plan realizacije.','Eigenes Geschäftsprojekt: Nische, Nachfragebelege, Kalkulation, Angebot und Umsetzungsplan.'],
  'TENDER':['business/#tender-quick-audit','Matrica zahteva, rokova, priloženih i nedostajućih dokaza za jedan tender.','Anforderungs-, Fristen- und Nachweismatrix für eine Ausschreibung.'],
- 'DIGI-CHECK':['akademija/builder/','Inventar procesa, prioritet automatizacije i procena uštede uz ljudsku verifikaciju.','Prozessinventar, Automatisierungsprioritäten und Einsparschätzung mit menschlicher Prüfung.'],
+ 'DIGI-CHECK':['business/#business-check','Inventar procesa, prioritet automatizacije i procena uštede uz ljudsku verifikaciju.','Prozessinventar, Automatisierungsprioritäten und Einsparschätzung mit menschlicher Prüfung.'],
  'TEAM':['akademija/builder/#account','Timski radni prostor sa deljenjem po odobrenim ulogama i pravima pristupa.','Team-Arbeitsbereich mit freigegebenen Rollen und Zugriffsrechten.'],
  'SETUP':['business/','Podešavanje jednog dogovorenog toka sa testom, uputstvom i jasnim granicama podrške.','Ein vereinbarter Prozess mit Einrichtung, Test, Anleitung und definiertem Supportumfang.'],
  'PARTNER-PRO':['wissen/partner/#affiliate','Promotivni profil i identifikovana preporuka; provizija tek uz odobren program i dokaz prodaje.','Werbeprofil und nachvollziehbare Empfehlung; Provision erst bei freigegebenem Programm und nachweisbarem Verkauf.']

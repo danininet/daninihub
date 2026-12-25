@@ -82,3 +82,32 @@ test('authenticated staging create persists distinct fixture questions without i
  }
  assert.equal(records.length,2);assert.equal(records[0].report.questions[0].field,'documents');assert.equal(records[1].report.questions[0].field,'costs');assert.equal(records[0].report.mode,'MOCK');assert.equal(records[1].report.mode,'MOCK');
 });
+
+test('all nine existing buying categories produce distinct purchase preparation, known costs and actionable next steps',()=>{
+ const ids=['cars','trucks','trailers','tankers','construction','agriculture','industrial','parts','tyres'];
+ for(const lang of ['sr','de']){
+  const questions=new Set();
+  for(const sector of ids){
+   const parts=['parts','tyres'].includes(sector)?{equipment:'MAN TGX',specification:'OEM 100 / 315-70 R22.5',quantity:2,condition:'any',destination:'SR'}:null;
+   const data={...input(lang,{documents:null,seller:'unverified',condition:null,costs:null}),sector,parts};
+   const draft=core.prepareAutoCheckMock(actor,data,core.makeAutoCheckFixtureQuestions(data));
+   assert.equal(draft.report.category.id,sector);
+   assert.equal(draft.report.purchasePlan.state,'evidence_hold');
+   assert.equal(draft.report.purchasePlan.openCount,3);
+   assert.equal(draft.report.purchasePlan.knownSubtotalCents,920000);
+   assert.equal(draft.report.purchasePlan.tasks.length,4);
+   assert.equal(draft.report.purchasePlan.categoryQuestion,draft.report.sellerQuestions[0]);
+   assert.equal(draft.report.mode,'MOCK');
+   assert.equal(draft.report.parts?.specification,parts?.specification);
+   questions.add(draft.report.sellerQuestions[0]);
+  }
+  assert.equal(questions.size,9);
+ }
+});
+test('budget and verification state are honest, parts input validated; AI gets only category enum not raw data',async()=>{
+ const data={...input('sr',{documents:'claim',seller:'claim',condition:'claim',costs:'claim'},1100000),sector:'parts',parts:{equipment:'PRIVATE VEHICLE',specification:'PRIVATE PART',quantity:2,condition:'new',destination:'SR'}};
+ const draft=core.prepareAutoCheckMock(actor,data,core.makeAutoCheckFixtureQuestions(data));assert.equal(draft.report.purchasePlan.state,'budget_hold');
+ const actual=core.autoCheckQuestionFacts(data);assert.equal(actual.sector,'parts');assert.ok(!JSON.stringify(actual).includes('PRIVATE'));
+ await provider.createOpenRouterAutoCheck({token,approved:true,reserve:async()=>true,fetcher:async(url,opt)=>{assert.deepEqual(JSON.parse(JSON.parse(opt.body).messages[1].content),actual);return Response.json(reply)}}).suggest(actual);
+ for(const bad of [{...data,parts:null},{...data,parts:{...data.parts,quantity:0}},{...data,sector:'unknown'}])assert.throws(()=>core.prepareAutoCheckMock(actor,bad,core.makeAutoCheckFixtureQuestions(bad)));
+});

@@ -107,7 +107,7 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
   if(path===P+'config'&&method==='GET')return result({enabled:true,mode:'sandbox',fixtureOnly:true,...(config.aiCandidateApproved===true&&config.aiCandidateGenerationApproved===true&&config.aiCandidateDeliveryApproved===true?{candidateGenerationEnabled:true}:{})});
   if(path===P+'orders'&&method==='POST'){
    const data=await json(req);
-   if(!exact(data,['draftId','input'])||typeof data.draftId!=='string'||!uuid.test(data.draftId)||!exact(data.input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers']))return error(400,'invalid_input');
+   if(!exact(data,['draftId','input'])||typeof data.draftId!=='string'||!uuid.test(data.draftId)||(!exact(data.input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers'])&&!exact(data.input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers','sector','parts'])))return error(400,'invalid_input');
    const language=data.input.language;
    let prepared;try{prepared=prepareAutoCheckMock(actor,data.input,makeAutoCheckFixtureQuestions(data.input))}catch{return error(400,'invalid_input');}
    const order=await store.create(actor,{...prepared,id:data.draftId,language});return result({order},201);

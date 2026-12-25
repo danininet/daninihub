@@ -1,6 +1,7 @@
 // Same-origin, invite-only fixture UI. No live payments or card collection; AI candidate generation is separately gated on the server.
 const STAGE='https://gleaming-orangered-crow-58.hostingersite.com';
 const API='/api/academy/autocheck/';
+const SECTORS=new Set(['cars','trucks','trailers','tankers','construction','agriculture','industrial','parts','tyres']);
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export const isAutoCheckStage=origin=>origin===STAGE;
 const money=v=>{
@@ -16,7 +17,12 @@ export function buildAutoCheckDraft(values,language,draftId){
  if(listing.length<10)throw Error('invalid_input');
  const priceCents=money(values.price),travelCents=money(values.travel),budgetCents=money(values.budget);
  if(!priceCents||!budgetCents)throw Error('invalid_amount');
- return {draftId,input:{language,listing,sourceUrl,priceCents,travelCents,budgetCents,answers:Object.fromEntries(['documents','seller','condition','costs'].map(k=>[k,text(k,300,true)]))}};
+ const input={language,listing,sourceUrl,priceCents,travelCents,budgetCents,answers:Object.fromEntries(['documents','seller','condition','costs'].map(k=>[k,text(k,300,true)]))};
+ if(values.sector!==undefined&&values.sector!=='cars'){const sector=values.sector;if(!SECTORS.has(sector))throw Error('invalid_input');let parts=null;
+  if(['parts','tyres'].includes(sector)){const quantity=Number(values.partQuantity);if(!Number.isInteger(quantity)||quantity<1||quantity>10000||!['any','new','used','refurbished'].includes(values.partCondition))throw Error('invalid_input');parts={equipment:text('partEquipment',100),specification:text('partSpecification',120),quantity,condition:values.partCondition,destination:text('partDestination',60)};if(!parts.equipment||!parts.specification)throw Error('invalid_input');}
+  return {draftId,input:{...input,sector,parts}};
+ }
+ return {draftId,input};
 }
 export function orderReference(search){const value=new URLSearchParams(search).get('autocheck_order');return UUID.test(value||'')?value:null}
 export function orderState(order){
@@ -47,6 +53,9 @@ export async function connectAutoCheckPanel(root){
  if(!isAutoCheckStage(window.location.origin))return;
  const de=root.dataset.locale==='de',pick=(sr,ger)=>de?ger:sr,key='danini.autocheck.sandbox.order.'+(de?'de':'sr');
  const form=root.querySelector('form'),status=root.querySelector('[data-status]'),orderBox=root.querySelector('[data-order]'),orderId=root.querySelector('[data-order-id]'),orderAmount=root.querySelector('[data-order-amount]'),login=root.querySelector('[data-login]'),checkout=root.querySelector('[data-checkout]'),download=root.querySelector('[data-download]'),refresh=root.querySelector('[data-refresh]'),reset=root.querySelector('[data-reset]'),submit=root.querySelector('[type=submit]'),candidate=root.querySelector('[data-candidate-download]');
+ const sectorField=form.querySelector('select[name=sector]'),partsFields=form.querySelector('[data-parts-fields]');
+ const syncParts=()=>{if(partsFields&&sectorField){const active=['parts','tyres'].includes(sectorField.value);partsFields.hidden=!active;partsFields.disabled=!active;}};
+ if(sectorField){sectorField.addEventListener('change',syncParts);syncParts();}
  let current=null,draftId=crypto.randomUUID(),draftFingerprint=null,busy=false,config={};
  const say=s=>{status.textContent=s};
  const saved=()=>{try{return sessionStorage.getItem(key)}catch{return null}};
@@ -90,7 +99,7 @@ export async function connectAutoCheckPanel(root){
   const r=await request('orders/'+current.id+'/checkout',{});window.location.assign(checkoutDestination(r));
  }));
  refresh.addEventListener('click',()=>{if(current?.id)read(current.id)});
- reset.addEventListener('click',()=>{current=null;remember(null);orderBox.hidden=true;form.hidden=false;login.hidden=true;draftId=crypto.randomUUID();draftFingerprint=null;form.reset();download.removeAttribute('href');candidate.hidden=true;candidate.removeAttribute('href');say(pick('Novi testni predmet.','Neuer Testvorgang.'));window.history.replaceState(null,'',window.location.pathname+'#autocheck-sandbox')});
+ reset.addEventListener('click',()=>{current=null;remember(null);orderBox.hidden=true;form.hidden=false;login.hidden=true;draftId=crypto.randomUUID();draftFingerprint=null;form.reset();syncParts();download.removeAttribute('href');candidate.hidden=true;candidate.removeAttribute('href');say(pick('Novi testni predmet.','Neuer Testvorgang.'));window.history.replaceState(null,'',window.location.pathname+'#autocheck-sandbox')});
  try{const c=await request('config');if(c.enabled!==true||c.mode!=='sandbox'||c.fixtureOnly!==true)return;config=c;root.hidden=false;form.hidden=false;const id=orderReference(window.location.search)||saved();if(UUID.test(id||''))await read(id);else say(pick('Koristi izmišljene podatke i Stripe test karticu.','Nutzen Sie fiktive Daten und die Stripe-Testkarte.'));}
  catch(e){if(e.status===401){root.hidden=false;showError(e)}}
 }

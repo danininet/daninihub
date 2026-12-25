@@ -32,17 +32,18 @@ function createWorkersAI({token,fetcher=globalThis.fetch,reserve,allowQuality=fa
 const OR_ENDPOINT='https://openrouter.ai/api/v1/chat/completions';
 const OR_MODEL='openrouter/free';
 const OR_FIELDS=['documents','seller','condition','costs'];
+const OR_SECTORS=new Set(require('./docs/launch/autodanini-de/sectors.cjs').map(s=>s.id));
 const exactKeys=(v,ks)=>v&&Object.getPrototypeOf(v)===Object.prototype&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
 function createOpenRouterAutoCheck({token,approved=false,reserve,fetcher=globalThis.fetch}={}){
  if(approved!==true||typeof token!=='string'||!token.trim()||typeof reserve!=='function'||typeof fetcher!=='function')throw Error('ai_not_configured');
  return {async suggest(facts){
-  if(!exactKeys(facts,['language','fields','budgetOver'])||!['de','sr'].includes(facts.language)||typeof facts.budgetOver!=='boolean'||!exactKeys(facts.fields,OR_FIELDS)||OR_FIELDS.some(k=>!['unknown','customer_claim'].includes(facts.fields[k])))throw Error('ai_invalid_input');
+  if((!exactKeys(facts,['language','fields','budgetOver'])&&!exactKeys(facts,['language','fields','budgetOver','sector']))||(Object.hasOwn(facts,'sector')&&!OR_SECTORS.has(facts.sector))||!['de','sr'].includes(facts.language)||typeof facts.budgetOver!=='boolean'||!exactKeys(facts.fields,OR_FIELDS)||OR_FIELDS.some(k=>!['unknown','customer_claim'].includes(facts.fields[k])))throw Error('ai_invalid_input');
   // Copy the validated enum values; never spread caller-supplied request options.
-  const safe={language:facts.language,fields:Object.fromEntries(OR_FIELDS.map(k=>[k,facts.fields[k]])),budgetOver:facts.budgetOver};
+  const safe={language:facts.language,fields:Object.fromEntries(OR_FIELDS.map(k=>[k,facts.fields[k]])),budgetOver:facts.budgetOver,...(Object.hasOwn(facts,'sector')?{sector:facts.sector}:{})};
   const schema={type:'object',additionalProperties:false,required:['language','questions'],properties:{
    language:{type:'string',enum:[safe.language]},questions:{type:'array',minItems:1,maxItems:3,items:{type:'object',additionalProperties:false,required:['field','text'],properties:{field:{type:'string',enum:OR_FIELDS},text:{type:'string',maxLength:250}}}}
   }};
-  const body=JSON.stringify({model:OR_MODEL,messages:[{role:'system',content:'Formulate up to 3 concise questions in the requested language (sr Latin or de). Prioritize over-budget costs and unknown evidence. Customer claims are unverified. Never assert a vehicle fact, invent a cost, give legal advice, or contact anyone. Return strict JSON only.'},{role:'user',content:JSON.stringify(safe)}],max_tokens:350,stream:false,temperature:0.1,response_format:{type:'json_schema',json_schema:{name:'autocheck_questions',strict:true,schema}},provider:{allow_fallbacks:false,require_parameters:true,data_collection:'deny',zdr:true,max_price:{prompt:0,completion:0}}});
+  const body=JSON.stringify({model:OR_MODEL,messages:[{role:'system',content:'Formulate up to 3 concise questions in the requested language (sr Latin or de). Prioritize over-budget costs and unknown evidence. If a sector is supplied, use relevant vocabulary for that type of purchase without inventing facts. Customer claims are unverified. Never assert a vehicle fact, invent a cost, give legal advice, or contact anyone. Return strict JSON only.'},{role:'user',content:JSON.stringify(safe)}],max_tokens:350,stream:false,temperature:0.1,response_format:{type:'json_schema',json_schema:{name:'autocheck_questions',strict:true,schema}},provider:{allow_fallbacks:false,require_parameters:true,data_collection:'deny',zdr:true,max_price:{prompt:0,completion:0}}});
   if(!await reserve())throw Error('ai_budget_unavailable_or_exhausted');
   const response=await fetcher(OR_ENDPOINT,{method:'POST',headers:{Authorization:'Bearer '+token,'content-type':'application/json'},body,redirect:'error',signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw Error('ai_provider_unavailable');

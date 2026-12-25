@@ -35,9 +35,13 @@ async function renderPrivatePdf(actor,order,assets,candidate){
   doc.font('Bold').fontSize(22).fillColor(ink).text(L('Priprema odluke pre kupovine','Kaufentscheidung vorbereiten'),{width});doc.moveDown(.4);
   doc.font('Bold').fontSize(10).fillColor(teal).text(candidate?L('PRIVATNI SANDBOX TEST – REZULTAT MODELA NIJE POTVRĐEN','PRIVATER SANDBOX-TEST – MODELLERGEBNIS NICHT BESTÄTIGT'):L('PRIVATNI TEST – IZMIŠLJENI PODACI, BEZ NAPLATE','PRIVATER TEST – FIKTIVE DATEN, KEINE ZAHLUNG'),{width});doc.moveDown(.5);
   row(L('Referenca probnog predmeta','Referenz des Testvorgangs'),orderId);
-  title(L('01 / Predmet i izvor','01 / Fahrzeug und Quelle'));body(r.listing);
+  title(L('01 / Predmet i izvor','01 / Kaufgegenstand und Quelle'));
+  if(r.category?.label)row(L('Kategorija','Kategorie'),r.category.label);
+  body(r.listing);
+  if(r.parts){row(L('Vozilo ili mašina','Fahrzeug oder Maschine'),r.parts.equipment);row(L('Oznaka ili specifikacija','Teilenummer oder Spezifikation'),r.parts.specification);row(L('Količina','Menge'),String(r.parts.quantity));if(r.parts.destination)row(L('Zemlja isporuke','Zielland'),r.parts.destination);body(L('Nije potvrda kompatibilnosti','Keine bestätigte Kompatibilität'));}
   body(L('Izvor je uneo korisnik; oglas nije nezavisno proveravan.','Quelle vom Nutzer eingegeben; Inserat nicht unabhängig geprüft.'));
   if(r.source?.url)body(r.source.url);
+  if(r.purchasePlan){title(L('Vaša odluka – sledeći konkretan korak','Ihre Entscheidung – nächster konkreter Schritt'));body(r.purchasePlan.headline);body(r.purchasePlan.next);}
   title(L('02 / Dokazi i otvoreni podaci','02 / Nachweise und offene Angaben'));
   for(const item of r.documentation){const flag=item.status==='unknown'?L('OTVORENO','OFFEN'):L('IZJAVA KORISNIKA','NUTZERANGABE');row(item.label+'  |  '+flag,item.value??L('Nedostaje – zatraži dokaz.','Fehlt – Nachweis anfordern.'));}
   title(L('03 / Poznati iznosi (EUR)','03 / Bekannte Beträge (EUR)'));
@@ -68,6 +72,7 @@ async function renderPrivatePdf(actor,order,assets,candidate){
   }
   doc.moveDown(.3);
   title(L('07 / Sledeći korak','07 / Nächster Schritt'));
+  if(r.purchasePlan){for(const task of r.purchasePlan.tasks??[])row((task.priority==='clarify'?L('RAZJASNITI: ','KLÄREN: '):'')+task.title,task.action);}
   body(L('Ne zaključuj kupovinu samo na osnovu ovog dosijea. Zatraži pisane dokaze i, po potrebi, nezavisan stručni pregled.','Nicht allein anhand dieses Dossiers kaufen. Schriftliche Nachweise und bei Bedarf eine unabhängige fachliche Prüfung einholen.'));
   body(r.notice);body(r.support);
   const pages=doc.bufferedPageRange();

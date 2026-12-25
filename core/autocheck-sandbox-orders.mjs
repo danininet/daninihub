@@ -85,7 +85,7 @@ function candidateFacts(o){
  const r=o.report;if(r.mode!=='MOCK'||r.language!==o.language||!Array.isArray(r.documentation)||r.documentation.length!==4||!Number.isSafeInteger(r.costs?.budgetRemainderCents))fail('invalid_report');
  const fields=Object.fromEntries(r.documentation.map(d=>[d.field,d.status]));
  if(Object.keys(fields).length!==4||candidateFields.some(k=>!['unknown','customer_claim'].includes(fields[k])))fail('invalid_report');
- return {language:o.language,fields,budgetOver:r.costs.budgetRemainderCents<0};
+ return {language:o.language,fields,budgetOver:r.costs.budgetRemainderCents<0,...(r.category?.id&&r.category.id!=='cars'?{sector:r.category.id}:{})};
 }
 function candidateResult(r,language){
  const exact=(v,ks)=>v&&Object.getPrototypeOf(v)===Object.prototype&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));

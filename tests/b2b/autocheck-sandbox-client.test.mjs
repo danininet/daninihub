@@ -24,3 +24,9 @@ test('failed or reserved generation never exposes candidate or substitutes the f
  for(const v of ['reserved','failed'])assert.deepEqual(await resolvePaidCandidate(config,order,async()=>({state:v})),{state:v,path:null});
  await assert.rejects(resolvePaidCandidate(config,order,async()=>({state:'live'})),/invalid_candidate/);
 });
+
+test('paid purchase preparation includes validated category and part specification, never silently converts to car',()=>{
+ const values={listing:'Fiktivni delovi za vozilo',sourceUrl:'',price:'900',travel:'20',budget:'1000',sector:'parts',partEquipment:'MAN TGX',partSpecification:'OEM 1234',partQuantity:'2',partCondition:'new',partDestination:'SR'};
+ const d=buildAutoCheckDraft(values,'sr',id);assert.deepEqual(d.input.parts,{equipment:'MAN TGX',specification:'OEM 1234',quantity:2,condition:'new',destination:'SR'});assert.equal(d.input.sector,'parts');
+ assert.throws(()=>buildAutoCheckDraft({...values,partQuantity:'0'},'sr',id));assert.throws(()=>buildAutoCheckDraft({...values,sector:'invalid'},'sr',id));assert.equal(buildAutoCheckDraft({...values,sector:'industrial'},'de',id).input.parts,null);
+});

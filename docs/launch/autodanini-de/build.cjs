@@ -59,24 +59,24 @@ for(const [locale,base] of Object.entries(d)){
  const query='?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale;
  const copy=locale==='de'?{
   tag:'AUTODANINI / KAUFVORBEREITUNG IN DEUTSCHLAND',
-  hero:'AUTO-CHECK: Wissen, was vor dem Kauf noch fehlt.',
-  lead:'Ein digitales Kaufdossier für Ihr konkretes Angebot: Angaben aus dem Inserat, fehlende Nachweise, Fragen an den Verkäufer und offene Kosten an einem Ort. Für Pkw, Lkw, Anhänger, Maschinen und Teile aus Deutschland.',
+  hero:'Vor der Anzahlung wissen, welche Fragen noch offen sind.',
+  lead:'Vermeiden Sie eine unnötige Anfahrt und vorschnelle Zahlung: Klären Sie vorab, welche Nachweise fehlen, was Sie fragen sollten und welche Kosten offen sind. Die kostenlose Checkliste hilft sofort; das individuelle AUTO-CHECK-Kaufdossier ist noch nicht buchbar.',
   start:'Eigene Checkliste erstellen',demo:'Beispiel-Dossier ansehen',proof:'SO KANN IHR ERGEBNIS AUSSEHEN',sample:'Fiktives Beispiel · keine Fahrzeugprüfung',
   source:'Laut Inserat',gap:'Noch offen',next:'Frage an den Verkäufer',q:'Können Sie den letzten HU-Bericht und die Wartungsbelege zusenden?',
   small:'Sofort im Browser · kostenlos · keine automatische Abfrage des Inserats',
   nav:['Kaufhilfe','Beispiel','Kontakt'],tools:'Was möchten Sie vorbereiten?',
-  goals:[['Ich habe ein Inserat','Fahrzeugangebot ordnen, Nachweise festhalten und gezielt nachfragen.','Zum Inserat','#kontakt'],['Ich suche eine Maschine oder ein Teil','Passende Angaben zu Typ, Zustand oder Kompatibilität zusammentragen.','Kategorie auswählen','#sektori'],['Ich möchte erst ein Ergebnis sehen','Ein vollständiges Beispieldossier öffnen und speichern.','Beispiel öffnen','#beispiel']],
+  goals:[['Ich habe ein Inserat','Klären, welche Angaben Sie vor der Besichtigung bestätigen lassen sollten.','Zum Inserat','#kontakt'],['Ich suche eine Maschine oder ein Teil','Passende Angaben zu Typ, Zustand oder Kompatibilität zusammentragen.','Kategorie auswählen','#sektori'],['Ich möchte erst ein Ergebnis sehen','Ein vollständiges Beispieldossier öffnen und speichern.','Beispiel öffnen','#beispiel']],
   form:'Eigene Kauf-Checkliste erstellen',formSub:'Wählen Sie eine Kategorie und geben Sie ein öffentliches Inserat oder eine kurze Beschreibung ein. Wir rufen den Link nicht ab. Sie erhalten eine Checkliste auf Basis Ihrer Angaben, keine Prüfung des Fahrzeugs.',
   generate:'Checkliste erstellen', your:'Ihre persönliche Checkliste',given:'Ihre Angaben · nicht geprüft',evidence:'Vor einer Zusage anfordern',seller:'Fragen auf Deutsch',save:'Checkliste als TXT speichern',optional:'Optional: Anfrageentwurf an AutoDanini',preview:'Vorschau'
  }:{
   tag:'AUTODANINI / PRIPREMA KUPOVINE U NEMAČKOJ',
-  hero:'AUTO-CHECK: Saznaj šta još nedostaje pre kupovine.',
-  lead:'Digitalni dosije za konkretan oglas: šta piše u ponudi, koji dokazi nedostaju, šta pitati prodavca na nemačkom i koje troškove još treba razjasniti. Za vozila, prikolice, mašine i delove iz Nemačke.',
+  hero:'Pre kapare saznajte šta još morate da razjasnite.',
+  lead:'Izbegnite nepotreban put i preuranjenu uplatu: razjasnite dokaze, pitanja prodavcu i troškove pre odluke. Besplatna lista vam odmah pomaže; individualni AUTO-CHECK dosije još nije moguće naručiti.',
   start:'Napravi svoju listu provere',demo:'Pogledaj primer dosijea',proof:'OVAKO MOŽE DA IZGLEDA TVOJ REZULTAT',sample:'Fiktivan primer · nije pregled vozila',
   source:'Prema oglasu',gap:'Još nije potvrđeno',next:'Pitanje za prodavca',q:'Können Sie den letzten HU-Bericht und die Wartungsbelege zusenden?',
   small:'Odmah u pregledaču · besplatno · link oglasa se ne učitava automatski',
   nav:['Pomoć pri kupovini','Primer','Kontakt'],tools:'Šta želiš da pripremiš?',
-  goals:[['Imam konkretan oglas','Sredi podatke, zapiši nepoznanice i pripremi pitanja.','Otvori alat','#kontakt'],['Tražim mašinu ili deo','Pripremi podatke o modelu, stanju i kompatibilnosti.','Izaberi kategoriju','#sektori'],['Hoću prvo da vidim rezultat','Otvori i sačuvaj kompletan primer digitalnog dosijea.','Otvori primer','#beispiel']],
+  goals:[['Imam konkretan oglas','Saznajte šta morate da proverite kod prodavca pre puta ili kapare.','Otvori alat','#kontakt'],['Tražim mašinu ili deo','Pripremi podatke o modelu, stanju i kompatibilnosti.','Izaberi kategoriju','#sektori'],['Hoću prvo da vidim rezultat','Otvori i sačuvaj kompletan primer digitalnog dosijea.','Otvori primer','#beispiel']],
   form:'Napravi svoju listu pre kupovine',formSub:'Izaberi kategoriju i unesi javni link ili kratak opis. Sajt ne otvara link i ne potvrđuje podatke prodavca. Dobijaš listu za pripremu, ne pregled vozila.',
   generate:'Napravi listu provere',your:'Tvoja lista provere',given:'Tvoj unos · nije proveren',evidence:'Traži pre nego što se obavežeš',seller:'Pitanja na nemačkom',save:'Sačuvaj listu kao TXT',optional:'Opcionalno: pripremljen upit za AutoDanini',preview:'Probni prikaz'
  };

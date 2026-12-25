@@ -44,7 +44,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         if (locale === "de") {
           const rootResponse = await page.goto("http://127.0.0.1:4321/",{waitUntil:"networkidle"});
           assert.equal(rootResponse.status(),200,"root URL HTTP 200");
-          assert.match(await page.locator("main h1").innerText(),/Besser entscheiden\. Digital arbeiten\. KI verstehen\./,"root URL DANINI umbrella brand");
+          assert.match(await page.locator("main h1").innerText(),/Klarheit vor dem Kauf\. Weniger Aufwand im Büro\. Eine tragfähige Geschäftsidee\./,"root URL DANINI umbrella brand");
         }
         const brandResponse = await page.goto(base, { waitUntil: "networkidle" });
         assert.equal(brandResponse.status(), 200, locale + " brand HTTP 200");

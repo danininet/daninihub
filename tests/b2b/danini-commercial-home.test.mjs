@@ -27,3 +27,25 @@ test('Starter Pack page states concrete contents and transparent order status on
  assert.match(s,/Inhalte fertig\. Noch nicht bestellbar/);
  assert.doesNotMatch(s,/Kupi odmah|Jetzt kaufen/);
 });
+
+test('buyer benefit precedes file formats and technical implementation; status remains truthful',()=>{
+ const home=read('src/components/DaniniLanding.astro');
+ const entry=home.slice(home.indexOf('id="product-entry"'),home.indexOf('class="d-solidarity"'));
+ assert.match(entry,/Proverite poslovnu ideju i isplativost ponude/);
+ assert.match(entry,/Geschäftsidee prüfen, Angebot kalkulieren/);
+ assert.doesNotMatch(entry,/PDF, Excel/);
+ const catalog=read('src/pages/[locale]/wissen/produkte/index.astro');
+ assert.match(catalog,/Pre nego što uložite novac, utvrdite kome je vaša ponuda potrebna/);
+ assert.match(catalog,/Odgovorite nemačkom kupcu bez preuranjenog obećanja/);
+ assert.match(catalog,/Još nije u prodaji|JOŠ NIJE U PRODAJI/);
+ const pack=read('src/pages/[locale]/akademija/starter-pack/index.astro');
+ assert.match(pack,/Rezultati koje ćete imati na kraju rada/);
+ assert.match(pack,/Was Sie am Ende in der Hand haben/);
+ assert.match(pack,/2 PDF vodiča, 2 Excel radne sveske/);
+ const business=read('src/components/BusinessLanding.astro');
+ assert.match(business,/Od upita nemačkog kupca do jasne ponude/);
+ assert.match(business,/Aus der Kundenanfrage schneller zu einem klaren Angebot/);
+ const auto=read('docs/launch/autodanini-de/build.cjs');
+ assert.match(auto,/izbegnite nepotreban put|Izbegnite nepotreban put/);
+ assert.match(auto,/individualni AUTO-CHECK dosije još nije moguće naručiti/);
+});

@@ -10,11 +10,11 @@ const commerce={
   primary:'Pogledaj proizvode',secondary:'Pogledaj primer dosijea',
   intro:'AutoDanini proizvodi i usluge',introSub:'Od jedne ponude do dokumentovane odluke. Izaberi rezultat koji ti je potreban.',
   draft:'Privatni prodajni pregled · predložene cene, nisu aktivirane za naplatu.',
-  priceAfter:'Cena i obim po potvrdi',first:'Za početak · jedan oglas',
+  priceAfter:'Još nije dostupno za kupovinu',first:'Za početak · jedan oglas',
   plans:[
-   {id:'online',name:'Digitalni dosije',detail:'1 oglas ili zahtev · digitalni rezultat',items:['Sažetak podataka koje si dostavio','Lista nedostajućih dokaza i otvorenih rizika','Pitanja prodavcu na nemačkom','Radni okvir ukupnih troškova i sledeća odluka'],cta:'Pripremi zahtev za dosije',note:'Nije VIN izveštaj, tehnički pregled ili potvrda tržišne vrednosti.'},
-   {id:'seller',name:'Dosije + kontakt sa prodavcem',detail:'Dodatna usluga · obim se dogovara',items:['Sve iz digitalnog dosijea','Dogovoreni kontakt na nemačkom','Evidencija odgovora i dostupne dokumentacije','Sažetak otvorenih tačaka pre odluke'],cta:'Zatraži ponudu',note:'Kontakt se izvršava tek kada se potvrde raspoloživost i obim.'},
-   {id:'inspection',name:'Koordinacija nezavisnog pregleda',detail:'Partnerska opcija · NRW',items:['Zahtevi i pitanja za stručnog inspektora','Provera dostupnosti nezavisnog pružaoca','Priprema dogovora i sledećih koraka','Kupac ugovara pregled direktno sa pružaocem'],cta:'Zatraži ponudu za koordinaciju',note:'Cena koordinacije nije cena tehničkog pregleda; bez obećanja dostupnosti.'}
+   {id:'online',name:'Digitalni dosije',detail:'Za odluku o konkretnom oglasu pre kapare',items:['Sažetak podataka koje si dostavio','Lista nedostajućih dokaza i otvorenih rizika','Pitanja prodavcu na nemačkom','Radni okvir ukupnih troškova i sledeća odluka'],cta:'Pripremi zahtev za dosije',note:'Nije VIN izveštaj, tehnički pregled ili potvrda tržišne vrednosti.'},
+   {id:'seller',name:'Dosije + kontakt sa prodavcem',detail:'Za kupce kojima je potrebna pomoć u komunikaciji na nemačkom',items:['Sve iz digitalnog dosijea','Dogovoreni kontakt na nemačkom','Evidencija odgovora i dostupne dokumentacije','Sažetak otvorenih tačaka pre odluke'],cta:'Pripremi zahtev za ponudu',note:'Kontakt se izvršava tek kada se potvrde raspoloživost i obim.'},
+   {id:'inspection',name:'Koordinacija nezavisnog pregleda',detail:'Partnerska opcija · NRW',items:['Zahtevi i pitanja za stručnog inspektora','Provera dostupnosti nezavisnog pružaoca','Priprema dogovora i sledećih koraka','Kupac ugovara pregled direktno sa pružaocem'],cta:'Pripremi zahtev za koordinaciju',note:'Cena koordinacije nije cena tehničkog pregleda; bez obećanja dostupnosti.'}
   ],
   demoLabel:'Primer rezultata · fiktivan oglas',demoTitle:'Ovako izgleda digitalni dosije',demoDesc:'Primer pokazuje strukturu rezultata, ne stvarnu proveru oglasa ili vozila.',
   exampleName:'VW Golf 1.6 TDI · 2017.',exampleSub:'Pretpostavljeni podaci: 8.900 € · 168.000 km · DE',
@@ -34,11 +34,11 @@ const commerce={
   primary:'Produkte ansehen',secondary:'Beispiel-Dossier ansehen',
   intro:'AutoDanini Produkte & Leistungen',introSub:'Vom einzelnen Inserat zur nachvollziehbaren Kaufentscheidung. Wählen Sie das passende Ergebnis.',
   draft:'Private Verkaufsvorschau · vorgeschlagene Preise, Zahlung nicht aktiviert.',
-  priceAfter:'Preis & Umfang nach Bestätigung',first:'Zum Einstieg · ein Inserat',
+  priceAfter:'Noch nicht bestellbar',first:'Zum Einstieg · ein Inserat',
   plans:[
-   {id:'online',name:'Digitales Kaufdossier',detail:'1 Inserat oder Bedarf · digitales Ergebnis',items:['Zusammenfassung Ihrer vorliegenden Angaben','Fehlende Nachweise und offene Risiken','Konkrete Fragen an den Verkäufer auf Deutsch','Arbeitsübersicht der Kosten und nächsten Schritte'],cta:'Dossier-Anfrage vorbereiten',note:'Kein FIN-Bericht, keine technische Prüfung und keine Marktwertbestätigung.'},
-   {id:'seller',name:'Dossier + Verkäuferkontakt',detail:'Zusatzleistung · Umfang nach Vereinbarung',items:['Alle Inhalte des digitalen Kaufdossiers','Abgestimmter Verkäuferkontakt auf Deutsch','Übersicht der Antworten und vorliegenden Unterlagen','Offene Punkte vor der Kaufentscheidung'],cta:'Angebot anfragen',note:'Kontakt erst nach Bestätigung von Kapazität und Umfang.'},
-   {id:'inspection',name:'Koordination einer unabhängigen Prüfung',detail:'Partneroption · NRW',items:['Anforderungen für den unabhängigen Prüfdienst','Verfügbarkeit geeigneter Anbieter klären','Vereinbarung und nächste Schritte vorbereiten','Käufer beauftragt den Anbieter unmittelbar'],cta:'Koordination anfragen',note:'Koordinationspreis ist nicht der Preis der technischen Prüfung; Verfügbarkeit nicht garantiert.'}
+   {id:'online',name:'Digitales Kaufdossier',detail:'Für die Entscheidung zu einem Inserat vor Anzahlung',items:['Zusammenfassung Ihrer vorliegenden Angaben','Fehlende Nachweise und offene Risiken','Konkrete Fragen an den Verkäufer auf Deutsch','Arbeitsübersicht der Kosten und nächsten Schritte'],cta:'Dossier-Anfrage vorbereiten',note:'Kein FIN-Bericht, keine technische Prüfung und keine Marktwertbestätigung.'},
+   {id:'seller',name:'Dossier + Verkäuferkontakt',detail:'Für Käufer, die Hilfe beim Verkäuferkontakt benötigen',items:['Alle Inhalte des digitalen Kaufdossiers','Abgestimmter Verkäuferkontakt auf Deutsch','Übersicht der Antworten und vorliegenden Unterlagen','Offene Punkte vor der Kaufentscheidung'],cta:'Anfrage für ein Angebot vorbereiten',note:'Kontakt erst nach Bestätigung von Kapazität und Umfang.'},
+   {id:'inspection',name:'Koordination einer unabhängigen Prüfung',detail:'Partneroption · NRW',items:['Anforderungen für den unabhängigen Prüfdienst','Verfügbarkeit geeigneter Anbieter klären','Vereinbarung und nächste Schritte vorbereiten','Käufer beauftragt den Anbieter unmittelbar'],cta:'Koordinationsanfrage vorbereiten',note:'Koordinationspreis ist nicht der Preis der technischen Prüfung; Verfügbarkeit nicht garantiert.'}
   ],
   demoLabel:'Beispiel eines Ergebnisses · fiktives Inserat',demoTitle:'So sieht ein digitales Kaufdossier aus',demoDesc:'Das Beispiel zeigt die Ergebnisstruktur, keine tatsächliche Prüfung eines Inserats oder Fahrzeugs.',
   exampleName:'VW Golf 1.6 TDI · 2017',exampleSub:'Angenommene Inseratsdaten: 8.900 € · 168.000 km · DE',

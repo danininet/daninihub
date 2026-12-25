@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {stageConfig,sendStageResponse}=require('../hostinger-autocheck-stage.cjs');
 const {stageStarterPackConfig}=require('../hostinger-starter-pack-stage.cjs');
+const {stageRfqCreditConfig}=require('../hostinger-rfq-credit-stage.cjs');
 const ctx={production:false,origin:'https://gleaming-orangered-crow-58.hostingersite.com'};
 const env={HOSTINGER_AUTOCHECK_SANDBOX_ENABLED:'true',HOSTINGER_AUTOCHECK_SANDBOX_APPROVED:'true',HOSTINGER_AUTOCHECK_FIXTURE_ONLY:'true',HOSTINGER_AUTOCHECK_SANDBOX_TAX_APPROVED:'true',HOSTINGER_AUTOCHECK_SANDBOX_TAX_MODE:'none',HOSTINGER_AUTOCHECK_STRIPE_TEST_KEY:'sk_test_fixture',HOSTINGER_AUTOCHECK_STRIPE_ACCOUNT:'acct_fixture',HOSTINGER_AUTOCHECK_STRIPE_TEST_PRICE:'price_fixture',HOSTINGER_AUTOCHECK_STRIPE_WEBHOOK_SECRET:'whsec_fixture'};
 test('actual stage config never enables public or missing flags, live secret or unapproved tax',()=>{assert.equal(stageConfig(env,ctx).config.production,false);assert.equal(stageConfig(env,ctx).config.taxMode,'none');for(const patch of [{HOSTINGER_AUTOCHECK_SANDBOX_ENABLED:'false'},{HOSTINGER_AUTOCHECK_SANDBOX_APPROVED:''},{HOSTINGER_AUTOCHECK_FIXTURE_ONLY:'false'},{HOSTINGER_AUTOCHECK_SANDBOX_TAX_APPROVED:'false'},{HOSTINGER_AUTOCHECK_SANDBOX_TAX_MODE:'inclusive'},{HOSTINGER_AUTOCHECK_STRIPE_TEST_KEY:'sk_live_fixture'}])assert.equal(stageConfig({...env,...patch},ctx),null);assert.equal(stageConfig(env,{...ctx,production:true}),null);assert.equal(stageConfig(env,{...ctx,origin:'https://daninihub.com'}),null);});
@@ -16,6 +17,7 @@ test('mount registers actual stage path with bounded raw middleware, rejects pub
   if(name==='./hostinger-academy-db.cjs')return {initializeAcademy:()=>{throw Error('must not DB before gating')}};
   if(name==='./hostinger-assets.cjs')return {publicDomainEnabled:()=>true};
   if(name==='./hostinger-starter-pack-stage.cjs')return {stageStarterPackConfig,createStarterPackStageDependencies:()=>{throw Error('must not stage deps before gate')}};
+  if(name==='./hostinger-rfq-credit-stage.cjs')return {stageRfqCreditConfig,createRfqCreditStageDependencies:()=>{throw Error('must not RFQ stage deps before gate')}};
   if(name==='./hostinger-autocheck-stage.cjs')return {stageConfig,createStageDependencies:()=>{throw Error('must not stage deps before gate')},sendStageResponse};
   throw Error('unexpected '+name);
  };
@@ -35,6 +37,8 @@ test('mount registers actual stage path with bounded raw middleware, rejects pub
  const prev=parsed.length;assert.equal(invoke('/api/academy/starter-pack/webhook','daninihub.com','POST',null,starter).res.code,404);assert.equal(parsed.length,prev);
  assert.equal(invoke('/api/academy/starter-pack/orders','gleaming-orangered-crow-58.hostingersite.com','POST','https://evil.invalid',starter).res.code,403);
  assert.equal(invoke('/api/academy/starter-pack/webhook','gleaming-orangered-crow-58.hostingersite.com','POST',null,starter).called,1);assert.equal(parsed.at(-1).limit,100000);
+ const rfq=registrations.find(x=>x.pattern.test('/api/academy/rfq-credit/webhook'));assert.ok(rfq);
+ const prevRfq=parsed.length;assert.equal(invoke('/api/academy/rfq-credit/webhook','daninihub.com','POST',null,rfq).res.code,404);assert.equal(invoke('/api/academy/rfq-credit/webhook','gleaming-orangered-crow-58.hostingersite.com','POST',null,rfq).res.code,404);assert.equal(parsed.length,prevRfq);
  assert.equal(registrations.filter(x=>x.pattern.test('/api/academy/projects')).length,1);assert.equal(registrations.filter(x=>x.pattern.test('/api/academy/rfq')).length,1);
 });
 test('private AI candidate review requires independent opt-in and cannot be mounted on production',()=>{assert.equal(stageConfig(env,ctx).config.aiCandidateDeliveryApproved,false);const e={...env,HOSTINGER_AUTOCHECK_AI_CANDIDATE_REVIEW_APPROVED:'true'};assert.equal(stageConfig(e,ctx).config.aiCandidateDeliveryApproved,true);assert.equal(stageConfig(e,ctx).config.aiCandidateApproved,true);assert.equal(stageConfig(e,{...ctx,production:true}),null);});

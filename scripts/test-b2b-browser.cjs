@@ -100,6 +100,9 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.equal(business.offers, 6, locale + " service and learning cards");
         assert.equal(business.learningCards, 3, locale + " preserved learning cards");
         assert.deepEqual(business.serviceLinks, ["#offer-draft","#tender-quick-audit","/"+locale+"/akademija/"]);
+        const checkLink=page.locator('.b-card .b-learning-link[href="#business-check"]');
+        assert.equal(await checkLink.count(),1,locale+" separate diagnostic learning link");
+        assert.ok(await checkLink.isVisible());
         for (const link of await page.locator(".b-service-link").all()) assert.ok(await link.isVisible());
         for (const target of ["#offer-draft","#tender-quick-audit"]) {
           await page.locator('.b-service-link[href="'+target+'"]').click();

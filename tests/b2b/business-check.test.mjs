@@ -63,3 +63,8 @@ test('client never requests a third-party URL or sends raw HTML; report uses ine
   assert.match(client,/textContent/);
   assert.match(client,/new Blob/);
 });
+test('new learning-card CTA remains distinct from the three existing service cards',()=>{
+ const page=read('src/components/BusinessLanding.astro');
+ assert.match(page,/class="b-learning-link" href="#business-check"/);
+ assert.doesNotMatch(page,/class="b-service-link" href="#business-check"/);
+});

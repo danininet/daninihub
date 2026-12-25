@@ -82,7 +82,7 @@ const learningExamples = de ? [
             <h3>{offer.title}</h3>
             <p>{offer.desc}</p>
             <p class="b-output">{offer.output}</p>
-            {i===0&&<a class="b-service-link" href="#business-check">{de?"Digital-Check starten":"Pokreni digitalnu proveru"} →</a>}
+            {i===0&&<a class="b-learning-link" href="#business-check">{de?"Digital-Check starten":"Pokreni digitalnu proveru"} →</a>}
           </article>
         ))}
       </div>
@@ -171,8 +171,8 @@ const learningExamples = de ? [
 .b-card h3{font-size:1.5rem;color:#12243b;line-height:1.25;margin:22px 0 9px}
 .b-card p{font-size:.9rem;color:#40546b}
 .b-card .b-output{margin-top:auto;padding-top:22px;color:#165c60;font-weight:750}
-.b-service-link{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;color:#085c54;font-weight:800;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
-.b-service-link:focus-visible{outline:3px solid #085c54;outline-offset:3px}
+.b-service-link,.b-learning-link{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;color:#085c54;font-weight:800;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.b-service-link:focus-visible,.b-learning-link:focus-visible{outline:3px solid #085c54;outline-offset:3px}
 .b-extra{background:white}
 .b-extra-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:center}
 .b-extra-grid > *{min-width:0}

@@ -38,9 +38,10 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
       <div>
         <p class="d-eyebrow">DANINI · DACH ↔ BALKAN · {de ? "LERNEN · FAHRZEUGKAUF · GESCHÄFTSANFRAGEN" : "UČENJE · KUPOVINA VOZILA · POSLOVNI UPITI"}</p>
         <h1 id="danini-home-title">{de ? "Besser entscheiden. Digital arbeiten. KI verstehen." : "Bolje odlučuj. Posluj digitalno. Razumi AI."}</h1>
-        <p class="d-lead">{de ? "Kostenlose Werkzeuge für den Fahrzeugkauf, deutsche Geschäftsanfragen und die eigene Geschäftsidee." : "Besplatni alati za kupovinu vozila, poslovne upite na nemačkom i sopstvenu poslovnu ideju."}</p>
+        <p class="d-lead">{de ? "Digitale Werkzeuge und Produkte für Fahrzeugkauf, deutsche Geschäftsanfragen und eigene Geschäftsprojekte. Kostenlos einsteigen, mit weiterführenden Lösungen arbeiten." : "Digitalni alati i proizvodi za kupovinu vozila, poslovne upite na nemačkom i razvoj sopstvenog biznisa. Početni nivo besplatan, napredna rešenja u pripremi."}</p>
         <p class="d-small">{de ? "Frag KI — KI fragt zurück." : "Pitaj AI — AI pita tebe!"}</p>
-        <a class="d-hero-catalog" href={"/"+locale+"/wissen/produkte/#digital-products"}>{de?"10 kostenlose Werkzeuge & Materialien entdecken":"Otvori 10 besplatnih alata i materijala"} <DaniniIcon name="arrow" size={20}/></a>
+        <a class="d-hero-catalog" href={"/"+locale+"/wissen/produkte/"}>{de?"Produkte & Leistungen entdecken":"Otvori katalog proizvoda i usluga"} <DaniniIcon name="arrow" size={20}/></a>
+        <p class="d-small"><a href={"/"+locale+"/wissen/produkte/#digital-products"} style="color:inherit;text-decoration:underline">{de?"Kostenlos einsteigen":"Počni besplatno"}</a></p>
         <p class="d-small"><strong>{de?"KI-GESTÜTZT":"AI KORIŠĆEN"}</strong> · <a href={"/"+locale+"/ai-transparenz/"} style="color:inherit;text-decoration:underline">{de?"KI-Transparenz":"AI transparentnost"}</a></p>
       </div>
       <div class="d-visual" aria-label={de ? "DANINI Geschäftsbereiche" : "DANINI poslovne oblasti"}>
@@ -143,7 +144,7 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
     <div class="wrap">
       <p class="d-eyebrow">{de?"WISSEN & ZUSAMMENARBEIT":"ZNANJE I SARADNJA"}</p>
       <h2 id="free-entry-title">{de?"Ratgeber und Zusammenarbeit":"Vodiči i saradnja"}</h2>
-      <p>{de?"DANINI ist eine kostenlose Bildungs- und Demonstrationsplattform. Nutzen Sie unsere frei zugänglichen Lernmaterialien und Orientierungshilfen ohne Kaufpflicht. Auf dieser Plattform werden derzeit keine kostenpflichtigen Leistungen angeboten.":"DANINI je besplatna edukativna i demonstraciona platforma. Koristi javno dostupne materijale i alate bez obaveze kupovine. Na ovoj platformi trenutno ne nudimo usluge uz naplatu."}</p>
+      <p>{de?"DANINI verbindet kostenlose Einstiegswerkzeuge mit weiterführenden digitalen Produkten für Business und Akademie. Der kommerzielle Zugang wird vorbereitet; derzeit ist keine Bestellung kostenpflichtiger Produkte möglich.":"DANINI povezuje besplatne početne alate sa naprednim komercijalnim proizvodima za Business i Akademiju. Komercijalni pristup se priprema; kupovina plaćenih proizvoda trenutno nije dostupna."}</p>
       <div class="pilot-entry-grid">
         <article><h3>{de?"Produkte & Leistungen":"Proizvodi i usluge"}</h3><p>{de?"Kostenlose Werkzeuge, Downloads und geplante Angebote auf einen Blick.":"Besplatni alati, dokumenti i proizvodi u pripremi na jednom mestu."}</p><a href={"/"+locale+"/wissen/produkte/"}>{de?"Produktkatalog öffnen":"Otvori katalog proizvoda"} →</a></article>
         <article><h3>{de?"Wissen & Downloads":"Vodiči i dokumenti"}</h3><p>{de?"Öffentliche Ratgeber und Checklisten.":"Javni vodiči i kontrolne liste."}</p><a href={"/"+locale+"/wissen/"}>{de?"Ratgeber öffnen":"Otvori vodiče"} →</a><br/><a href={"/"+locale+"/wissen/dokumente/"}>{de?"Dokumente & Vorlagen öffnen":"Otvori dokumente i obrasce"} →</a></article>

@@ -42,12 +42,22 @@ function sandboxCreditOrders(pool,env,{retrieve}={}){
   const {paypal}=await import('./workers/danini-digital-commerce.mjs');
   return paypal({...env,PAYPAL_ENV:'sandbox'},'/v2/checkout/orders/'+encodeURIComponent(orderId));
  });
- return Object.freeze({
-  // Internal server-owned order binding only; no client-supplied price or credit grant route.
-  // Caller must obtain product/price/units from an approved catalog and create the matching PayPal order first.
-  async registerOrder(actor,order){
+ const rfqAmount=()=>{
+  const value=env.HOSTINGER_RFQ10_SANDBOX_AMOUNT_CENTS;
+  if(typeof value!=='string'||!/^\d+$/.test(value)||!positive(Number(value)))throw Error('rfq10_sandbox_amount_not_configured');
+  return Number(value);
+ };
+ // Internal server-owned order binding only; no client-supplied price or credit grant route.
+ async function registerOrder(actor,order){
    if(actor?.authenticated!==true||actor.userId!==order?.user_id||!validOrder({...order,status:'CREATED'}))throw Error('invalid_order');
+   if(order.product_id==='RFQ-10'&&(order.units!==10||order.amount_cents!==rfqAmount()))throw Error('invalid_rfq10_order');
    await pool.execute("INSERT INTO danini_sandbox_credit_orders (reference_id,user_id,product_id,paypal_order_id,amount_cents,units,status,created_at) VALUES (?,?,?,?,?,?,'CREATED',?)",[order.reference_id,order.user_id,order.product_id,order.paypal_order_id,order.amount_cents,order.units,Math.floor(Date.now()/1000)]);
+ }
+ return Object.freeze({
+  registerOrder,
+  async registerRfqOrder(actor,order){
+   if(!order||Object.keys(order).length!==2||!id(order.reference_id)||!id(order.paypal_order_id))throw Error('invalid_rfq10_order');
+   return registerOrder(actor,{...order,user_id:actor?.userId,product_id:'RFQ-10',units:10,amount_cents:rfqAmount()});
   },
   async reconcileRefund(actor,reference){
    if(actor?.authenticated!==true||!owner(actor.userId)||!id(reference))throw Error('invalid_identity');

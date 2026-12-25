@@ -137,7 +137,7 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.ok(checklist.text.includes(disclosure));
     const home = await onHost(primary, prefix);
     assert.equal(home.status, 200);
-    assert.ok(home.text.includes(lang === 'de' ? 'derzeit keine kostenpflichtigen Leistungen' : 'trenutno ne nudimo usluge uz naplatu'));
+    assert.ok(home.text.includes(lang === 'de' ? 'derzeit ist keine Bestellung kostenpflichtiger Produkte möglich' : 'kupovina plaćenih proizvoda trenutno nije dostupna'));
     for (const slug of ['impressum/', 'datenschutz/', 'agb/', 'ai-transparenz/']) {
       assert.equal((await onHost(primary, prefix + slug)).status, 200, prefix + slug);
     }

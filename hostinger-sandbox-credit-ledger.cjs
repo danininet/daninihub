@@ -36,16 +36,16 @@ function sandboxLedger(pool,{enabled=false}={}){
    const [accounts]=await c.execute('SELECT balance FROM danini_sandbox_credit_accounts WHERE user_id=? FOR UPDATE',[user]);
    const balance=accounts[0]?.balance;
    if(!Number.isSafeInteger(balance)||balance<0||balance>1000000)throw Error('invalid_balance');
+   if(['reserve','ai_reserve'].includes(type)){
+    const [holds]=await c.execute("SELECT event_key FROM danini_sandbox_credit_events WHERE user_id=? AND event_type='refund_full' LIMIT 1 FOR UPDATE",[user]);
+    if(holds.length)throw Error('account_refund_review_required');
+   }
    const [insert]=await c.execute('INSERT IGNORE INTO danini_sandbox_credit_events (event_key,user_id,event_type,units,reference_id,created_at) VALUES (?,?,?,?,?,?)',[key,user,type,units,reference,Math.floor(Date.now()/1000)]);
    if(insert.affectedRows!==1){
     const [existing]=await c.execute('SELECT user_id,event_type,units,reference_id FROM danini_sandbox_credit_events WHERE event_key=? FOR UPDATE',[key]);
     const old=existing[0];
     if(!old||old.user_id!==user||old.event_type!==type||old.units!==units||old.reference_id!==reference)throw Error('credit_event_conflict');
     committing=true;await c.commit();return {applied:false,duplicate:true,balance};
-   }
-   if(['reserve','ai_reserve'].includes(type)){
-    const [holds]=await c.execute("SELECT event_key FROM danini_sandbox_credit_events WHERE user_id=? AND event_type='refund_full' LIMIT 1 FOR UPDATE",[user]);
-    if(holds.length)throw Error('account_refund_review_required');
    }
    const next=type==='refund_full'?Math.max(0,balance-units):balance+(['fixture_grant','payment_grant'].includes(type)?units:-units);
    if(next<0||next>1000000)throw Error(next<0?'insufficient_credits':'credit_limit');

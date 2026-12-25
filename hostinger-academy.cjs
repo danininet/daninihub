@@ -101,7 +101,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       return sendStageResponse(res,response);
     } catch {return res.status(503).json({error:'autocheck_service_unavailable'});}
   };
-  app.all(/^\/api\/academy\/autocheck\/(?:config|orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download))?)?|webhook)$/, (req,res,next)=>{
+  app.all(/^\/api\/academy\/autocheck\/(?:config|orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download|candidate|candidate-pdf|generate-candidate))?)?|webhook)$/, (req,res,next)=>{
     const ctx=academyContext(env,req.hostname);
     if(!stageConfig(env,ctx))return res.sendStatus(404);
     const hook=req.path===autoCheckWebhook;

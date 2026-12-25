@@ -22,6 +22,7 @@ test('mount registers actual stage path with bounded raw middleware, rejects pub
  const express={raw(opts){return (req,res,next)=>{parsed.push(opts);next()}}};
  mod.exports.mountHostingerAcademy(app,express,{...env,HOSTINGER_ACADEMY_TEST_ENABLED:'true',MAIL_TEST_RECIPIENT:'test@example.invalid',ACADEMY_AUTH_SECRET:'x'.repeat(50)});
  const prefix='/api/academy/autocheck/',reg=registrations.find(x=>x.pattern.test(prefix+'webhook'));assert.ok(reg);
+ for(const a of ['candidate','candidate-pdf','generate-candidate'])assert.ok(reg.pattern.test(prefix+'orders/00000000-0000-4000-8000-000000000001/'+a),a);
  function invoke(path,hostname,method,origin){let called=0;const res={code:200,sendStatus(v){this.code=v},status(v){this.code=v;return this},json(v){this.value=v}};reg.handlers[0]({path,hostname,method,get(n){return n==='origin'?origin:undefined}},res,()=>called++);return {res,called}}
  assert.equal(invoke(prefix+'webhook','daninihub.com','POST',null).res.code,404);assert.equal(parsed.length,0);
  assert.equal(invoke(prefix+'orders','gleaming-orangered-crow-58.hostingersite.com','POST','https://evil.invalid').res.code,403);assert.equal(parsed.length,0);
@@ -31,3 +32,12 @@ test('mount registers actual stage path with bounded raw middleware, rejects pub
  assert.equal(registrations.filter(x=>x.pattern.test('/api/academy/projects')).length,1);assert.equal(registrations.filter(x=>x.pattern.test('/api/academy/rfq')).length,1);
 });
 test('private AI candidate review requires independent opt-in and cannot be mounted on production',()=>{assert.equal(stageConfig(env,ctx).config.aiCandidateDeliveryApproved,false);const e={...env,HOSTINGER_AUTOCHECK_AI_CANDIDATE_REVIEW_APPROVED:'true'};assert.equal(stageConfig(e,ctx).config.aiCandidateDeliveryApproved,true);assert.equal(stageConfig(e,ctx).config.aiCandidateApproved,true);assert.equal(stageConfig(e,{...ctx,production:true}),null);});
+test('AI generation requires independent explicit approval and server-only credentials',()=>{
+ const review={...env,HOSTINGER_AUTOCHECK_AI_CANDIDATE_REVIEW_APPROVED:'true'};
+ assert.equal(stageConfig(review,ctx).config.aiCandidateGenerationApproved,false);
+ const approved={...review,HOSTINGER_AUTOCHECK_AI_CANDIDATE_GENERATION_APPROVED:'true',HOSTINGER_AUTOCHECK_OPENROUTER_KEY:'sk-or-v1-fixture',DANINI_TURNSTILE_SECRET:'q'.repeat(48)};
+ assert.equal(stageConfig(approved,ctx).config.aiCandidateGenerationApproved,true);
+ assert.equal(stageConfig({...approved,DANINI_TURNSTILE_SECRET:''},ctx).config.aiCandidateGenerationApproved,false);
+ assert.equal(stageConfig({...approved,HOSTINGER_AUTOCHECK_OPENROUTER_KEY:''},ctx).config.aiCandidateGenerationApproved,false);
+ assert.equal(stageConfig({...approved,HOSTINGER_AUTOCHECK_AI_CANDIDATE_REVIEW_APPROVED:'false'},ctx).config.aiCandidateGenerationApproved,false);
+});

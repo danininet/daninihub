@@ -104,13 +104,18 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
    let prepared;try{prepared=prepareAutoCheckMock(actor,data.input,makeAutoCheckFixtureQuestions(data.input))}catch{return error(400,'invalid_input');}
    const order=await store.create(actor,{...prepared,id:data.draftId,language});return result({order},201);
   }
-  const m=path.match(/^\/api\/academy\/autocheck\/orders\/([0-9a-f-]{36})(?:\/(checkout|download|candidate|candidate-pdf))?$/i);
+  const m=path.match(/^\/api\/academy\/autocheck\/orders\/([0-9a-f-]{36})(?:\/(checkout|download|candidate|candidate-pdf|generate-candidate))?$/i);
   if(!m||!uuid.test(m[1]))return error(404,'not_found');
   const [,id,action]=m;
   if(!action&&method==='GET')return result({order:await store.read(actor,id)});
   if(action==='checkout'&&method==='POST'){
    if(!exact(await json(req,1000),[]))return error(400,'invalid_input');
    return result(await checkout(store,client,config,actor,id));
+  }
+  if(action==='generate-candidate'&&method==='POST'){
+   if(config.aiCandidateApproved!==true||config.aiCandidateGenerationApproved!==true)return error(404,'not_found');
+   if(!exact(await json(req,1000),[]))return error(400,'invalid_input');
+   return result(await store.generateCandidate(actor,id));
   }
   if((action==='candidate'||action==='candidate-pdf')&&method==='GET'){
    if(config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)return error(404,'not_found');

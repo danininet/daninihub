@@ -107,7 +107,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
     return {facts};
    });
    if(!reservation.facts)return reservation;
-   let value;try{value=candidateResult(await candidateProvider.suggest(reservation.facts),reservation.facts.language);}
+   let value;try{value=candidateResult(await candidateProvider.suggest(reservation.facts,owner),reservation.facts.language);}
    catch(e){await tx(pool,async c=>{await load(c,id,config,owner,true);await c.execute('UPDATE '+candidateTable+' SET state=?,result_json=?,updated_at=? WHERE order_id=?',['failed',null,Date.now(),id]);});throw e;}
    return tx(pool,async c=>{
     const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');

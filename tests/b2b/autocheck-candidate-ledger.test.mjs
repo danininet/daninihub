@@ -50,3 +50,17 @@ test('German candidate via existing authenticated staged route returns private J
  assert.equal((await req('candidate',other)).status,404);assert.equal((await req('candidate-pdf',cookie,{...reviewConfig,aiCandidateDeliveryApproved:false})).status,404);assert.equal((await req('candidate',cookie,reviewConfig,'https://daninihub.com')).status,404);
  f.row.state='revoked';assert.equal((await req('candidate')).status,403);assert.equal((await req('candidate-pdf')).status,403);
 });
+test('paid owner can request provider candidate through explicitly enabled private stage route; unpaid/foreign/gate denied',async()=>{
+ const {createHmac}=await import('node:crypto');
+ const {autoCheckSandboxRoute,STAGING_ORIGIN}=await import('../../src/academy/autocheck-sandbox-route.mjs');
+ const f=fixture('pending','de'), secret='qa-secret-'.repeat(8),cookie='a'.repeat(64),other='b'.repeat(64),hash=createHmac('sha256',secret).update('session:'+cookie).digest('hex');
+ const env={ACADEMY_AUTH_ENABLED:'true',ACADEMY_AUTH_SECRET:secret,SITE_ORIGIN:STAGING_ORIGIN,DANINI_TURNSTILE_SITEKEY:'fixture',DANINI_TURNSTILE_SECRET:'fixture',BREVO_API_KEY:'fixture',DANINI_BREVO_SENDER:'fixture',ACADEMY_INVITE_ONLY:'true',MAIL_TEST_RECIPIENT:'fixture@example.invalid',DANINI_DB:{prepare(){return {bind(h){return {first:async()=>({user_id:h===hash?actor.userId:id})}}}}}};
+ const conf={...config,aiCandidateDeliveryApproved:true,aiCandidateGenerationApproved:true,fixtureOnly:true,taxApproved:true,taxMode:'none'};
+ const req=(c=conf,t=cookie,body={})=>autoCheckSandboxRoute(new Request(STAGING_ORIGIN+'/api/academy/autocheck/orders/'+id+'/generate-candidate',{method:'POST',headers:{origin:STAGING_ORIGIN,'content-type':'application/json',cookie:'danini_academy_session='+t},body:JSON.stringify(body)}),env,{store:f.store(),client:{},config:c});
+ assert.equal((await req({...conf,aiCandidateGenerationApproved:false})).status,404);
+ assert.equal((await req()).status,403);assert.equal(f.calls(),0);
+ f.row.state='paid';assert.equal((await req(conf,other)).status,404);assert.equal(f.calls(),0);
+ assert.equal((await req(conf,cookie,{ownerId:id})).status,400);
+ const first=await req();assert.equal(first.status,200);assert.equal((await first.json()).state,'complete');
+ assert.equal((await req()).status,200);assert.equal(f.calls(),1);
+});

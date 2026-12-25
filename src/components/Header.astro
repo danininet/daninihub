@@ -18,10 +18,10 @@ const altSlug = (language: "de" | "sr") => {
 };
 const navItems = [
   { href: home, label: isDe ? "Startseite" : "Početna", active: !slug },
+  { href: home + "wissen/produkte/", label: isDe ? "Produkte & Leistungen" : "Proizvodi i usluge", active: slug === "wissen/produkte" },
   { href: home + "akademija/", label: isDe ? "DANINI Akademie" : "DANINI Akademija", active: slug === "akademija" },
   { href: home + "business/", label: "DANINI Business", active: slug === "business" },
   { href: home + "auto-check/", label: "AutoDanini", active: slug === "auto-check" },
-  { href: home + "wissen/produkte/", label: isDe ? "Produkte" : "Proizvodi", active: slug === "wissen/produkte" },
   { href: home + "wissen/", label: isDe ? "Wissen & Ratgeber" : "Vodiči i saveti", active: slug.startsWith("wissen") && !["wissen/produkte", "wissen/partner"].includes(slug) },
   { href: home + "wissen/partner/", label: isDe ? "Partner" : "Saradnja", active: slug === "wissen/partner" },
   { href: home + "akademija/builder/#account", label: isDe ? "Mein DANINI" : "Moj DANINI", active: slug === "akademija/builder" }
@@ -38,7 +38,7 @@ const secondaryItems = [
       <span class="brand-lockup"><img class="brand-logo" src={daniniBrandLogo} width="360" height="120" alt="DANINI" decoding="async" /><small>{isDe?"KI-BILDUNG · BUSINESS · AUTO":"AI EDUKACIJA · POSLOVANJE · AUTO"}</small></span>
     </a>
     <nav class="business-nav" aria-label={isDe ? "Hauptnavigation" : "Glavna navigacija"}>
-      {navItems.map(item => <a href={item.href} class:list={{"nav-account": item.href.endsWith("#account")}} aria-current={item.active ? "page" : undefined}>{item.label}</a>)}
+      {navItems.map(item => <a href={item.href} class:list={{"nav-account": item.href.endsWith("#account"), "nav-products": item.href.endsWith("wissen/produkte/")}} aria-current={item.active ? "page" : undefined}>{item.label}</a>)}
       <details class="nav-more">
         <summary>{isDe ? "Mehr" : "Više"}</summary>
         <div class="nav-more-links">{secondaryItems.map(item => <a href={item.href} aria-current={item.active ? "page" : undefined}>{item.label}</a>)}</div>
@@ -85,4 +85,5 @@ const secondaryItems = [
 .danini-header .business-nav .nav-account[aria-current="page"]{color:#facc15}
 .nav-more{position:relative;min-width:0}.nav-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;color:#e8f1f6;font-weight:680;font-size:.78rem;list-style:none;padding:0 6px}.nav-more summary::-webkit-details-marker{display:none}.nav-more summary::after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px}.nav-more[open] summary::after{transform:rotate(225deg);margin-top:4px}.nav-more summary:focus-visible{outline:2px solid #facc15;outline-offset:3px}.nav-more-links{position:absolute;right:0;top:100%;min-width:170px;padding:6px;background:#10293b;border:1px solid #456274;border-radius:10px;z-index:25;box-shadow:0 14px 28px #07111b66}.danini-header .business-nav .nav-more-links a{display:flex;padding:7px 12px;white-space:normal;justify-content:flex-start;border-radius:6px}.nav-more-links a:hover{background:#193a4c}
 @media(max-width:700px){.nav-more summary{background:#15293b;border:1px solid #2b4254;border-radius:8px}.nav-more-links{min-width:150px}}
+.danini-header .business-nav .nav-products{background:#facc15;color:#142539;border:1px solid #facc15;border-radius:8px;padding:8px 10px;justify-content:center;text-align:center;white-space:normal;font-weight:820;text-decoration:none;line-height:1.2}.danini-header .business-nav .nav-products[aria-current="page"],.danini-header .business-nav .nav-products:hover{color:#142539;background:#f9dd69;text-decoration:underline}.danini-header .business-nav .nav-products:focus-visible{outline:3px solid white;outline-offset:2px;color:#142539}
 </style>

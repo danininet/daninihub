@@ -9,11 +9,11 @@ const { locale } = Astro.props as { locale: Locale };
 const de = locale === "de";
 const offerings = de ? [
   {title:"Geschäftsanfragen",desc:"Fehlende Angaben klären und einen deutschen Antwort- oder Angebotsentwurf erstellen.",output:"Kostenloser Entwurf zum Prüfen und Kopieren. Kein automatischer Versand.",href:"#offer-draft",cta:"Anfrage vorbereiten"},
-  {title:"Öffentliche Ausschreibungen",desc:"Die allgemeine Bereitschaft Ihres Unternehmens anhand von fünf Fragen einschätzen.",output:"Orientierung, keine rechtliche Eignungsprüfung für eine konkrete Ausschreibung.",href:"#tender-quick-audit",cta:"Grundcheck starten"},
+  {title:"Vorbereitung auf öffentliche Ausschreibungen",desc:"Prüfen Sie in fünf Fragen, welche Unterlagen und Kapazitäten Ihr Unternehmen bereits hat.",output:"Konkrete Checkliste offener Nachweise und nächster Schritte. Kostenlos, keine Prüfung einer konkreten Ausschreibung.",href:"#tender-quick-audit",cta:"Dokumente und Kapazität prüfen"},
   {title:"Digitalisierung kleiner Unternehmen",desc:"Einen Geschäftsprozess strukturieren und die nächsten Arbeitsschritte vorbereiten.",output:"Lern- und Arbeitsbereich in der bestehenden DANINI Akademie.",href:"/de/akademija/",cta:"Akademie öffnen"}
 ] : [
   {title:"Poslovni upiti",desc:"Razjasnite podatke koji nedostaju i pripremite nacrt odgovora ili ponude na nemačkom.",output:"Besplatan nacrt za proveru i kopiranje. Bez automatskog slanja.",href:"#offer-draft",cta:"Pripremi odgovor"},
-  {title:"Javne nabavke i tenderi",desc:"Procenite opštu spremnost firme pomoću pet pitanja.",output:"Orijentaciona samoprocena, ne pravna potvrda podobnosti za konkretan tender.",href:"#tender-quick-audit",cta:"Proveri osnovnu spremnost"},
+  {title:"Priprema za javne nabavke",desc:"Odgovorite na pet pitanja o dokumentaciji, referencama i kapacitetima svoje firme.",output:"Besplatna lista dokaza koje treba prikupiti ili proveriti. Nije analiza konkretnog tendera.",href:"#tender-quick-audit",cta:"Proverite dokumente i kapacitete"},
   {title:"Digitalizacija malih firmi",desc:"Strukturirajte poslovni proces i pripremite naredne radne korake.",output:"Edukativni i radni prostor u postojećoj DANINI Akademiji.",href:"/sr/akademija/",cta:"Otvori Akademiju"}
 ];
 const learningExamples = de ? [
@@ -125,11 +125,11 @@ const learningExamples = de ? [
   <section class="b-section b-extra" data-tender-demo-entry aria-labelledby="tender-demo-title">
     <div class="wrap tender-demo-layout">
       <div>
-      <h2 id="tender-demo-title">{de?"Öffentliche Aufträge in Deutschland: Vorbereitung verstehen":"Javne nabavke u Nemačkoj: razumite pripremu ponude"}</h2>
-      <p>{de?"Unser frei zugänglicher Leitfaden und der achtseitige Demo-Bericht zeigen anhand eines fiktiven Beispiels, wie Anforderungen, Nachweise und Risiken strukturiert werden. Der Leitfaden und Bericht sind auf Serbisch.":"Besplatan vodič i osmostranični Demo PDF na simuliranom primeru prikazuju kako se strukturiraju zahtevi, dokazi i rizici tendera."}</p>
+      <h2 id="tender-demo-title">{de?"Beispiel: So sieht eine Prüfung der Vergabeunterlagen aus":"Primer: kako se priprema dokumentacija za javnu nabavku"}</h2>
+      <p>{de?"Der achtseitige Beispielbericht enthält eine Anforderungsmatrix, offene Nachweise und einen Fragenentwurf an den Auftraggeber. Bericht und ausführlicher Leitfaden sind auf Serbisch; der Fall ist fiktiv.":"Primer izveštaja na osam strana sadrži pregled zahteva, nedostajućih dokaza i nacrt pitanja za naručioca. Prikazan je izmišljeni slučaj, ne analiza stvarne nabavke."}</p>
       <ul><li><a hreflang="sr" href="/sr/wissen/javne-nabavke-nemacka-balkan-vodic/">{de?"Leitfaden (Serbisch) lesen":"Pročitaj vodič"} →</a></li><li><a hreflang="sr" href="/sr/wissen/javne-nabavke-nemacka-balkan-vodic/demo.pdf">{de?"Demo PDF (Serbisch) herunterladen":"Preuzmi Demo PDF bez registracije"} →</a></li></ul>
-      <p>{de?"Individuelle Analysen und Benachrichtigungen sind derzeit nicht im Verkauf. Freiwilliges Feedback hilft uns, die Lernmaterialien zu verbessern.":"Individualne analize i obaveštenja trenutno nisu u prodaji. Dobrovoljne povratne informacije pomažu unapređenju edukativnih materijala."}</p>
-      <a class="b-extra-link" href="#anfrage">{de?"Feedback zu den Lernmaterialien senden":"Pošalji utisak o edukativnim materijalima"} →</a>
+      <p>{de?"Individuelle Analysen und automatische Benachrichtigungen sind noch nicht bestellbar. Starten Sie jetzt den kostenlosen Grundcheck Ihrer eigenen Unterlagen.":"Individualne analize i automatska obaveštenja još nisu dostupni za kupovinu. Za svoju firmu odmah možete da koristite besplatnu osnovnu proveru."}</p>
+      <a class="b-extra-link" href="#tender-quick-audit">{de?"Eigene Checkliste erstellen":"Napravi svoju listu pripreme"} →</a>
       </div>
       <figure class="tender-demo-visual"><img src="/images/DANINI_Kartica_06_B2B_Sourcing_I_Preuzimanje.jpg" alt={de?"Illustration zur grenzüberschreitenden Geschäftsvorbereitung":"Ilustracija pripreme prekograničnog poslovanja"} width="960" height="560" loading="lazy" decoding="async"/><figcaption>{de?"Symbolbild, keine Kundenreferenz.":"Ilustracija, nije referenca klijenta."}</figcaption></figure>
     </div>
@@ -197,6 +197,6 @@ const learningExamples = de ? [
 .b-demo-document b{font-size:.9rem;color:#243b52;line-height:1.55;font-weight:600;overflow-wrap:anywhere}
 .b-demo-document small{color:#51687c;line-height:1.5}
 @media(max-width:900px){.b-demo-grid{grid-template-columns:1fr}}
-.tender-demo-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,0.8fr);gap:clamp(20px,4vw,48px);align-items:center}.tender-demo-layout>div{min-width:0}.tender-demo-layout :is(p,li){color:#334155}.tender-demo-layout a{color:#075e58;text-decoration:underline;text-underline-offset:3px}.tender-demo-visual{margin:0;min-width:0}.tender-demo-visual img{width:100%;height:auto;display:block;border-radius:12px}.tender-demo-visual figcaption{font-size:.82rem;color:#475569;margin-top:8px}@media(max-width:850px){.tender-demo-layout{grid-template-columns:minmax(0,1fr)}}
+.tender-demo-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,0.8fr);gap:clamp(20px,4vw,48px);align-items:center}.tender-demo-layout>div{min-width:0}.tender-demo-layout :is(p,li){color:#243b52;line-height:1.7}.tender-demo-layout li a{display:inline-flex;align-items:center;min-height:44px;font-weight:750}.tender-demo-layout h2{color:#102238}.tender-demo-layout a{color:#075e58;text-decoration:underline;text-underline-offset:3px}.tender-demo-visual{margin:0;min-width:0}.tender-demo-visual img{width:100%;height:auto;display:block;border-radius:12px}.tender-demo-visual figcaption{font-size:.82rem;color:#475569;margin-top:8px}@media(max-width:850px){.tender-demo-layout{grid-template-columns:minmax(0,1fr)}}
 .business-editorial{position:relative;margin:0 0 20px;border-radius:10px;overflow:hidden}.business-editorial img{display:block;width:100%;height:clamp(150px,17vw,230px);object-fit:cover}.business-editorial figcaption{position:absolute;bottom:7px;right:7px;color:white;background:#152f40e0;font-size:.68rem;padding:4px 8px;border-radius:5px}
 </style>

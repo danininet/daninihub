@@ -18,3 +18,10 @@ body{background:#fbfcfe}.head{padding-block:18px}.hero{padding-block:48px 28px}.
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 .sample-next{margin-top:18px}.form-options summary{cursor:pointer;margin:8px 0;font-weight:650}
+
+/* Clear product access before process detail. */
+.head nav .nav-products{background:#f9cf45;color:#182033;padding:7px 10px;border-radius:7px}
+.hero-example{font-size:14px;color:#164e64;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+.ready-offer{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:24px;background:#fff;border:2px solid #29705e;border-radius:16px;margin:20px 0 24px}
+.ready-offer h3{margin:0 0 8px;font-size:clamp(23px,3vw,31px)}.ready-offer p{margin:0;max-width:70ch;color:#37485a}.ready-offer .ready-kicker{font-size:.76rem;letter-spacing:.08em;font-weight:850;color:#205c4e;margin-bottom:8px}.ready-offer .btn{flex:none}.paid-intro{font-weight:750;color:#35465a;margin:22px 0 12px}.plan .product-price{font-size:1rem;font-weight:750;line-height:1.35;color:#46566b}
+@media(max-width:850px){.ready-offer{flex-direction:column;align-items:flex-start}}@media(max-width:560px){.head nav{display:grid;grid-template-columns:1fr 1fr;gap:9px}.head nav a{text-align:center}.ready-offer{padding:18px}.ready-offer .btn{width:100%}}

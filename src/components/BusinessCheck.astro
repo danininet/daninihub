@@ -1,0 +1,77 @@
+---
+import type { Locale } from "../lib/content";
+import DaniniIcon from "./DaniniIcon.astro";
+import { observations, reportLimit } from "../lib/business-check.mjs";
+const {locale}=Astro.props as {locale:Locale};
+const de=locale==="de";
+const options=[
+ {value:"unknown",label:de?"Nicht geprüft / unbekannt":"Nije provereno / nepoznato"},
+ {value:"yes",label:de?"Ja":"Da"},
+ {value:"partial",label:de?"Teilweise":"Delimično"},
+ {value:"no",label:de?"Nein":"Ne"}
+];
+---
+<section id="business-check" aria-labelledby="bc-title" class="bc-check-section">
+ <div class="wrap bc-check-wrap">
+  <header class="bc-check-header">
+    <div><p class="bc-check-kicker">DANINI BUSINESS · <DaniniIcon name="search" size={20}/> {de?"KOSTENLOSER DIGITAL-CHECK":"BESPLATNA DIGITALNA PROVERA"}</p>
+    <h2 id="bc-title">{de?"Wo können Sie Ihren digitalen Auftritt verbessern?":"Gde možete unaprediti digitalno prisustvo firme?"}</h2>
+    <p>{de?"Prüfen Sie acht Bereiche Ihrer digitalen Präsenz und optional den HTML-Quelltext einer öffentlichen Seite. Sie erhalten konkrete nächste Schritte und einen Bericht zum Download. Ohne Registrierung, generative KI oder Übermittlung der Prüfdaten.":"Proverite osam oblasti digitalnog prisustva i, po želji, HTML izvor jedne javne stranice. Dobijate konkretne sledeće korake i izveštaj za preuzimanje. Bez registracije, generativne AI ili slanja podataka za proveru."}</p></div>
+    <aside class="bc-check-summary"><DaniniIcon name="document" size={34}/><strong>{de?"13 Prüfpunkte":"13 tačaka provere"}</strong><span>{de?"8 eigene Beobachtungen + 5 optionale Quelltextmerkmale":"8 sopstvenih zapažanja + 5 opcionih stavki iz HTML izvora"}</span><small>{de?"Regelbasiert · keine Live-Websiteanalyse":"Po pravilima · nije provera sajta uživo"}</small></aside>
+  </header>
+  <div data-business-check data-locale={locale}>
+    <form class="bc-check-form">
+      <h3>{de?"1. Was wissen Sie bereits?":"1. Šta već znate?"}</h3>
+      <p>{de?"Wenn Sie einen Punkt noch nicht überprüft haben, belassen Sie ihn auf „Nicht geprüft“. Fehlende Informationen werden nicht als Fehler gewertet.":"Ako neku stavku još niste proverili, ostavite „Nije provereno“. Nepoznati podaci se ne računaju kao greške."}</p>
+      <div class="bc-check-fields">{observations.map((q,i)=><label class="bc-check-field"><span>{i+1}. {q.question[locale]}</span><select data-bc-answer aria-label={q.question[locale]}>{options.map(option=><option value={option.value}>{option.label}</option>)}</select></label>)}</div>
+      <div class="bc-check-source">
+        <h3>{de?"2. Optional: öffentliche HTML-Quelle untersuchen":"2. Opciono: pregled javnog HTML izvora"}</h3>
+        <p>{de?"Öffnen Sie Ihre öffentliche Angebotsseite, zeigen Sie den Seitenquelltext an (am Desktop meist Strg+U), kopieren Sie den vollständigen HTML-Text und fügen Sie ihn hier ein. Nur öffentlich verfügbaren Quelltext verwenden, keine vertraulichen Inhalte oder Daten Dritter.":"Otvorite javnu prodajnu stranicu, prikažite izvor stranice (na računaru obično Ctrl+U), kopirajte ceo HTML tekst i nalepite ga ovde. Koristite samo javno dostupan izvor, bez poverljivih sadržaja ili ličnih podataka drugih."}</p>
+        <label for="bc-source" class="bc-check-label">{de?"Vollständiger HTML-Quelltext (optional, max. 200.000 Zeichen)":"Kompletan HTML izvor (opciono, najviše 200.000 znakova)"}</label>
+        <textarea id="bc-source" data-bc-source maxlength="200000" rows="5" spellcheck="false" autocomplete="off" placeholder="&lt;html&gt;...&lt;/html&gt;"></textarea>
+        <small>{de?"Nur fünf HTML-Merkmale werden geprüft; die Website wird nicht aufgerufen. Eingefügter Code wird nicht ausgeführt oder gespeichert.":"Proverava se samo pet HTML stavki; sajt se ne poziva. Uneti kod se ne izvršava niti čuva."}</small>
+      </div>
+      <div class="bc-check-actions"><button data-bc-evaluate type="submit" disabled>{de?"Digital-Check auswerten":"Izračunaj digitalnu proveru"}</button><button type="reset">{de?"Zurücksetzen":"Poništi"}</button></div>
+      <noscript>{de?"JavaScript ist für die lokale Auswertung erforderlich.":"Za lokalnu procenu potreban je JavaScript."}</noscript>
+    </form>
+    <p data-bc-notice role="status" aria-live="polite"></p>
+    <section class="bc-check-results" data-bc-result hidden aria-labelledby="bc-result-title">
+      <p class="bc-check-kicker">DANINI · BUSINESS CHECK · {de?"ERGEBNIS":"REZULTAT"}</p>
+      <h3 id="bc-result-title" tabindex="-1">{de?"Ihr digitaler Maßnahmenplan":"Vaš plan digitalnih unapređenja"}</h3>
+      <p class="bc-check-coverage" data-bc-coverage></p>
+      <p>{reportLimit[locale]}</p>
+      <h4>{de?"Empfohlene Maßnahmen nach Priorität":"Preporučene aktivnosti po prioritetu"}</h4>
+      <ol data-bc-priorities></ol>
+      <h4>{de?"Noch zu prüfen":"Još proveriti"}</h4>
+      <ul data-bc-unknown></ul>
+      <h4>{de?"Alle Ergebnisse mit Herkunft":"Svi rezultati sa poreklom podataka"}</h4>
+      <ul data-bc-checks></ul>
+      <div class="bc-check-actions"><button type="button" data-bc-download disabled><DaniniIcon name="download" size={19}/> {de?"Bericht als TXT":"Izveštaj kao TXT"}</button><button type="button" data-bc-print>{de?"Drucken / als PDF speichern":"Odštampaj / sačuvaj kao PDF"}</button></div>
+      <aside class="bc-check-next">
+        <strong>{de?"Nächster Schritt: Ihren Anfrageprozess verbessern":"Naredni korak: unapredite proces poslovnih upita"}</strong>
+        <p>{de?"Testen Sie jetzt den vorhandenen Anfrage- und Angebotsentwurf. Ein erweiterter Business Audit (individuelle Analyse und Maßnahmenplan) ist vorgesehen; derzeit nicht bestellbar.":"Isprobajte postojeći alat za pripremu upita i ponuda. Napredni Business Audit (individualna analiza i plan mera) je predviđen; trenutno nije dostupan za kupovinu."}</p>
+        <a href="#offer-draft">{de?"Anfrage und Angebot vorbereiten":"Pripremi upit i ponudu"} →</a>
+        <a href={`/${locale}/wissen/produkte/#planned`}>{de?"Geplante kommerzielle Leistungen ansehen":"Pogledaj planirane komercijalne usluge"} →</a>
+      </aside>
+    </section>
+  </div>
+ </div>
+</section>
+<script>
+ import "../lib/business-check-client.mjs";
+</script>
+<style>
+.bc-check-section{background:#e8f2f1;color:#182f42;padding:clamp(44px,6vw,80px) 0;color-scheme:light;scroll-margin-top:6rem;--danini-muted:#334155}
+.bc-check-wrap{max-width:1120px;min-width:0}.bc-check-header{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.65fr);gap:clamp(18px,4vw,36px);align-items:center;margin-bottom:28px}.bc-check-header h2{color:#112c3e;max-width:26ch}.bc-check-section p,.bc-check-section small{color:#334155}.bc-check-section .bc-check-kicker{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:.76rem;letter-spacing:.07em;color:#07584f;font-weight:850}.bc-check-summary{display:grid;gap:10px;justify-items:start;padding:24px;border:1px solid #9cbfc3;border-radius:16px;background:white;color:#0b514d}.bc-check-summary strong{font-size:clamp(1.45rem,3vw,2.1rem);color:#163b52}.bc-check-summary span{font-weight:700;color:#25445a}.bc-check-summary small{color:#40566a}.bc-check-form,.bc-check-results{border:1px solid #b6d0d4;border-radius:16px;background:white;padding:clamp(18px,4vw,34px);min-width:0}.bc-check-section h3,.bc-check-section h4{color:#18364a;margin-bottom:12px}.bc-check-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0 30px}.bc-check-field{display:flex;flex-direction:column;justify-content:space-between;border:1px solid #d5e0e5;border-radius:10px;padding:13px 15px;gap:10px;color:#213d50;font-weight:700;min-width:0;background:#f8fafc}.bc-check-field select,.bc-check-source textarea{width:100%;min-width:0;background:#fff;color:#18364a;border:1px solid #78929e;border-radius:8px;min-height:44px;padding:10px 12px;font:inherit}.bc-check-field select{font-size:.92rem;font-weight:500}.bc-check-source{border-top:1px solid #d5e0e5;padding-top:24px}.bc-check-label{color:#213d50;display:block;font-weight:700;margin-bottom:8px}.bc-check-source textarea{resize:vertical;display:block;max-height:350px}.bc-check-source small{display:block;margin-top:8px}.bc-check-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.bc-check-actions button{background:#07584f;color:white;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:12px 18px;font:inherit;font-weight:800;border:1px solid #07584f;border-radius:9px;cursor:pointer}.bc-check-actions button[type=reset],.bc-check-actions button[data-bc-print]{background:white;color:#07584f}.bc-check-actions button:disabled{background:#e2e8f0;color:#475569;border-color:#94a3b8;cursor:not-allowed}.bc-check-section :is(button,select,textarea,a):focus-visible{outline:3px solid #175e8c;outline-offset:3px}.bc-check-section [data-bc-notice]{color:#14574f;font-weight:700;margin:14px 0}.bc-check-results[hidden]{display:none}.bc-check-coverage{background:#e7f2ef;border-left:4px solid #086357;color:#133b38!important;font-weight:850;padding:13px}.bc-check-results :global(li){padding:10px 3px;color:#243b52;border-bottom:1px solid #dfe7ed;overflow-wrap:anywhere;break-inside:avoid}.bc-check-results :global(li strong){display:block;color:#193b50}.bc-check-results :global(li span){display:block;color:#334155;font-size:.9rem;margin-top:4px}.bc-check-next{background:#e8f2f1;border-radius:10px;padding:18px;margin-top:24px}.bc-check-next a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;color:#07584f;font-weight:800;margin-right:18px}.bc-check-next strong{color:#17394a}
+@media(max-width:720px){.bc-check-header,.bc-check-fields{grid-template-columns:1fr}.bc-check-actions button{flex:1 1 190px}.bc-check-next a{margin-right:0;display:flex}}
+@media print{
+ :global(html.business-check-print body){background:white!important;color:black!important}
+ :global(html.business-check-print body > :not(main)), :global(html.business-check-print main > :not(#business-check)){display:none!important}
+ .bc-check-section{background:white!important;padding:0!important;color:black!important}
+ .bc-check-header,.bc-check-form,[data-bc-notice],.bc-check-actions,.bc-check-next{display:none!important}
+ .bc-check-results{border:0!important;padding:0!important;background:white!important}
+ .bc-check-results :global(li){break-inside:avoid}
+ .bc-check-results h4{break-after:avoid}
+ .bc-check-coverage{background:white!important;border-left-color:#334155!important}
+}
+</style>

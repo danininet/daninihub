@@ -141,3 +141,17 @@ test('Starter Pack uses the same real InnoDB account/order ledger, verifies SKU 
  await assert.rejects(pc().download(actualActor,id),{code:'entitlement_required'});
  await assert.rejects(pc().verifyPay(id,client,signed({...event,id:'evt_late_'+id})),{code:'revoked'});
 });
+
+test('same account recovers paid order after new browser login and never sees other owners or Starter Pack orders',async()=>{
+ const x=await prepare(tokenA,'sr','RECOVER EXISTING GOLF'),y=await prepare(tokenB,'de','OTHER PRIVATE MERCEDES');
+ const f=fixture(x.order);await store.verifyPay(x.order.id,f.client,signed(f.e));
+ await pool.end();await setup();
+ const alice=await authenticate(request(tokenA),env),bob=await authenticate(request(tokenB),env);
+ const aa=await store.listRecent(alice),bb=await store.listRecent(bob);
+ const recovered=aa.find(o=>o.id===x.order.id);
+ assert.equal(recovered.status,'paid');assert.equal(recovered.language,'sr');assert.deepEqual(Object.keys(recovered).sort(),['createdAt','id','language','status']);
+ assert.ok(!aa.some(o=>o.id===y.order.id));assert.ok(!bb.some(o=>o.id===x.order.id));assert.ok(bb.some(o=>o.id===y.order.id));
+ assert.ok(aa.length<=20&&bb.length<=20);
+ await store.verifyRefund(x.order.id,f.client,signed(f.refund()));
+ assert.equal((await store.listRecent(alice)).find(o=>o.id===x.order.id).status,'revoked');
+});

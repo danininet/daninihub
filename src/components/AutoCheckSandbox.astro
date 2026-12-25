@@ -11,6 +11,11 @@ const de = locale === "de";
   <p>{de ? "Nur fiktive Fahrzeugdaten verwenden. Keine echte Zahlung oder Bestellung. Der Test prüft die sichere Zahlung und PDF-Auslieferung. KI-Kandidaten nur bei gesonderter Testfreigabe." : "Koristi samo izmišljene podatke o vozilu. Nema stvarne naplate ni narudžbine usluge. Test proverava bezbedno plaćanje i PDF isporuku. AI kandidat samo uz zasebno testno odobrenje."}</p>
   <p data-status role="status" aria-live="polite"></p>
   <a data-login hidden class="button secondary" href={`/${locale}/akademija/builder/#account`}>{de ? "Mit vorhandenem Testkonto anmelden" : "Prijavi se postojećim testnim nalogom"}</a>
+  <div data-history hidden class="ac-actions">
+   <button data-history-load type="button" class="button secondary">{de?"Meine letzten Testvorgänge":"Moji poslednji testni predmeti"}</button>
+   <select data-history-select hidden aria-label={de?"Gespeicherte Testvorgänge":"Sačuvani testni predmeti"}></select>
+   <button data-history-open hidden type="button" class="button secondary">{de?"Vorgang öffnen":"Otvori predmet"}</button>
+  </div>
   <form hidden data-form autocomplete="off">
    <fieldset>
     <legend>{de ? "Angaben zum fiktiven Kauf" : "Podaci o izmišljenoj kupovini"}</legend>

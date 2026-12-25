@@ -105,6 +105,10 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
   if(method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==STAGING_ORIGIN)return error(403,'invalid_origin');
   const actor=await authenticate(req,env);
   if(path===P+'config'&&method==='GET')return result({enabled:true,mode:'sandbox',fixtureOnly:true,...(config.aiCandidateApproved===true&&config.aiCandidateGenerationApproved===true&&config.aiCandidateDeliveryApproved===true?{candidateGenerationEnabled:true}:{})});
+  if(path===P+'orders'&&method==='GET'){
+   if(u.search)return error(400,'invalid_input');
+   return result({orders:await store.listRecent(actor)});
+  }
   if(path===P+'orders'&&method==='POST'){
    const data=await json(req);
    if(!exact(data,['draftId','input'])||typeof data.draftId!=='string'||!uuid.test(data.draftId)||(!exact(data.input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers'])&&!exact(data.input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers','sector','parts'])))return error(400,'invalid_input');

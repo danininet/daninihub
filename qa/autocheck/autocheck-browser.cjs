@@ -26,6 +26,7 @@ async function run(browser,locale,width){
    if(u.origin===publicHost){publicApi++;return route.fulfill({status:404})}
    apiCalls.push(p);
    if(p===api+'config')return route.fulfill({status:configStatus,json:{enabled:true,mode:'sandbox',fixtureOnly:true,...(candidateEnabled?{candidateGenerationEnabled:true}:{})}});
+   if(p===api+'orders'&&route.request().method()==='GET')return route.fulfill({status:200,json:{orders:[{id,language:locale,status:state,createdAt:1766664000000}]}});
    if(p===api+'orders'&&route.request().method()==='POST'){creates++;const b=route.request().postDataJSON();assert.equal(b.input.language,locale);assert.equal(b.input.priceCents,890000);assert.equal(b.input.answers.documents,null);return route.fulfill({status:201,json:{order:order()}})}
    if(p===api+'orders/'+id+'/checkout'){checkoutCalls++;return route.fulfill({status:200,json:{sessionId:session,url:'https://checkout.stripe.com/g/pay/'+session+'#fixture'}})}
    if(p===api+'orders/'+id+'/generate-candidate'){assert.equal(state,'paid');assert.deepEqual(route.request().postDataJSON(),{});candidateCalls++;return route.fulfill({status:200,json:{state:'complete'}})}
@@ -48,6 +49,13 @@ async function run(browser,locale,width){
  await panel.locator('button[type=submit]').click();await expect(panel.locator('[data-order]')).toBeVisible();await expect(panel.locator('[data-download]')).toBeHidden();assert.equal(creates,1);
  await panel.locator('[data-checkout]').click();await page.waitForURL('https://checkout.stripe.com/g/pay/'+session+'#fixture');await page.locator('[data-provider-return]').click();await page.waitForURL(/checkout=returned/);await expect(panel.locator('[data-order]')).toBeVisible();await expect(panel.locator('[data-download]')).toBeHidden();assert.equal(checkoutCalls,1);assert.equal(creates,1);
  state='paid';await panel.locator('[data-refresh]').click();await expect(panel.locator('[data-download]')).toBeVisible();assert.equal(await panel.locator('[data-download]').getAttribute('href'),api+'orders/'+id+'/download');
+ // Simulate reopening on another browser: no payment-return URL or sessionStorage.
+ await page.evaluate(()=>sessionStorage.clear());await page.goto(stage+'/'+locale+'/auto-check/');
+ await expect(panel.locator('form')).toBeVisible();await panel.locator('[data-history-load]').click();
+ await expect(panel.locator('[data-history-select]')).toBeVisible();
+ await expect(panel.locator('[data-history-select]')).toHaveValue(id);
+ await panel.locator('[data-history-open]').click();await expect(panel.locator('[data-download]')).toBeVisible();
+ assert.equal(creates,1);assert.equal(checkoutCalls,1);
  candidateEnabled=true;await page.reload();await expect(panel.locator('[data-candidate-download]')).toBeVisible();await expect(panel.locator('[data-download]')).toBeHidden();assert.equal(await panel.locator('[data-candidate-download]').getAttribute('href'),api+'orders/'+id+'/candidate-pdf');assert.equal(candidateCalls,1);
  state='revoked';await panel.locator('[data-refresh]').click();await expect(panel.locator('[data-download]')).toBeHidden();await expect(panel.locator('[data-candidate-download]')).toBeHidden();assert.equal(candidateCalls,1);
  // Test panel fits mobile width; no horizontal overflow in the panel.

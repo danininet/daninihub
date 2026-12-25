@@ -188,6 +188,13 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
     await c.execute('UPDATE '+orderTable+' SET session_id=?,updated_at=? WHERE id=? AND owner_user_id=?',[sessionId,Date.now(),id,owner]);return {...publicStatus(await load(c,id,config,owner)),sessionId};
    });
   },
+  // Private recovery from a different browser/session. Never return listing
+  // content or provider IDs, and do not accept caller-supplied identity/SKU.
+  async listRecent(actor){
+   const owner=principal(actor);
+   const [rows]=await pool.execute('SELECT id,language,state,created_at FROM '+orderTable+' WHERE owner_user_id=? AND sku=? AND account_id=? AND price_id=? AND amount_cents=? AND currency=? ORDER BY created_at DESC,id DESC LIMIT 20',[owner,product.sku,config.account,config.priceId,product.amount,'eur']);
+   return rows.map(r=>({id:r.id,language:r.language,status:r.state,createdAt:Number(r.created_at)}));
+  },
   async read(actor,id){return publicStatus(await load(pool,id,config,principal(actor)));},
   async result(actor,id){const o=await load(pool,id,config,principal(actor));if(o.status!=='paid')fail('entitlement_required');return o.report;},
   async download(actor,id,assets){

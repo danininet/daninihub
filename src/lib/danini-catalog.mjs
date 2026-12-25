@@ -9,8 +9,8 @@ export const plannedCatalog = [
       "de": "AutoDanini Kaufvorbereitung · Serbisch"
     },
     "description": {
-      "sr": "Paket na srpskom za pripremu kupovine i dokumentacije.",
-      "de": "Kaufvorbereitung und Dokumentenübersicht auf Serbisch."
+      "sr": "Nemojte putovati u Nemačku bez jasnih pitanja i spiska dokumenata koje treba tražiti.",
+      "de": "Klären Sie vor der Anreise, welche Fragen und Unterlagen Sie benötigen – auf Serbisch."
     }
   },
   {
@@ -22,8 +22,8 @@ export const plannedCatalog = [
       "de": "AutoDanini Kaufvorbereitung · Deutsch"
     },
     "description": {
-      "sr": "Paket na nemačkom za pripremu kupovine i dokumentacije.",
-      "de": "Kaufvorbereitung und Dokumentenübersicht auf Deutsch."
+      "sr": "Pripremite razgovor o ceni, stanju i dokumentima na nemačkom, pre nego što platite kaparu.",
+      "de": "Bereiten Sie Preis-, Zustands- und Dokumentenfragen vor, bevor Sie eine Anzahlung leisten."
     }
   },
   {
@@ -35,8 +35,8 @@ export const plannedCatalog = [
       "de": "AutoCheck · ein Inserat"
     },
     "description": {
-      "sr": "Strukturisan pregled informacija, nedostajućih dokaza i pitanja za prodavca.",
-      "de": "Strukturierte Übersicht zu Angaben, fehlenden Nachweisen und Verkäuferfragen."
+      "sr": "Pre kapare razdvojte podatke iz oglasa od tvrdnji koje treba dokazati i odlučite šta još da proverite.",
+      "de": "Unterscheiden Sie vor der Anzahlung Angaben im Inserat von offenen Nachweisen und entscheiden Sie, was noch zu klären ist."
     }
   },
   {
@@ -48,8 +48,8 @@ export const plannedCatalog = [
       "de": "Vergleich von zwei Fahrzeugangeboten"
     },
     "description": {
-      "sr": "Uporedni dosije dve ponude, poznatih troškova i otvorenih pitanja.",
-      "de": "Vergleichsakte mit bekannten Kosten und offenen Fragen zu zwei Angeboten."
+      "sr": "Ne birajte samo po ceni oglasa: uporedite troškove i nedostajuće dokaze za dva vozila.",
+      "de": "Vergleichen Sie nicht nur den Inseratspreis, sondern auch offene Nachweise und Kosten zweier Fahrzeuge."
     }
   },
   {
@@ -61,8 +61,8 @@ export const plannedCatalog = [
       "de": "Import Manager"
     },
     "description": {
-      "sr": "Plan dokumentacije, prevoza i procenjenih troškova uvoza.",
-      "de": "Planung von Unterlagen, Transport und geschätzten Importkosten."
+      "sr": "Saznajte koje troškove i dokumente treba predvideti da vas uvoz ne iznenadi.",
+      "de": "Erkennen Sie, welche Kosten und Unterlagen Sie vor dem Import einplanen sollten."
     }
   },
   {
@@ -74,8 +74,8 @@ export const plannedCatalog = [
       "de": "Lkw, Anhänger und Tankfahrzeuge"
     },
     "description": {
-      "sr": "Dosije za pripremu odluke pre nabavke komercijalnog vozila.",
-      "de": "Entscheidungsakte zur Vorbereitung einer Nutzfahrzeugbeschaffung."
+      "sr": "Pre nabavke razjasnite tehničke podatke i otvorena pitanja koja mogu uticati na korišćenje vozila u vašoj firmi.",
+      "de": "Klären Sie vor der Beschaffung technische Angaben und offene Punkte für den betrieblichen Einsatz."
     }
   },
   {
@@ -87,8 +87,8 @@ export const plannedCatalog = [
       "de": "Maschinen · Beschaffungsakte"
     },
     "description": {
-      "sr": "Pregled tehničkih podataka, dokumentacije i pitanja dobavljaču.",
-      "de": "Übersicht zu technischen Angaben, Unterlagen und Lieferantenfragen."
+      "sr": "Proverite koje podatke i dokaze treba tražiti pre ulaganja u radnu ili industrijsku mašinu.",
+      "de": "Erkennen Sie, welche Angaben und Nachweise vor der Investition in eine Maschine noch benötigt werden."
     }
   },
   {
@@ -100,8 +100,8 @@ export const plannedCatalog = [
       "de": "RFQ Manager · 10 Anfragen"
     },
     "description": {
-      "sr": "Evidencija poslovnih upita i priprema odgovora ili ponuda sa potrebnim podacima.",
-      "de": "Geschäftsanfragen erfassen und Antworten oder Angebote mit den benötigten Angaben vorbereiten."
+      "sr": "Odgovorite na više upita bez ponovnog pisanja od početka i bez preuranjenih obećanja kupcu.",
+      "de": "Bearbeiten Sie mehrere Anfragen, ohne jedes Mal von vorn zu beginnen oder Zusagen vorschnell zu machen."
     }
   },
   {
@@ -113,8 +113,8 @@ export const plannedCatalog = [
       "de": "Business Office Pro"
     },
     "description": {
-      "sr": "Radni prostor za ponovljene poslovne upite i administraciju.",
-      "de": "Arbeitsbereich für wiederkehrende Anfragen und Büroaufgaben."
+      "sr": "Držite zahteve kupaca, ponude i otvorene obaveze na jednom mestu umesto u rasutim porukama.",
+      "de": "Behalten Sie Anfragen, Angebote und offene Aufgaben im Blick, statt sie in verschiedenen Nachrichten zu suchen."
     }
   },
   {
@@ -126,8 +126,8 @@ export const plannedCatalog = [
       "de": "Business Builder Pro"
     },
     "description": {
-      "sr": "Prošireni paket za sopstveni poslovni projekat.",
-      "de": "Erweitertes Arbeitspaket für ein eigenes Geschäftsprojekt."
+      "sr": "Pretvorite ideju u ponudu sa dokazima potražnje i računicom pre ulaganja.",
+      "de": "Machen Sie aus Ihrer Idee ein kalkuliertes Angebot mit Nachfragebelegen, bevor Sie investieren."
     }
   },
   {
@@ -139,8 +139,8 @@ export const plannedCatalog = [
       "de": "Ausschreibung · Vorbereitung der Unterlagen"
     },
     "description": {
-      "sr": "Pregled zahteva, rokova, dokaza i otvorenih pitanja.",
-      "de": "Übersicht über Anforderungen, Fristen, Nachweise und offene Fragen."
+      "sr": "Pre ulaganja u ponudu saznajte gde nedostaju dokazi i koji rokovi traže pažnju.",
+      "de": "Erkennen Sie vor der Angebotserstellung fehlende Nachweise und Fristen, die Ihre Aufmerksamkeit erfordern."
     }
   },
   {
@@ -152,8 +152,8 @@ export const plannedCatalog = [
       "de": "Erweiterte Betriebsanalyse (Business Audit)"
     },
     "description": {
-      "sr": "Detaljna analiza poslovnih procesa i mogućnosti digitalizacije, izvan osnovne besplatne provere.",
-      "de": "Vertiefte Analyse der Geschäftsprozesse und Digitalisierungsmöglichkeiten über den kostenlosen Grundcheck hinaus."
+      "sr": "Odredite gde firma gubi vreme ili prilike za prodaju i u koje poboljšanje ima smisla prvo uložiti.",
+      "de": "Erkennen Sie Zeitverluste und mögliche Umsatzhindernisse und priorisieren Sie sinnvolle Verbesserungen."
     }
   },
   {
@@ -165,8 +165,8 @@ export const plannedCatalog = [
       "de": "Business Team"
     },
     "description": {
-      "sr": "Planirani zajednički radni prostor za tim.",
-      "de": "Geplanter gemeinsamer Arbeitsbereich für ein Team."
+      "sr": "Smanjite duplirani rad tako što tim vidi zadatke i dokumente za koje ima pristup.",
+      "de": "Reduzieren Sie doppelte Arbeit durch gemeinsame Aufgaben und Dokumente mit passenden Zugriffsrechten."
     }
   },
   {
@@ -178,8 +178,8 @@ export const plannedCatalog = [
       "de": "Einrichtung eines Geschäftsprozesses"
     },
     "description": {
-      "sr": "Planirano podešavanje jednog dogovorenog poslovnog procesa.",
-      "de": "Geplante Einrichtung eines vereinbarten Geschäftsprozesses."
+      "sr": "Jedan ponavljajući kancelarijski posao učinite jednostavnijim i doslednijim, uz proveru rezultata.",
+      "de": "Vereinfachen Sie eine wiederkehrende Büroaufgabe und überprüfen Sie, ob das Ergebnis zuverlässig ist."
     }
   },
   {
@@ -191,8 +191,8 @@ export const plannedCatalog = [
       "de": "Partner-Werbeprofil"
     },
     "description": {
-      "sr": "Planirani promotivni profil sa jasnim označavanjem komercijalnog sadržaja.",
-      "de": "Geplantes Werbeprofil mit klarer Kennzeichnung kommerzieller Inhalte."
+      "sr": "Predstavite svoju stručnu ponudu relevantnoj publici, uz jasno označene preporuke.",
+      "de": "Stellen Sie Ihr Fachangebot einer passenden Zielgruppe vor, mit transparent gekennzeichneten Empfehlungen."
     }
   }
 ];

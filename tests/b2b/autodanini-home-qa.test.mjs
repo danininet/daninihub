@@ -20,8 +20,8 @@ test('Balkan-first copy and sample deliverables are labeled fictional in DE/SR',
  const business=readFileSync('src/components/BusinessLanding.astro','utf8');
  assert.match(brand,/Za firme sa Balkana/);
  assert.match(business,/DANINI pomaže u oba smera/);
- assert.match(business,/Eine Kundenanfrage aus Deutschland/);
- assert.match(business,/Dobili ste upit iz Nemačke/);
+ assert.match(business,/Aus der Kundenanfrage schneller zu einem klaren Angebot/);
+ assert.match(business,/Od upita nemačkog kupca do jasne ponude/);
  assert.match(business,/DEMO · NIJE STVARNI KLIJENT/);
  assert.match(business,/DEMO · KEIN KUNDENPROJEKT/);
  assert.match(home,/DEMO · NIJE STVARNO VOZILO/);
@@ -85,8 +85,8 @@ test('DANINI navigation keeps both commercial lines and languages',()=>{
 
 test('DANINI homepage opens one existing tool per visitor goal in DE and SR',()=>{
  const landing=readFileSync('src/components/DaniniLanding.astro','utf8');
- assert.match(landing,/Besser entscheiden\. Digital arbeiten\. KI verstehen\./);
- assert.match(landing,/Bolje odlučuj\. Posluj digitalno\. Razumi AI\./);
+ assert.match(landing,/Klarheit vor dem Kauf\. Weniger Aufwand im Büro\. Eine tragfähige Geschäftsidee\./);
+ assert.match(landing,/Kupujte promišljeno\. Olakšajte poslovanje\. Razvijte isplativu ideju\./);
  assert.match(landing,/const sellerTool = "\/" \+ locale \+ "\/wissen\/checkliste\/#seller-message";/);
  assert.match(landing,/<a href=\{sellerTool\}>/);
   assert.match(landing,/id="pilot-auto-beispiel"/);

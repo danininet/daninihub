@@ -17,13 +17,13 @@ const offerings = de ? [
   {title:"Digitalizacija malih firmi",desc:"Strukturirajte poslovni proces i pripremite naredne radne korake.",output:"Edukativni i radni prostor u postojećoj DANINI Akademiji.",href:"/sr/akademija/",cta:"Otvori Akademiju"}
 ];
 const learningExamples = de ? [
-  {title:"DANINI Business Check",desc:"Acht eigene Beobachtungen und fünf optionale HTML-Merkmale für Ihre digitale Präsenz prüfen.",output:"Ergebnis: priorisierte Maßnahmen und ein Bericht als TXT oder Druck-PDF."},
-  {title:"DANINI Anfragebüro",desc:"Einen klar abgegrenzten Ablauf für Anfrage, Qualifizierung, CRM-Erfassung und Antwortentwurf entwerfen und nach Freigabe umsetzen.",output:"Ergebnis: ein überprüfbarer Workflow mit menschlicher Freigabe."},
-  {title:"DANINI Office Betreuung",desc:"Bestehende digitale Abläufe im vereinbarten Umfang betreuen, überwachen und bei Bedarf verbessern. Lernbeispiel, keine laufende Beauftragung.",output:"Ergebnis: kontrollierte Wartung und dokumentierte Verbesserungen."}
+  {title:"DANINI Business Check",desc:"Erkennen, warum Interessenten möglicherweise abspringen und welche Verbesserungen Sie zuerst prüfen sollten.",output:"Ergebnis: priorisierte Maßnahmen und ein Bericht als TXT oder Druck-PDF."},
+  {title:"DANINI Anfragebüro",desc:"Kundenanfragen nicht mehr zwischen E-Mails und Notizen verlieren. Ziel: vollständige Angaben und ein schneller, prüfbarer Antwortentwurf.",output:"Vorgesehen: geordnete Anfragen und freigabefähige Antworten. Noch nicht bestellbar."},
+  {title:"DANINI Office Betreuung",desc:"Weniger unbemerkte Fehler und Nacharbeit im Büro. Geplant ist die Überwachung vereinbarter Abläufe mit klaren Hinweisen auf Probleme.",output:"Vorgesehen: verständliche Hinweise und dokumentierte Verbesserungen. Noch nicht bestellbar."}
 ] : [
-  {title:"DANINI — poslovna dijagnostika",desc:"Proverite osam sopstvenih zapažanja i pet opcionih HTML stavki za digitalno prisustvo.",output:"Rezultat: prioritetne mere i izveštaj kao TXT ili PDF za štampu."},
-  {title:"DANINI — obrada poslovnih upita",desc:"Priprema i, nakon odobrenja, uvođenje jednog procesa: upit, kvalifikacija, CRM evidencija i nacrt odgovora.",output:"Rezultat: proverljiv tok sa ljudskim odobravanjem."},
-  {title:"DANINI — administrativna podrška",desc:"Praćenje, održavanje i unapređenje postojećih digitalnih procesa u dogovorenom obimu. Edukativni primer, bez ugovaranja stalne podrške.",output:"Rezultat: kontrolisano održavanje i dokumentovana poboljšanja."}
+  {title:"DANINI — poslovna dijagnostika",desc:"Otkrijte moguće razloge zbog kojih posetioci odustaju i odredite šta prvo treba da poboljšate.",output:"Rezultat: prioritetne mere i izveštaj kao TXT ili PDF za štampu."},
+  {title:"DANINI — obrada poslovnih upita",desc:"Ne gubite poslovne upite između mejlova i beležaka. Cilj je da imate potpune podatke i odgovor spreman za proveru.",output:"Predviđeni rezultat: uređeni upiti i odgovori spremni za odobrenje. Još nije u prodaji."},
+  {title:"DANINI — administrativna podrška",desc:"Manje neprimećenih grešaka i ponovljenog rada u kancelariji. Predviđeno je praćenje dogovorenih poslova i upozorenja na probleme.",output:"Predviđeni rezultat: jasna upozorenja i evidentirana poboljšanja. Još nije u prodaji."}
 ];
 ---
 <Base locale={locale} slug="business" ogImage="/images/DANINI_Kartica_06_B2B_Sourcing_I_Preuzimanje.jpg"
@@ -33,7 +33,7 @@ const learningExamples = de ? [
     <div class="wrap b-grid">
       <div>
         <p class="b-eyebrow">DANINI BUSINESS · DACH ↔ BALKAN</p>
-        <h1>{de ? "Eine Kundenanfrage aus Deutschland? Bereiten Sie Ihre Antwort vor." : "Dobili ste upit iz Nemačke? Pripremite odgovor."}</h1>
+        <h1>{de ? "Aus der Kundenanfrage schneller zu einem klaren Angebot." : "Od upita nemačkog kupca do jasne ponude."}</h1>
         <p class="b-intro">{de ? "Sie haben eine Anfrage, aber noch nicht alle Angaben? Der kostenlose Entwurf hilft Ihnen, auf Deutsch nachzufragen oder mit Ihren Preisen ein Angebot vorzubereiten. Sie prüfen den Text selbst. Nichts wird verschickt." : "Ako upitu nedostaju podaci, dobićete nacrt potpitanja na nemačkom. Ako unesete svoje cene, alat će izračunati i sastaviti nacrt ponude. Besplatno, bez prijave i slanja poruka."}</p>
         <div class="b-actions">
           <a class="b-btn" href="#offer-draft">{de ? "Deutschen Entwurf erstellen" : "Pripremite nacrt na nemačkom"}</a>
@@ -43,12 +43,12 @@ const learningExamples = de ? [
         <p class="b-note">{de ? "Kostenlose Lern- und Demonstrationsangebote. Eine Nachricht ist keine Bestellung." : "Besplatni edukativni i demonstracioni sadržaji. Poruka nije narudžbina."}</p>
       </div>
       <aside class="b-side"><figure class="business-editorial"><img class="editorial-photo" src="/images/danini-editorial/business.webp" alt="" width="1200" height="800" loading="lazy" decoding="async" /><figcaption>{de?"KI-Illustration":"AI ilustracija"}</figcaption></figure>
-        <span class="b-side-label">{de ? "BEISPIEL EINES ANFRAGEPROZESSES" : "PRIMER OBRADE POSLOVNOG UPITA"}</span>
+        <span class="b-side-label">{de ? "WAS SIE AUS EINER ANFRAGE GEWINNEN" : "ŠTA DOBIJATE ZA JEDAN UPIT"}</span>
         <ol>
-          <li>{de ? "Anfrage erfassen" : "Prijem upita"}</li>
-          <li>{de ? "Fehlende Angaben erkennen" : "Utvrđivanje podataka koji nedostaju"}</li>
-          <li>{de ? "Antwortentwurf vorbereiten" : "Priprema nacrta odgovora"}</li>
-          <li>{de ? "Menschlich prüfen und freigeben" : "Ljudska provera i odobrenje"}</li>
+          <li>{de ? "Anforderung auf einen Blick" : "Zahtev na jednom mestu"}</li>
+          <li>{de ? "Rückfragen statt Fehlkalkulation" : "Pitanja koja sprečavaju greške"}</li>
+          <li>{de ? "Deutscher Antwortentwurf" : "Nemački odgovor spreman za proveru"}</li>
+          <li>{de ? "Entscheidung über Ihr Angebot" : "Odluka šta ponuditi kupcu"}</li>
         </ol>
         <small>{de ? "Schematische Darstellung, keine Behauptung einer bereits vollautomatischen Leistung." : "Šematski prikaz, ne tvrdnja da je čitav proces već automatizovan."}</small>
       </aside>

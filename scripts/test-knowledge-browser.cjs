@@ -122,6 +122,23 @@ const path=require('node:path');
    }
   }
   for(const lang of ['de','sr'])for(const width of [390,1366]){
+   const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:1});
+   const product=base+'/'+lang+'/akademija/starter-pack/';
+   const response=await page.goto(product,{waitUntil:'domcontentloaded'});
+   if(response?.status()!==200)throw Error('Starter Pack page unavailable '+lang);
+   await page.waitForFunction(()=>document.querySelector('.sp-hero figure img')?.complete&&document.querySelector('.sp-hero figure img')?.naturalWidth>0);
+   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Starter Pack horizontal overflow '+lang+' '+width);
+   if(await page.locator('h1').count()!==1||await page.locator('.sp-cards article').count()!==5)throw Error('Starter Pack structure');
+   if(await page.locator('.sp-hero a[href="/'+lang+'/akademija/builder/"]').count()!==1)throw Error('Starter Pack primary path');
+   await page.locator('.sp-faq summary').first().click();if(!await page.locator('.sp-faq details').first().evaluate(d=>d.open))throw Error('Starter Pack FAQ');
+   await page.screenshot({path:path.join(output,'starter-pack-'+lang+'-'+width+'.png'),fullPage:true});
+   const catalog=await page.goto(base+'/'+lang+'/wissen/produkte/',{waitUntil:'domcontentloaded'});
+   if(catalog?.status()!==200||await page.locator('#planned').evaluate(d=>d.open))throw Error('Catalog product hierarchy');
+   await page.locator('#starter-pack a').click();if(page.url()!==product)throw Error('Catalog link incorrect');
+   await page.close();
+   console.log('PASS Starter Pack '+lang+' '+width+' artwork, product page, FAQ and catalogue navigation');
+  }
+  for(const lang of ['de','sr'])for(const width of [390,1366]){
    const page=await browser.newPage({viewport:{width,height:844},acceptDownloads:true});
    const external=[];page.on('request',req=>{if(!req.url().startsWith(base+'/'))external.push(req.url());});
    const response=await page.goto(base+'/'+lang+'/pomoc-baric/',{waitUntil:'networkidle'});

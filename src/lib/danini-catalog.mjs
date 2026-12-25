@@ -6,7 +6,7 @@ export const plannedCatalog = [
     "state": "planned",
     "title": {
       "sr": "AutoDanini Kit · SR",
-      "de": "AutoDanini Kaufvorbereitung Kit · SR"
+      "de": "AutoDanini Kaufvorbereitung · Serbisch"
     },
     "description": {
       "sr": "Paket na srpskom za pripremu kupovine i dokumentacije.",
@@ -19,7 +19,7 @@ export const plannedCatalog = [
     "state": "planned",
     "title": {
       "sr": "AutoDanini Kit · DE",
-      "de": "AutoDanini Kaufvorbereitung Kit · DE"
+      "de": "AutoDanini Kaufvorbereitung · Deutsch"
     },
     "description": {
       "sr": "Paket na nemačkom za pripremu kupovine i dokumentacije.",
@@ -44,8 +44,8 @@ export const plannedCatalog = [
     "group": "auto",
     "state": "planned",
     "title": {
-      "sr": "Poređenje 2 auta · Dossier",
-      "de": "Vergleich von 2 Autos · Dossier"
+      "sr": "Poređenje dva automobila",
+      "de": "Vergleich von zwei Fahrzeugangeboten"
     },
     "description": {
       "sr": "Uporedni dosije dve ponude, poznatih troškova i otvorenih pitanja.",
@@ -100,8 +100,8 @@ export const plannedCatalog = [
       "de": "RFQ Manager · 10 Anfragen"
     },
     "description": {
-      "sr": "Strukturisanje i priprema odgovora na poslovne upite.",
-      "de": "Geschäftsanfragen strukturieren und Antworten vorbereiten."
+      "sr": "Evidencija poslovnih upita i priprema odgovora ili ponuda sa potrebnim podacima.",
+      "de": "Geschäftsanfragen erfassen und Antworten oder Angebote mit den benötigten Angaben vorbereiten."
     }
   },
   {
@@ -135,8 +135,8 @@ export const plannedCatalog = [
     "group": "business",
     "state": "planned",
     "title": {
-      "sr": "Tender · priprema jednog predmeta",
-      "de": "Ausschreibung · Vorbereitung eines Vorgangs"
+      "sr": "Tender · priprema dokumentacije",
+      "de": "Ausschreibung · Vorbereitung der Unterlagen"
     },
     "description": {
       "sr": "Pregled zahteva, rokova, dokaza i otvorenih pitanja.",
@@ -148,12 +148,12 @@ export const plannedCatalog = [
     "group": "business",
     "state": "planned",
     "title": {
-      "sr": "Digitalni pregled firme",
-      "de": "Digitalisierungs-Check"
+      "sr": "Prošireni digitalni pregled firme (Business Audit)",
+      "de": "Erweiterte Betriebsanalyse (Business Audit)"
     },
     "description": {
-      "sr": "Pregled postojećih procesa i mogućnosti digitalizacije.",
-      "de": "Übersicht bestehender Prozesse und Digitalisierungsmöglichkeiten."
+      "sr": "Detaljna analiza poslovnih procesa i mogućnosti digitalizacije, izvan osnovne besplatne provere.",
+      "de": "Vertiefte Analyse der Geschäftsprozesse und Digitalisierungsmöglichkeiten über den kostenlosen Grundcheck hinaus."
     }
   },
   {
@@ -205,9 +205,9 @@ const outcomes = {
  'AUTO-CHECK':['auto-check/','Individualni dosije jednog oglasa: poznato, nepoznato, rizici, pitanja pre kapare.','Individuelle Akte zu einem Inserat: Angaben, offene Nachweise, Risiken und Fragen vor der Anzahlung.'],
  'AUTO-DOSSIER':['auto-check/','Uporedni pregled dva oglasa, nedostajućih dokaza i ukupnih troškova.','Gegenüberstellung zweier Inserate, fehlender Nachweise und Gesamtkosten.'],
  'AUTO-IMPORT':['wissen/checkliste/','Plan koraka nabavke, dokumentacije, prevoza i procene troškova; bez garancije carine.','Ablaufplan für Kauf, Unterlagen, Transport und Kostenschätzung; keine Zollgarantie.'],
- 'COMM-DOSSIER':['auto-check/#vehicle-categories','Tehnički dosije kamiona, prikolice ili cisterne i otvorena pitanja.','Technische Akte für Lkw, Anhänger oder Tankfahrzeug und offene Fragen.'],
+ 'COMM-DOSSIER':['auto-check/#vehicle-categories','Tehnički dosije kamiona, prikolice ili cisterne sa otvorenim pitanjima za prodavca.','Technische Akte für Lkw, Anhänger oder Tankfahrzeug und offene Fragen.'],
  'MACHINE-DOSSIER':['auto-check/#vehicle-categories','Dosije mašine: radni sati, servis, priključci, dokumenti i transport.','Maschinenakte: Betriebsstunden, Wartung, Anbaugeräte, Unterlagen und Transport.'],
- 'RFQ-10':['business/#offer-draft','10 dodatnih obrađenih upita: potpitanja, kalkulacija, nemački nacrt i čuvanje predmeta.','10 zusätzliche Anfragen: Rückfragen, Kalkulation, deutscher Entwurf und Vorgangsablage.'],
+ 'RFQ-10':['business/#offer-draft','Obrada do 10 dodatnih upita: pitanja koja treba razjasniti, kalkulacija, nemački nacrt i čuvanje predmeta.','Bearbeitung von bis zu 10 zusätzlichen Anfragen: Rückfragen, Kalkulation, deutscher Entwurf und Vorgangsablage.'],
  'BUS-PRO':['business/#offer-draft','Radni prostor za prijem, organizovanje upita, ponude i praćenje predmeta.','Arbeitsbereich für Eingang, Organisation, Angebote und Vorgangsverfolgung.'],
  'BUILDER-PRO':['akademija/builder/','Sopstveni poslovni projekat: niša, dokazi potražnje, računica, ponuda i plan realizacije.','Eigenes Geschäftsprojekt: Nische, Nachfragebelege, Kalkulation, Angebot und Umsetzungsplan.'],
  'TENDER':['business/#tender-quick-audit','Matrica zahteva, rokova, priloženih i nedostajućih dokaza za jedan tender.','Anforderungs-, Fristen- und Nachweismatrix für eine Ausschreibung.'],

@@ -1,78 +1,117 @@
 ---
 import type { Locale } from "../lib/content";
+import { tenderCriteria } from "../lib/tender-quick-audit.mjs";
 const { locale } = Astro.props as { locale: Locale };
 const de = locale === "de";
-const questions = de ? [
-  "Ist das Unternehmen registriert und für die vorgesehene Tätigkeit aufgestellt?",
-  "Liegen einschlägige Referenzen vor?",
-  "Sind das erforderliche Personal und die technischen Kapazitäten vorhanden?",
-  "Sind relevante Versicherungen, Nachweise und Zertifikate vorhanden?",
-  "Kann das Unternehmen Angebotsunterlagen auf Deutsch vorbereiten?"
-] : [
-  "Da li firma ima važeću registraciju i odgovarajuću delatnost?",
-  "Da li poseduje relevantne poslovne reference?",
-  "Da li raspolaže potrebnim radnicima i tehničkim kapacitetima?",
-  "Da li ima potrebna osiguranja, sertifikate i dokumentaciju?",
-  "Da li može pripremiti ponudu i dokumentaciju na nemačkom jeziku?"
-];
+const questions = tenderCriteria[locale];
 const options = [
   {value:"yes", label:de?"Ja":"Da"},
   {value:"partial", label:de?"Teilweise":"Delimično"},
   {value:"no", label:de?"Nein":"Ne"},
-  {value:"unknown", label:de?"Unbekannt":"Nije poznato"}
+  {value:"unknown", label:de?"Nicht geprüft":"Nije provereno"}
 ];
 ---
 <section class="tqa-section" id="tender-quick-audit" aria-labelledby="tqa-heading">
-  <div class="wrap">
-    <p class="tqa-eyebrow">DANINI BUSINESS · {de?"KOSTENLOSE ORIENTIERUNG":"BESPLATNA ORIJENTACIJA"}</p>
-    <h2 id="tqa-heading">{de?"DACH Tender Quick Audit – Selbsteinschätzung":"DACH Tender Quick Audit – samoprocena"}</h2>
-    <p>{de?"Fünf Fragen zur allgemeinen Vorbereitung auf öffentliche Ausschreibungen. Die Auswertung erfolgt regelbasiert im Browser, ohne generative KI, Registrierung oder Übermittlung der Antworten.":"Pet pitanja za opštu pripremu firme za javne tendere. Procena se računa u pregledaču po fiksnim pravilima, bez generativne AI, registracije ili slanja odgovora."}</p>
+  <div class="wrap tqa-wrap">
+    <div class="tqa-intro">
+      <div>
+        <p class="tqa-eyebrow">DANINI BUSINESS · {de?"KOSTENLOSER GRUNDCHECK":"BESPLATAN ALAT ZA FIRME"}</p>
+        <h2 id="tqa-heading">{de?"Ist Ihr Unternehmen auf eine Ausschreibung vorbereitet?":"Provera spremnosti firme za tender u Nemačkoj"}</h2>
+        <p>{de?"Bei einer öffentlichen Ausschreibung sucht ein öffentlicher Auftraggeber Unternehmen für Waren, Dienstleistungen oder Bauarbeiten. Prüfen Sie in fünf Fragen, welche Unterlagen und Kapazitäten Ihr Unternehmen bereits hat und was Sie vor der Angebotsabgabe noch klären sollten.":"Tender (javna nabavka) je postupak u kome javni naručilac traži firmu za isporuku robe, usluge ili izvođenje radova. Odgovorite na pet pitanja i saznajte koje dokaze i kapacitete već imate, a šta još treba da pripremite pre predaje ponude."}</p>
+      </div>
+      <aside class="tqa-summary">
+        <strong>{de?"Ihr Ergebnis":"Šta dobijate"}</strong>
+        <ul><li>{de?"Übersicht über fünf Bereiche":"Pregled pet oblasti pripreme"}</li><li>{de?"Liste offener Nachweise und konkreter nächster Schritte":"Listu nedostajućih i neproverenih dokaza sa konkretnim koracima"}</li><li>{de?"Textbericht zum Speichern oder Weiterbearbeiten":"Tekstualni izveštaj koji možete da sačuvate i dopunite"}</li></ul>
+        <p>{de?"Keine Registrierung und keine Übermittlung. Die Auswertung nutzt feste Regeln, keine generative KI.":"Bez registracije i slanja podataka. Procena se vrši po fiksnim pravilima, bez generativne AI."}</p>
+      </aside>
+    </div>
+    <ol class="tqa-steps" data-tqa-steps><li><strong>{de?"1. Antworten":"1. Odgovorite"}</strong><span>{de?"Ihre aktuelle Situation einschätzen.":"Opišite trenutno stanje firme."}</span></li><li><strong>{de?"2. Ergebnis":"2. Pregledajte rezultat"}</strong><span>{de?"Offene Punkte und Maßnahmen erkennen.":"Uočite šta nedostaje i šta treba proveriti."}</span></li><li><strong>{de?"3. Weiterarbeiten":"3. Nastavite pripremu"}</strong><span>{de?"Checkliste speichern und Originalunterlagen prüfen.":"Sačuvajte listu i proverite originalnu dokumentaciju."}</span></li></ol>
     <div data-tender-audit data-locale={locale}>
+      <h3>{de?"Fünf Fragen zur Vorbereitung":"Pet pitanja o pripremi firme"}</h3>
+      <p class="tqa-help" id="tqa-help">{de?"Wählen Sie pro Frage eine Antwort. Nutzen Sie „Nicht geprüft“, wenn Sie einen Nachweis noch nicht überprüft haben.":"Izaberite po jedan odgovor na svako pitanje. Označite „Nije provereno“ ako još nemate pouzdane podatke."}</p>
       {questions.map((question,i)=>
-        <fieldset data-tqa-question>
-          <legend>{i+1}. {question}</legend>
+        <fieldset data-tqa-question aria-describedby={"tqa-hint-"+i}>
+          <legend>{i+1}. {question.question}</legend>
+          <p class="tqa-hint" id={"tqa-hint-"+i}>{question.hint}</p>
           <div class="tqa-options">{options.map(option=>
             <label><input type="radio" name={"tqa-"+locale+"-"+i} value={option.value}/>{option.label}</label>
           )}</div>
         </fieldset>
       )}
+      <p data-tqa-progress role="status" aria-live="polite"></p>
       <div class="tqa-actions">
-        <button type="button" data-tqa-evaluate disabled>{de?"Selbsteinschätzung anzeigen":"Prikaži samoprocenu"}</button>
-        <button type="button" data-tqa-reset disabled>{de?"Zurücksetzen":"Poništi odgovore"}</button>
+        <button type="button" data-tqa-evaluate disabled>{de?"Auswertung und Checkliste erstellen":"Prikaži rezultat i naredne korake"}</button>
+        <button type="button" data-tqa-reset disabled>{de?"Antworten zurücksetzen":"Poništi odgovore"}</button>
       </div>
       <p data-tqa-notice role="status" aria-live="polite"></p>
-      <div data-tqa-result hidden>
-        <h3 data-tqa-score></h3>
-        <p data-tqa-status></p>
+      <div data-tqa-result hidden aria-labelledby="tqa-result-title">
+        <h3 id="tqa-result-title" tabindex="-1">{de?"Ihre Vorbereitung – Ergebnis":"Vaša priprema – rezultat"}</h3>
+        <div class="tqa-scorebox"><strong data-tqa-score></strong><div><p data-tqa-status></p><p data-tqa-coverage></p></div></div>
+        <p class="tqa-warning">{de?"Selbsteinschätzung, kein Nachweis der Eignung. Die Punktzahl ist kein Prozentwert für Zuschlagschancen. „Nicht geprüft“ zählt mit null Punkten und ist kein Beweis eines Mangels.":"Samoprocena, ne dokaz podobnosti. Broj bodova nije procenat šanse za dobijanje posla. „Nije provereno“ ne donosi bodove, ali nije dokaz nedostatka."}</p>
+        <h4>{de?"Nächste Schritte":"Naredni koraci"}</h4>
         <ul data-tqa-gaps></ul>
-        <p>{de?"Selbsteinschätzung, kein Nachweis der Eignung. Teilnahmezugang, Fristen und zwingende Anforderungen der konkreten Ausschreibung müssen gesondert geprüft werden. Keine Aussage über Zuschlagschancen.":"Samoprocena, ne dokaz podobnosti. Pristup konkretnom tenderu, rok i obavezni uslovi proveravaju se zasebno. Rezultat ne predstavlja verovatnoću dobijanja tendera."}</p>
-        <small>{de?"Die Selbsteinschätzung bleibt in Ihrem Browser.":"Rezultat samoprocene ostaje u vašem pregledaču."}</small>
+        <p data-tqa-full hidden></p>
+        <p data-tqa-next></p>
+        <details><summary>{de?"Alle fünf Antworten anzeigen":"Prikaži svih pet odgovora"}</summary><ul data-tqa-all-checks></ul></details>
+        <div class="tqa-actions"><button type="button" data-tqa-download disabled>{de?"Checkliste herunterladen (TXT)":"Preuzmi listu za pripremu (TXT)"}</button></div>
+        <p>{de?"Ihre Angaben werden nicht übermittelt. Sie müssen die Zulassung, zwingende Nachweise und Fristen der konkreten Ausschreibung anhand der Originalunterlagen prüfen.":"Vaši odgovori se ne šalju. Pravo učešća, obavezne dokaze i rokove konkretne javne nabavke proverite prema originalnim dokumentima."}</p>
       </div>
       <noscript>{de?"Für die lokale Auswertung ist JavaScript erforderlich.":"Za lokalnu procenu potreban je JavaScript."}</noscript>
     </div>
+    <aside class="tqa-more">
+      <div><h3>{de?"Wie sieht die Vorbereitung in der Praxis aus?":"Kako izgleda priprema konkretnog tendera?"}</h3><p>{de?"Der achtseitige Beispielbericht (fiktiver Fall, auf Serbisch) zeigt eine Anforderungsmatrix, eine Liste fehlender Nachweise und einen Fragenentwurf. Individuelle Analysen und automatische Benachrichtigungen sind noch nicht bestellbar.":"Osmostranični primer izveštaja na izmišljenom slučaju prikazuje pregled zahteva, nedostajućih dokaza i nacrt pitanja za naručioca. Individualne analize i automatska obaveštenja još nisu dostupni za kupovinu."}</p></div>
+      <div class="tqa-more-links"><a href="/sr/wissen/javne-nabavke-nemacka-balkan-vodic/demo.pdf" hreflang="sr">{de?"Beispielbericht (SR, 8 Seiten) öffnen":"Otvori primer PDF izveštaja (8 strana)"}</a><a href="/sr/wissen/javne-nabavke-nemacka-balkan-vodic/" hreflang="sr">{de?"Vollständigen Leitfaden (SR) lesen":"Pročitaj vodič za javne nabavke"}</a></div>
+    </aside>
   </div>
 </section>
 <script>
   import "../lib/tender-quick-audit-client.mjs";
 </script>
 <style>
-  .tqa-section{padding:clamp(44px,6vw,86px) 0;background:#eaf1f6;color:#142b43}
-  .tqa-eyebrow{font-size:.75rem;font-weight:800;letter-spacing:.08em;color:#085c54}
-  .tqa-section h2,.tqa-section h3{color:#142b43}
-  [data-tender-audit]{max-width:850px;min-width:0;padding:clamp(16px,3vw,32px);background:#fff;border:1px solid #cad7e2;border-radius:16px}
-  fieldset{min-width:0;border:0;border-bottom:1px solid #dce5eb;padding:18px 0;margin:0}
-  legend{font-weight:750;max-width:100%;padding-top:18px}
-  .tqa-options,.tqa-actions{display:flex;flex-wrap:wrap;gap:12px 20px}
-  .tqa-options label{display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer}
-  .tqa-options input{width:18px;height:18px;accent-color:#086357}
-  .tqa-actions{margin:22px 0 10px}
-  button{border:1px solid #07584f;border-radius:9px;padding:12px 16px;min-height:44px;background:#07584f;color:white;font:inherit;font-weight:750;cursor:pointer}
-  button[data-tqa-reset]{background:white;color:#07584f}
-  button:disabled{opacity:.55;cursor:not-allowed}
-  button:focus-visible,input:focus-visible{outline:3px solid #146ba2;outline-offset:3px}
-  [data-tqa-result]{padding:18px;background:#f5f8fc;border-radius:12px}
-  [data-tqa-result][hidden]{display:none}
-  [data-tqa-result] small{display:block;margin-top:10px}
-  [data-tqa-notice]{min-height:1.5em}
-.tqa-section{--danini-muted:#334155;color-scheme:light}.tqa-section :is(p,small,legend,label,ul){color:#26394b}.tqa-section [data-tqa-notice]{color:#14574f;font-weight:650}.tqa-section [data-tqa-status]{color:#172b3d;font-weight:750}.tqa-section [data-tqa-gaps] :global(li){color:#26394b}.tqa-section input[type=radio]{color-scheme:light;background:#fff}.tqa-section button:disabled{opacity:1;background:#e2e8f0;color:#475569;border-color:#94a3b8}
+  .tqa-section{padding:clamp(44px,6vw,86px) 0;background:#eaf1f6;color:#172638;--danini-muted:#26394b;color-scheme:light;scroll-margin-top:6rem}
+  .tqa-wrap{max-width:1120px;min-width:0}
+  .tqa-intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr);gap:clamp(18px,4vw,36px);align-items:start;margin-bottom:24px}
+  .tqa-section h2{color:#102238;max-width:25ch;font-size:clamp(1.9rem,3.8vw,3.1rem);line-height:1.15}
+  .tqa-section :is(h3,h4,strong,legend){color:#102238}
+  .tqa-section :is(p,small,label,li,summary,span){color:#26394b;line-height:1.6}
+  .tqa-section .tqa-eyebrow{font-size:.78rem;font-weight:800;letter-spacing:.07em;color:#07584f}
+  .tqa-summary,.tqa-more{background:#fff;border:1px solid #aebfcd;border-radius:14px;padding:clamp(16px,3vw,24px)}
+  .tqa-summary strong{font-size:1.2rem}
+  .tqa-summary ul{padding-inline-start:1.25rem}
+  .tqa-summary p{margin-bottom:0}
+  .tqa-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0;list-style:none;margin:0 0 24px}
+  .tqa-steps li{background:#fff;border:1px solid #bccbd5;border-top:4px solid #086357;border-radius:9px;padding:13px 15px;min-width:0}
+  .tqa-steps span{display:block;font-size:.95rem;margin-top:3px}
+  [data-tender-audit]{max-width:900px;min-width:0;padding:clamp(16px,3vw,32px);background:#fff;border:1px solid #aebfcd;border-radius:16px}
+  fieldset{min-width:0;border:0;border-bottom:1px solid #c9d6e0;padding:5px 0 18px;margin:0 0 10px}
+  legend{font-weight:750;max-width:100%;padding-top:18px;font-size:1.05rem}
+  .tqa-hint{margin:.3rem 0 .75rem;font-size:.95rem}
+  .tqa-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .tqa-options label{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;padding:9px 10px;border:1px solid #8196a7;border-radius:8px;font-size:.93rem;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
+  .tqa-options label:has(input:checked){background:#dbeee8;border:2px solid #07584f;padding:8px 9px;color:#073f38}
+  .tqa-options input{width:20px;height:20px;flex-shrink:0;accent-color:#086357;color-scheme:light;background:#fff}
+  .tqa-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 10px}
+  button{border:2px solid #07584f;border-radius:9px;padding:11px 16px;min-height:44px;background:#07584f;color:#fff;font:inherit;font-weight:750;cursor:pointer;text-align:center}
+  button[data-tqa-reset]{background:#fff;color:#07584f}
+  button:disabled{opacity:1;background:#e2e8f0;color:#334155;border-color:#94a3b8;cursor:not-allowed}
+  :is(button,input,summary,a):focus-visible{outline:3px solid #146ba2;outline-offset:3px}
+  [data-tqa-progress]{color:#102238!important;font-weight:700}
+  [data-tqa-notice]{color:#07584f!important;font-weight:700;min-height:1.5em}
+  [data-tqa-result]{padding:clamp(16px,3vw,26px);background:#f5f8fc;border:1px solid #aebfcd;border-radius:12px}
+  [data-tqa-result][hidden],[data-tqa-full][hidden]{display:none}
+  .tqa-scorebox{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#fff;border-left:5px solid #086357;padding:15px;margin:12px 0}
+  .tqa-scorebox strong{font-size:clamp(1.7rem,4vw,2.4rem);white-space:nowrap}
+  .tqa-scorebox p{margin:0}
+  [data-tqa-status]{font-weight:750}
+  [data-tqa-coverage]{font-size:.95rem}
+  .tqa-warning{background:#fff4d7;border:1px solid #c9a358;border-radius:8px;padding:12px;color:#3b2b0d!important}
+  [data-tqa-gaps],[data-tqa-all-checks]{padding-inline-start:1.35rem}
+  [data-tqa-gaps] :global(li),[data-tqa-all-checks] :global(li){color:#243b52;margin-bottom:10px;overflow-wrap:anywhere}
+  [data-tqa-gaps] :global(strong){display:block;color:#102238}
+  [data-tqa-gaps] :global(span){display:block;color:#26394b}
+  summary{cursor:pointer;font-weight:700;min-height:44px;display:list-item;padding:8px 0}
+  .tqa-more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.55fr);gap:16px;max-width:900px;margin-top:18px;align-items:center}
+  .tqa-more-links{display:grid;gap:8px}
+  .tqa-more a{display:flex;align-items:center;min-height:44px;padding:9px 12px;border:1px solid #07584f;border-radius:8px;color:#07584f;font-weight:750;background:#fff;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+  @media(max-width:720px){.tqa-intro,.tqa-more,.tqa-steps{grid-template-columns:minmax(0,1fr)}.tqa-options{grid-template-columns:repeat(2,minmax(0,1fr))}.tqa-actions button{flex:1 1 190px}}
 </style>

@@ -12,6 +12,9 @@ const sellerTool = "/" + locale + "/wissen/checkliste/#seller-message";
 const academy = "/" + locale + "/akademija/";
 const checklist = "/" + locale + "/wissen/checkliste/";
 const builder = academy + "builder/";
+const starterPack = academy + "starter-pack/";
+const starterVisual = "/images/danini-editorial/starter-pack-"+locale+".webp";
+const catalog = "/"+locale+"/wissen/produkte/";
 const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
 const previewQuestions = sellerQuestions.filter(q => [3,5,7].includes(q.id));
 const previewSeller = sellerMessage([5,7]);
@@ -21,6 +24,17 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
   ogImage="/images/DANINI_Kartica_01_Salon_Auto_Bez_Osobe.jpg"
   title={de ? "Autokauf vorbereiten, Kundenanfragen und KI lernen" : "Kupovina auta u Nemačkoj, poslovni upiti i AI alati"}
   description={de ? "AutoDanini unterstützt beim Einordnen von Fahrzeuginseraten und Unterlagen vor Reise und Anzahlung. DANINI Business hilft kleinen Betrieben bei Kundenanfragen und deutschsprachiger Bürokommunikation." : "AutoDanini pomaže u proveri dostupnih podataka iz oglasa i dokumentacije pre puta i kapare. DANINI Business sređuje poslovne upite i komunikaciju na nemačkom."}>
+  <section id="product-entry" class="d-product-entry" aria-label={de?"Produkte und Leistungen":"Proizvodi i usluge"}>
+    <div class="wrap d-entry-grid">
+      <a class="d-entry-catalog" href={catalog}>
+        <DaniniIcon name="business" size={27}/><span><strong>{de?"Produkte & Leistungen":"Proizvodi i usluge"}</strong><small>{de?"Fahrzeuge · Business · Akademie":"Vozila · Poslovanje · Akademija"}</small></span><span aria-hidden="true">→</span>
+      </a>
+      <a class="d-entry-starter" href={starterPack}>
+        <img src={starterVisual} alt="" width="1260" height="820" loading="eager" decoding="async"/>
+        <span><strong>AI Business Starter Pack</strong><small>{de?"PDF, Excel und Offline-Übungen · DE/SR":"PDF, Excel i offline vežbe · SR/DE"}</small><small class="d-entry-status">{de?"Materialien fertig; Bestellung noch nicht möglich":"Materijal je spreman; kupovina još nije aktivna"}</small></span><span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>
   <aside class="d-solidarity" aria-label={de?"Humanitäre Hilfe":"Humanitarna pomoć"}>
   <div class="wrap d-solidarity-grid">
     <div class="d-solidarity-copy">
@@ -38,10 +52,10 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
       <div>
         <p class="d-eyebrow">DANINI · DACH ↔ BALKAN · {de ? "LERNEN · FAHRZEUGKAUF · GESCHÄFTSANFRAGEN" : "UČENJE · KUPOVINA VOZILA · POSLOVNI UPITI"}</p>
         <h1 id="danini-home-title">{de ? "Besser entscheiden. Digital arbeiten. KI verstehen." : "Bolje odlučuj. Posluj digitalno. Razumi AI."}</h1>
-        <p class="d-lead">{de ? "Digitale Werkzeuge und Produkte für Fahrzeugkauf, deutsche Geschäftsanfragen und eigene Geschäftsprojekte. Kostenlos einsteigen, mit weiterführenden Lösungen arbeiten." : "Digitalni alati i proizvodi za kupovinu vozila, poslovne upite na nemačkom i razvoj sopstvenog biznisa. Početni nivo besplatan, napredna rešenja u pripremi."}</p>
+        <p class="d-lead">{de ? "Prüfen Sie Fahrzeugangebote vor der Anzahlung, erstellen Sie deutsche Geschäftsanfragen und Angebote oder prüfen Sie Ihre eigene Geschäftsidee. Finden Sie passende Werkzeuge und digitale Arbeitsmaterialien im Produktkatalog." : "Proverite oglas za vozilo pre davanja kapare, pripremite poslovni upit ili ponudu na nemačkom i razradite sopstvenu poslovnu ideju. U katalogu pronađite odgovarajuće alate i digitalne radne materijale."}</p>
         <p class="d-small">{de ? "Frag KI — KI fragt zurück." : "Pitaj AI — AI pita tebe!"}</p>
         <a class="d-hero-catalog" href={"/"+locale+"/wissen/produkte/"}>{de?"Produkte & Leistungen entdecken":"Otvori katalog proizvoda i usluga"} <DaniniIcon name="arrow" size={20}/></a>
-        <p class="d-small"><a href={"/"+locale+"/wissen/produkte/#digital-products"} style="color:inherit;text-decoration:underline">{de?"Kostenlos einsteigen":"Počni besplatno"}</a></p>
+        <p class="d-small d-hero-direct"><a href={catalog+"#digital-products"}>{de?"Kostenlose Werkzeuge":"Besplatni alati"}</a><span aria-hidden="true"> · </span><a href={business+"#business-check"}>{de?"Digitale Unternehmensdiagnose starten":"Pokreni digitalnu dijagnostiku firme"}</a><span aria-hidden="true"> · </span><a href={starterPack}>{de?"Starter Pack ansehen":"Pogledaj Starter Pack"}</a></p>
         <p class="d-small"><strong>{de?"KI-GESTÜTZT":"AI KORIŠĆEN"}</strong> · <a href={"/"+locale+"/ai-transparenz/"} style="color:inherit;text-decoration:underline">{de?"KI-Transparenz":"AI transparentnost"}</a></p>
       </div>
       <div class="d-visual" aria-label={de ? "DANINI Geschäftsbereiche" : "DANINI poslovne oblasti"}>
@@ -79,7 +93,7 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
           </div>
           <span class="d-tag">AUTODANINI · {de?"KOSTENLOSER CHECK":"BESPLATNA PROVERA"}</span>
           <h3>{de ? "Fahrzeugangebote vor Reise und Anzahlung prüfen." : "Proveri oglas pre putovanja i kapare."}</h3>
-          <p>{de ? "Prüffragen, fehlende Nachweise und bekannte Kosten übersichtlich erfassen. Bei Bedarf eine unabhängige Fachprüfung organisieren." : "Pregled oglasnih podataka, nedostajućih dokaza i poznatih troškova. Po potrebi organizuj nezavisan stručni pregled."}</p>
+          <p>{de ? "Prüffragen, fehlende Nachweise und bekannte Kosten übersichtlich erfassen. Bei Bedarf eine unabhängige Fachprüfung direkt beauftragen." : "Pregledajte podatke iz oglasa, nedostajuću dokumentaciju i poznate troškove. Ako je potreban stručni pregled, ugovorite ga sa nezavisnim inspektorom."}</p>
           <div id="pilot-auto-beispiel" class="d-example" data-home-demo="auto">
             <strong>{de?"Demo · Nachricht direkt ausprobieren":"Demo · odmah isprobaj poruku"}</strong>
             <p>{de?"Fiktives Inserat: Wartungshistorie fehlt, Anzahlung wird vor Besichtigung verlangt.":"Izmišljeni oglas: servisna istorija nedostaje, traži se kapara pre pregleda."}</p>
@@ -100,7 +114,7 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
           </div>
           <span class="d-tag">DANINI BUSINESS · {de?"KOSTENLOSER ENTWURF":"BESPLATAN NACRT"}</span>
           <h3>{de ? "Kundenanfragen, deutsche Angebote, digitale Bürounterstützung." : "Nemački poslovni upiti, ponude i digitalna podrška."}</h3>
-          <p>{de ? "Für kleine Unternehmen vom Balkan: Anfragen und Anforderungen deutscher Geschäftspartner ordnen, fehlende Angaben erkennen und deutschsprachige Antwort- und Angebotsentwürfe mit menschlicher Freigabe vorbereiten." : "Za firme sa Balkana: priprema upita, odgovora i dokumentacije za saradnju sa nemačkim kupcima ili dobavljačima, uz jasne korake i ljudsko odobrenje."}</p>
+          <p>{de ? "Für kleine Unternehmen vom Balkan und in Deutschland: Anfragen strukturieren, fehlende Angaben erkennen und Antwort- und Angebotsentwürfe erstellen. Sie prüfen den Inhalt vor dem Versand." : "Za firme sa Balkana i mala preduzeća u Nemačkoj: pripremite upite, odgovore i nacrte ponuda, razjasnite nedostajuće podatke i proverite sadržaj pre slanja."}</p>
           <div id="pilot-business-beispiel" class="d-example" data-home-demo="business">
             <strong>{de?"Demo · Antwort direkt ausprobieren":"Demo · odmah isprobaj odgovor"}</strong>
             <p>{de?"Fiktive Anfrage: Wählen Sie ein Beispiel. Das Ergebnis ändert sich direkt.":"Izmišljeni upit: izaberi primer. Rezultat se odmah menja."}</p>
@@ -134,7 +148,7 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
     <div class="wrap">
       <div class="d-partner-heading"><div><p class="d-eyebrow">DANINI · DACH ↔ BALKAN</p><h2 id="d-partner-title">{de?"Gemeinsam mehr erreichen.":"Gradimo mrežu pouzdanih saradnika."}</h2></div><p>{de?"Für Fachbetriebe, Medien und Creator. Erst kennenlernen, Eignung prüfen, dann eine konkrete Zusammenarbeit vereinbaren.":"Za stručnjake, medije i kreatore. Prvo se upoznajemo i proveravamo usklađenost, zatim dogovaramo konkretnu saradnju."}</p></div>
       <div class="d-partner-grid">
-        <article class="d-partner-card"><img class="editorial-photo" src="/images/danini-editorial/field.webp" alt="" width="1200" height="800" loading="lazy" decoding="async" /><div><span class="d-partner-label">{de?"FACHPARTNER":"STRUČNI SARADNICI"}</span><h3>{de?"Ihre Expertise vor Ort":"Vaša stručnost na terenu"}</h3><p>{de?"Fahrzeugprüfer, Rechtsanwälte, Speditionen, Transporteure und weitere qualifizierte Dienstleister.":"Pregledači vozila, advokati, špediteri, prevoznici i drugi kvalifikovani pružaoci usluga."}</p><a href={"/"+locale+"/wissen/partner/#fachpartner"}>{de?"Fachpartnerschaft kennenlernen":"Predloži stručnu saradnju"} →</a></div></article>
+        <article class="d-partner-card"><img class="editorial-photo" src="/images/danini-editorial/field.webp" alt="" width="1200" height="800" loading="lazy" decoding="async" /><div><span class="d-partner-label">{de?"FACHPARTNER":"STRUČNI SARADNICI"}</span><h3>{de?"Ihre Expertise vor Ort":"Vaša stručnost na terenu"}</h3><p>{de?"Fahrzeugprüfer, Rechtsanwälte, Speditionen, Transporteure und weitere qualifizierte Dienstleister.":"Inspektori vozila, advokati, špediteri, prevoznici i drugi kvalifikovani pružaoci usluga."}</p><a href={"/"+locale+"/wissen/partner/#fachpartner"}>{de?"Fachpartnerschaft kennenlernen":"Predloži stručnu saradnju"} →</a></div></article>
         <article class="d-partner-card"><img class="editorial-photo" src="/images/danini-editorial/creator.webp" alt="" width="1200" height="800" loading="lazy" decoding="async" /><div><span class="d-partner-label">{de?"MEDIEN · AFFILIATE-INTERESSE":"MEDIJI · AFFILIATE INTERESOVANJE"}</span><h3>{de?"Ihre Reichweite. Relevante Inhalte.":"Vaša publika. Koristan sadržaj."}</h3><p>{de?"AutoDanini, Business und Akademie für Communities, Portale und Creator. Noch kein aktives Provisionsprogramm.":"AutoDanini, Business i Akademija za zajednice, portale i kreatore. Provizijski program još nije aktivan."}</p><a href={"/"+locale+"/wissen/partner/#affiliate"}>{de?"Werbepartnerschaft kennenlernen":"Predloži promotivnu saradnju"} →</a></div></article>
       </div>
       <p class="d-editorial-note">{de?"Illustrationen mit KI erstellt.":"Ilustracije kreirane uz AI."}</p>
@@ -175,7 +189,7 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
       </div>
       <div class="d-contact-actions">
         <a class="d-btn primary" href={auto}>{de ? "AutoDanini öffnen" : "Otvori AutoDanini"}</a>
-        <a class="d-btn outline" href={business}>{de ? "Business-Lernbereich öffnen" : "Otvori Business edukaciju"}</a>
+        <a class="d-btn outline" href={business}>{de ? "Business-Werkzeuge öffnen" : "Otvori poslovne alate"}</a>
         <a class="d-email-link" href="mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase">info@daninihub.com</a>
       </div>
     </div>
@@ -320,4 +334,18 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
 
 
 .d-hero-catalog{display:inline-flex;align-items:center;gap:10px;background:#64e8ce;color:#0a0e14;border-radius:10px;padding:12px 16px;min-height:44px;font-weight:800;text-decoration:underline;text-underline-offset:3px;max-width:100%;margin:12px 0}.d-hero-catalog:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+.d-product-entry{background:#e8f1f3;border-bottom:1px solid #aebfc8;padding:10px 0;color:#132d40;color-scheme:light}
+.d-entry-grid{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:10px;align-items:stretch}
+.d-entry-grid a{display:flex;align-items:center;gap:12px;min-height:64px;border:1px solid #91aab3;border-radius:10px;padding:10px 14px;text-decoration:none;background:#fff;color:#123449;min-width:0}
+.d-entry-grid .d-entry-catalog{background:#0b5b54;color:#fff;border-color:#0b5b54}
+.d-entry-grid strong{font-size:1.04rem;line-height:1.25;display:block;font-weight:820;overflow-wrap:anywhere}
+.d-entry-grid small{font-size:.86rem;line-height:1.35;display:block;margin-top:3px;color:#243b50}
+.d-entry-grid .d-entry-catalog small{color:#f1faf9}
+.d-entry-grid .d-entry-status{font-weight:750;color:#70420a}
+.d-entry-grid a>span:last-child{margin-left:auto;font-size:1.2rem;font-weight:800;flex:none}
+.d-entry-grid a img{width:88px;height:58px;object-fit:contain;display:block;border-radius:6px;flex:none;background:#f1f5f8}
+.d-entry-grid a:hover{text-decoration:underline}.d-entry-grid a:focus-visible{outline:3px solid #184f83;outline-offset:3px}
+.d-hero-direct{line-height:1.6;color:#edf4fa;font-size:.95rem;display:flex;align-items:center;flex-wrap:wrap;gap:7px}.d-hero-direct a{color:#eaf9f7;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px){.d-entry-grid{grid-template-columns:1fr;gap:7px}.d-entry-grid a{padding:9px 11px;min-height:48px;gap:8px}.d-entry-grid a img{width:64px;height:45px}.d-entry-grid small{font-size:.79rem}.d-entry-grid strong{font-size:.95rem}}
 </style>

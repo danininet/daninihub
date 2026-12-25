@@ -65,3 +65,16 @@ test('new owner decision: commercial products have explicit DE/SR outputs and fu
  assert.doesNotMatch(home,/DANINI je besplatna edukativna i demonstraciona platforma/);
  assert.match(home,/komercijalni/);assert.match(catalog,/commercialCatalog/);
 });
+
+test('catalog places actual product and availability summary above free-tool navigation',()=>{
+ assert.match(catalog,/id="catalog-status"/);
+ assert.match(catalog,/data-offer-status="prepared"/);
+ assert.match(catalog,/data-offer-status="available"/);
+ assert.match(catalog,/data-offer-status="planned"/);
+ assert.ok(catalog.indexOf('id="catalog-status"')<catalog.indexOf('id="starter-pack"'));
+ assert.ok(catalog.indexOf('id="starter-pack"')<catalog.indexOf('id="available"'));
+ assert.match(catalog,/id="catalog-areas"/);
+ for(const a of ['#products-auto','#products-business','#products-academy','#planned'])assert.ok(catalog.includes('href="'+a+'"'),a);
+ assert.match(catalog,/data-catalog-cta="planned"/);
+ assert.match(catalog,/location\.hash\s*===\s*"#planned"/);
+});

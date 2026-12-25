@@ -9,3 +9,18 @@ test('draft sends only existing typed input contract and exact decimal cents',()
 test('browser return query is only an order reference, not payment evidence',()=>{assert.equal(orderReference('?autocheck_order='+id+'&checkout=returned'),id);assert.equal(orderReference('?autocheck_order=https://evil.invalid&checkout=returned'),null);assert.equal(orderState({id,status:'pending',amount:2900,currency:'eur'}).download,false);assert.equal(orderState({id,status:'paid',amount:2900,currency:'eur'}).download,true);assert.equal(orderState({id,status:'revoked',amount:2900,currency:'eur'}).download,false);});
 test('browser accepts only exact hosted Stripe test session URL',()=>{for(const p of ['c','g'])assert.equal(checkoutDestination({sessionId:session,url:'https://checkout.stripe.com/'+p+'/pay/'+session+'#fixture'}),'https://checkout.stripe.com/'+p+'/pay/'+session+'#fixture');for(const url of ['https://checkout.stripe.com/g/pay/cs_test_other','https://checkout.stripe.com/g/pay/'+session+'/extra','https://evil.invalid/g/pay/'+session,'https://checkout.stripe.com/g/pay/cs_live_other'])assert.throws(()=>checkoutDestination({sessionId:session,url}));});
 test('browser supports same safe opaque hyphenated Stripe test ID',()=>{const sessionId='cs_test_fixture_uuid-with-dashes';assert.equal(checkoutDestination({sessionId,url:'https://checkout.stripe.com/c/pay/'+sessionId}),'https://checkout.stripe.com/c/pay/'+sessionId);});
+test('paid approved test order automatically generates private candidate exactly through existing owner API',async()=>{
+ const {resolvePaidCandidate}=await import('../../src/lib/autocheck-sandbox-client.mjs');
+ const calls=[],send=async(p,b)=>{calls.push([p,b]);return {state:'complete'}};
+ const order={id,status:'paid',amount:2900,currency:'eur'};
+ assert.deepEqual(await resolvePaidCandidate({candidateGenerationEnabled:true},order,send),{state:'complete',path:'/api/academy/autocheck/orders/'+id+'/candidate-pdf'});
+ assert.deepEqual(calls,[['orders/'+id+'/generate-candidate',{}]]);
+ for(const [cfg,status] of [[{},'paid'],[{candidateGenerationEnabled:true},'pending'],[{candidateGenerationEnabled:true},'revoked']])assert.equal((await resolvePaidCandidate(cfg,{...order,status},send)).state,'disabled');
+ assert.equal(calls.length,1);
+});
+test('failed or reserved generation never exposes candidate or substitutes the fixture',async()=>{
+ const {resolvePaidCandidate}=await import('../../src/lib/autocheck-sandbox-client.mjs');
+ const config={candidateGenerationEnabled:true},order={id,status:'paid',amount:2900,currency:'eur'};
+ for(const v of ['reserved','failed'])assert.deepEqual(await resolvePaidCandidate(config,order,async()=>({state:v})),{state:v,path:null});
+ await assert.rejects(resolvePaidCandidate(config,order,async()=>({state:'live'})),/invalid_candidate/);
+});

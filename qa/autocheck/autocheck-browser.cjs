@@ -10,7 +10,7 @@ const dist=path.resolve('dist'),api='/api/academy/autocheck/';
 const fileType=ext=>({'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'}[ext]||'application/octet-stream');
 async function run(browser,locale,width){
  const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),page=await context.newPage();
- let state='pending',configStatus=200,creates=0,checkoutCalls=0,publicApi=0;const apiCalls=[];
+ let state='pending',configStatus=200,creates=0,checkoutCalls=0,publicApi=0,candidateEnabled=false,candidateCalls=0;const apiCalls=[];
  const order=()=>({id,status:state,amount:2900,currency:'eur',mode:'sandbox',language:locale});
  await context.route('**/*',async route=>{
   const u=new URL(route.request().url()),p=u.pathname;
@@ -25,9 +25,10 @@ async function run(browser,locale,width){
   if(p.startsWith(api)){
    if(u.origin===publicHost){publicApi++;return route.fulfill({status:404})}
    apiCalls.push(p);
-   if(p===api+'config')return route.fulfill({status:configStatus,json:{enabled:true,mode:'sandbox',fixtureOnly:true}});
+   if(p===api+'config')return route.fulfill({status:configStatus,json:{enabled:true,mode:'sandbox',fixtureOnly:true,...(candidateEnabled?{candidateGenerationEnabled:true}:{})}});
    if(p===api+'orders'&&route.request().method()==='POST'){creates++;const b=route.request().postDataJSON();assert.equal(b.input.language,locale);assert.equal(b.input.priceCents,890000);assert.equal(b.input.answers.documents,null);return route.fulfill({status:201,json:{order:order()}})}
    if(p===api+'orders/'+id+'/checkout'){checkoutCalls++;return route.fulfill({status:200,json:{sessionId:session,url:'https://checkout.stripe.com/g/pay/'+session+'#fixture'}})}
+   if(p===api+'orders/'+id+'/generate-candidate'){assert.equal(state,'paid');assert.deepEqual(route.request().postDataJSON(),{});candidateCalls++;return route.fulfill({status:200,json:{state:'complete'}})}
    if(p===api+'orders/'+id)return route.fulfill({status:200,json:{order:order()}});
    return route.fulfill({status:404});
   }
@@ -47,7 +48,8 @@ async function run(browser,locale,width){
  await panel.locator('button[type=submit]').click();await expect(panel.locator('[data-order]')).toBeVisible();await expect(panel.locator('[data-download]')).toBeHidden();assert.equal(creates,1);
  await panel.locator('[data-checkout]').click();await page.waitForURL('https://checkout.stripe.com/g/pay/'+session+'#fixture');await page.locator('[data-provider-return]').click();await page.waitForURL(/checkout=returned/);await expect(panel.locator('[data-order]')).toBeVisible();await expect(panel.locator('[data-download]')).toBeHidden();assert.equal(checkoutCalls,1);assert.equal(creates,1);
  state='paid';await panel.locator('[data-refresh]').click();await expect(panel.locator('[data-download]')).toBeVisible();assert.equal(await panel.locator('[data-download]').getAttribute('href'),api+'orders/'+id+'/download');
- state='revoked';await panel.locator('[data-refresh]').click();await expect(panel.locator('[data-download]')).toBeHidden();
+ candidateEnabled=true;await page.reload();await expect(panel.locator('[data-candidate-download]')).toBeVisible();await expect(panel.locator('[data-download]')).toBeHidden();assert.equal(await panel.locator('[data-candidate-download]').getAttribute('href'),api+'orders/'+id+'/candidate-pdf');assert.equal(candidateCalls,1);
+ state='revoked';await panel.locator('[data-refresh]').click();await expect(panel.locator('[data-download]')).toBeHidden();await expect(panel.locator('[data-candidate-download]')).toBeHidden();assert.equal(candidateCalls,1);
  // Test panel fits mobile width; no horizontal overflow in the panel.
  assert.equal(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
  assert.ok(apiCalls.includes(api+'orders/'+id));await context.close();console.log('PASS AUTO-CHECK sandbox UI',locale,width,'public hidden, invite, order, checkout return, paid, refund');

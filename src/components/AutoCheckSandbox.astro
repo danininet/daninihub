@@ -7,7 +7,7 @@ const de = locale === "de";
  <div class="wrap ac-sandbox-wrap">
   <p class="ac-sandbox-badge">STRIPE SANDBOX · {de ? "INTERNER TEST" : "INTERNI TEST"}</p>
   <h2 id="autocheck-sandbox-title">{de ? "AUTO-CHECK: Bestellung und Dossier testen" : "AUTO-CHECK: test narudžbine i dosijea"}</h2>
-  <p>{de ? "Nur fiktive Fahrzeugdaten verwenden. Keine echte Zahlung, keine KI-Analyse, kein Auftrag. Der Test prüft die sichere Bestellung, Zahlung und PDF-Auslieferung." : "Koristi samo izmišljene podatke o vozilu. Nema stvarne naplate, AI analize ni narudžbine usluge. Test proverava bezbedan tok narudžbine, plaćanja i PDF isporuke."}</p>
+  <p>{de ? "Nur fiktive Fahrzeugdaten verwenden. Keine echte Zahlung oder Bestellung. Der Test prüft die sichere Zahlung und PDF-Auslieferung. KI-Kandidaten nur bei gesonderter Testfreigabe." : "Koristi samo izmišljene podatke o vozilu. Nema stvarne naplate ni narudžbine usluge. Test proverava bezbedno plaćanje i PDF isporuku. AI kandidat samo uz zasebno testno odobrenje."}</p>
   <p data-status role="status" aria-live="polite"></p>
   <a data-login hidden class="button secondary" href={`/${locale}/akademija/builder/#account`}>{de ? "Mit vorhandenem Testkonto anmelden" : "Prijavi se postojećim testnim nalogom"}</a>
   <form hidden data-form autocomplete="off">
@@ -35,6 +35,7 @@ const de = locale === "de";
    <div class="ac-actions">
     <button data-checkout hidden class="button" type="button">{de ? "Testzahlung öffnen" : "Otvori testno plaćanje"}</button>
     <a data-download hidden class="button" >{de ? "Privates Test-PDF herunterladen" : "Preuzmi privatni testni PDF"}</a>
+    <a data-candidate-download hidden class="button">{de ? "Privaten KI-Kandidaten als Test-PDF herunterladen" : "Preuzmi privatni AI kandidat kao testni PDF"}</a>
     <button data-refresh class="button secondary" type="button">{de ? "Status aktualisieren" : "Osveži status"}</button>
     <button data-reset class="button secondary" type="button">{de ? "Neuen Testvorgang starten" : "Novi testni predmet"}</button>
    </div>

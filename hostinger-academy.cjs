@@ -3,6 +3,7 @@
 const { createImportOSStore } = require('./importos-store.js');
 const { initializeAcademy } = require('./hostinger-academy-db.cjs');
 const { stageConfig, createStageDependencies, sendStageResponse } = require('./hostinger-autocheck-stage.cjs');
+const { stageStarterPackConfig, createStarterPackStageDependencies } = require('./hostinger-starter-pack-stage.cjs');
 const HOST = 'gleaming-orangered-crow-58.hostingersite.com';
 const ORIGIN = 'https://' + HOST;
 
@@ -110,6 +111,37 @@ function mountHostingerAcademy(app, express, env = process.env) {
     const parser=hook?parseRawHook:parseBody;
     return parser(req,res,error=>error?res.status(error.status===413?413:400).json({error:error.status===413?'too_large':'invalid_body'}):next());
   }, autoCheckSend);
+  // The actual Starter Pack has a separate opt-in SKU, not a second database,
+  // identity system, billing provider or public commerce path.
+  let starterPackDependencies;
+  const starterPackWebhook='/api/academy/starter-pack/webhook';
+  const starterPackSend=async(req,res)=>{
+    const ctx=academyContext(env,req.hostname),s=stageStarterPackConfig(env,ctx);
+    if(!s||!connectionOptions)return res.sendStatus(404);
+    try{
+      const {isConfigured}=await import('./src/academy/auth.mjs');
+      if(!isConfigured({...ctx.env,DANINI_DB:true}))return res.sendStatus(404);
+      const {db,pool}=await getConnection(false);
+      if(!starterPackDependencies)starterPackDependencies=createStarterPackStageDependencies(pool,s).catch(e=>{starterPackDependencies=null;throw e;});
+      const {starterPackSandboxRoute}=await import('./src/academy/starter-pack-sandbox-route.mjs');
+      const headers=new Headers();
+      for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){
+        const value=req.get(name);if(value)headers.set(name,value);
+      }
+      const request=new Request(ctx.origin+req.path,{method:req.method,headers,...(req.method==='POST'?{body:req.body}:{})});
+      const response=await starterPackSandboxRoute(request,{...ctx.env,DANINI_DB:db},await starterPackDependencies);
+      return sendStageResponse(res,response);
+    }catch{return res.status(503).json({error:'starter_pack_unavailable'});}
+  };
+  app.all(/^\/api\/academy\/starter-pack\/(?:config|orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download))?)?|webhook)$/, (req,res,next)=>{
+    const ctx=academyContext(env,req.hostname);
+    if(!stageStarterPackConfig(env,ctx))return res.sendStatus(404);
+    const hook=req.path===starterPackWebhook;
+    if(hook&&req.method!=='POST'||!hook&&!['GET','POST'].includes(req.method))return res.sendStatus(405);
+    if(!hook&&req.method==='POST'&&req.get('origin')!==ctx.origin)return res.status(403).json({error:'invalid_origin'});
+    const parser=hook?parseRawHook:parseBody;
+    return parser(req,res,error=>error?res.status(error.status===413?413:400).json({error:error.status===413?'too_large':'invalid_body'}):next());
+  },starterPackSend);
   app.all(/^\/api\/academy\/(?:config|auth\/(?:start|verify)|session|logout|account|rfq(?:\/[0-9a-f-]{36})?|projects(?:\/[0-9a-f-]{36}(?:\/export|\/steps\/[a-z_]+)?)?)$/, (req, res, next) => {
     const ctx = academyContext(env, req.hostname);
     if (!ctx) return res.sendStatus(404);

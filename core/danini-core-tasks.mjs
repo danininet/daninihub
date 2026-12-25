@@ -68,6 +68,62 @@ function autoInput(value) {
   return {schema:value.schema,locale:value.locale,service:value.service,sector:value.sector,
     listing:value.listing,parts,campaign,referral};
 }
+// Internal evidence qualification, not automated discovery or legal consent.
+// Inputs are reviewed evidence labels; scores do not establish factual truth.
+const signalKeys=['source','reference','asOf','published','deadline','kind','need','intent','fit','channel'];
+const day=value=>typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value;
+function demandInput(value) {
+  if(!exact(value,['signals'])||!Array.isArray(value.signals)||value.signals.length<1||
+      value.signals.length>100||Reflect.ownKeys(value.signals).length!==value.signals.length+1) return null;
+  const signals=[];
+  for(let i=0;i<value.signals.length;i++){
+    const d=Object.getOwnPropertyDescriptor(value.signals,String(i));
+    if(!d||!Object.hasOwn(d,'value'))return null;
+    const s=d.value;
+    if(!exact(s,signalKeys)||!['TED','EEN','official_portal','community','marketplace','inbound'].includes(s.source)||
+       !identifier(s.reference)||!day(s.asOf)||!day(s.published)||s.published>s.asOf||
+       (s.deadline!==null&&(!day(s.deadline)||s.deadline<s.published))||
+       !['buyer_request','supplier_offer','hypothesis'].includes(s.kind)||
+       !['specific','general','unknown'].includes(s.need)||
+       !['direct_paid','related_purchase','unconfirmed'].includes(s.intent)||
+       !['direct','possible','none'].includes(s.fit)||
+       !['official','inbound_consent','unknown','restricted'].includes(s.channel))return null;
+    signals.push(Object.fromEntries(signalKeys.map(k=>[k,s[k]])));
+  }
+  if(signals.some(s=>s.asOf!==signals[0].asOf))return null;
+  return {signals};
+}
+function qualifyDemand({signals}) {
+  const unique=new Map();let duplicateCount=0;
+  for(const s of signals){
+    const key=s.source+':'+s.reference.toLowerCase();
+    if(unique.has(key)){
+      duplicateCount++;
+      const prior=unique.get(key);
+      if(JSON.stringify(prior.signal)!==JSON.stringify(s))prior.conflict=true;
+    }else unique.set(key,{signal:s,conflict:false});
+  }
+  const items=[];
+  for(const [key,{signal:s,conflict}] of unique){
+    const days=(a,b)=>(Date.parse(a)-Date.parse(b))/86400000;
+    const expired=s.deadline!==null&&s.deadline<=s.asOf;
+    const stale=s.deadline===null&&days(s.asOf,s.published)>30;
+    const intent=s.kind==='buyer_request'?({direct_paid:25,related_purchase:10,unconfirmed:0})[s.intent]:0;
+    const urgency=s.deadline!==null&&!expired?(days(s.deadline,s.asOf)<=14?15:days(s.deadline,s.asOf)<=30?10:5):0;
+    const parts={need:({specific:30,general:10,unknown:0})[s.need],
+      intent,fit:({direct:20,possible:10,none:0})[s.fit],urgency,
+      channel:['official','inbound_consent'].includes(s.channel)?10:0};
+    const score=Object.values(parts).reduce((a,b)=>a+b,0);
+    const qualified=!expired&&!stale&&!conflict&&s.kind==='buyer_request'&&s.need==='specific'&&
+      s.intent==='direct_paid'&&s.fit==='direct'&&parts.channel===10&&score>=75;
+    const next=expired?'archive':(stale||conflict||s.channel==='restricted'||
+      (['TED','official_portal'].includes(s.source)&&s.deadline===null))?'recheck':
+      score>=50&&s.fit!=='none'&&s.channel!=='unknown'?'prepare_for_review':'research_only';
+    items.push({key,score,parts,qualified,next,externalCommunication:'not_authorized'});
+  }
+  return {status:'review',items,duplicateCount};
+}
 const define = (tool_id, permission, owner, implementation, input_schema, output_schema, validate, run, data_class = 'non_personal_structured') =>
   Object.freeze({ tool_id, version: '1.0.0', permission, owner,
     implementation, input_schema, output_schema, mode: 'CORE',
@@ -76,6 +132,11 @@ const define = (tool_id, permission, owner, implementation, input_schema, output
     idempotency: 'safe_replay_no_write', timebox: 'synchronous_bounded_local',
     validate, run });
 const registry = new Map([
+  ['sales.demand.qualify',define('sales.demand.qualify','core:demand:qualify',
+    'Sales Development / Market Research','core/danini-core-tasks.mjs#qualifyDemand',
+    '{signals: 1–100 reviewed public evidence labels, bounded and no contact data}',
+    '{status,items,duplicateCount}',demandInput,
+    input=>({status:'completed',result:qualifyDemand(input)}))],
   ['business.tender.assess', define('business.tender.assess', 'core:tender:assess',
     'Business', 'src/lib/tender-quick-audit.mjs#assess',
     '{answers: five yes|partial|no|unknown}',

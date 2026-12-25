@@ -58,6 +58,26 @@ async function main(){
   const finance=await readFinance(pool,config);
   assert.equal(finance.daily.reservedMicroEur,80);assert.equal(finance.daily.state,'warning_80');assert.equal(finance.sandbox.refunded,1);assert.equal(finance.sandbox.held,1);assert.equal(finance.alerts.items[0].state,'accepted');
   console.log('PASS real MariaDB deduplicated alert and finance readback; mocked Brevo');
+  // Product-specific RFQ-10 fixture: actual persistent ledger, synthetic capture only.
+  const c={authenticated:true,userId:randomUUID()};
+  const orderId='CI-RFQ10-ORDER',ref='CI-RFQ10-REF';
+  const rfqRemote={id:orderId,intent:'CAPTURE',status:'COMPLETED',purchase_units:[{custom_id:ref,payee:{merchant_id:'CI-MERCHANT'},payments:{captures:[{id:'CI-RFQ10-CAPTURE',status:'COMPLETED',amount:{currency_code:'EUR',value:'12.34'}}]}}]};
+  const rfqApi=sandboxCreditOrders(pool,{...env,HOSTINGER_RFQ10_SANDBOX_AMOUNT_CENTS:'1234'},{retrieve:async()=>structuredClone(rfqRemote)});
+  await rfqApi.registerRfqOrder(c,{reference_id:ref,paypal_order_id:orderId});
+  const rfqGrants=await Promise.all(Array.from({length:4},()=>rfqApi.reconcile(c,ref)));
+  assert.equal(rfqGrants.filter(x=>x.applied).length,1);assert.equal(await l.balance(c),10);
+  const {runSandboxRfqProduct}=await import('../core/rfq-sandbox-product.mjs');
+  const rfq={language:'sr',service:'CI CNC MP-042',quantity:'120',unit:'8.40',extra:'32',destination:'Dortmund',requestedDate:'22.01.2027'};
+  const run=(actor,input=rfq)=>runSandboxRfqProduct({pool,actor,input,enabled:true});
+  const results=await Promise.all(Array.from({length:4},()=>run(c)));
+  assert.equal(results.filter(x=>!x.duplicate).length,1);assert.equal(await l.balance(c),9);
+  assert.match(results[0].draft.text,/Dortmund/);assert.match(results[0].draft.total,/1\.040,00/);
+  await assert.rejects(run(a),/insufficient_credits/);
+  rfqRemote.purchase_units[0].payments.captures[0].status='REFUNDED';
+  await rfqApi.reconcileRefund(c,ref);assert.equal(await l.balance(c),0);
+  await assert.rejects(run(c),/review_required/);
+  console.log('PASS real MariaDB RFQ-10 synthetic capture, exact 10 credits, parallel personalized draft, owner isolation, refund lock');
+
  }finally{await pool.end();}
 }
 main().catch(e=>{console.error(e.stack||e.message);process.exitCode=1;});

@@ -125,3 +125,50 @@ for(const lang of ['de','sr']){
   assert.ok(builder.indexOf('id="account"')<builder.indexOf('id="signin"'));
   console.log('PASS '+lang+' catalog navigation, free tools, 15 planned concepts, stable account anchor');
 }
+
+// Commercial intent: real free products are shown before collapsed unreleased ideas.
+// Every free card identifies its output, includes a product visual and direct functional route.
+for(const lang of ['de','sr']){
+ const html=read(lang+'/wissen/produkte/index.html');
+ const ids=[...html.matchAll(/data-free-product="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(ids.length,11,'Eleven concrete free tools/materials');
+ assert.equal(new Set(ids).size,11);
+ assert.ok(html.indexOf('data-free-product=')<html.indexOf('data-catalog-state="planned"'));
+ assert.match(html,/<details[^>]*id="planned"/);
+ const liveHome=read(lang+'/index.html');
+ assert.ok(liveHome.includes('href="/'+lang+'/wissen/produkte/#digital-products"'),'Home should link directly to real products');
+ assert.ok(liveHome.includes('href="/'+lang+'/wissen/dokumente/"'),'Home should link directly to documents');
+ for(const id of ids){
+  const card=html.match(new RegExp('<article[^>]*data-free-product="'+id+'"[^>]*>([\\s\\S]*?)</article>'))?.[1];
+  assert.ok(card&&card.includes('pd-product-visual')&&card.includes('pd-product-output')&&card.includes('pd-cta'),'Missing result, visual or action: '+id);
+ }
+ for(const href of ['/'+lang+'/auto-check/#vehicle-categories','/'+lang+'/wissen/checkliste/#seller-message','/'+lang+'/business/#business-check','/'+lang+'/business/#offer-draft','/'+lang+'/business/#tender-quick-audit','/'+lang+'/wissen/dokumente/'])assert.ok(html.includes('href="'+href+'"'),'Missing direct tool '+href);
+}
+console.log('PASS 22 available product presentations and distinct planned concepts');
+for(const lang of ['de','sr']){
+ const html=read(lang+'/wissen/produkte/index.html');
+ assert.doesNotMatch(html,/<details[^>]*\bopen\b[^>]*id="planned"/);
+ const cards=[...html.matchAll(/<article[^>]*data-catalog-id="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];assert.equal(cards.length,15);
+ for(const [,id,card] of cards){
+  assert.ok(card.includes('pd-commercial-result'),'missing product result '+id);
+  const href=card.match(/href="(\/[^"#]+)(?:#([^"]+))?"/);assert.ok(href,'missing preview '+id);
+  const target=read(href[1].slice(1)+'index.html');
+  if(href[2])assert.ok(target.includes('id="'+href[2]+'"'),'missing target anchor '+id+' '+href[2]);
+ }
+}
+console.log('PASS all 30 product preview destinations and declared anchors');
+
+for(const lang of ['de','sr']){
+ const route='/'+lang+'/akademija/starter-pack/';
+ const product=read(route.slice(1)+'index.html');
+ const catalog=read(lang+'/wissen/produkte/index.html');
+ const academy=read(lang+'/akademija/index.html');
+ assert.ok(catalog.includes('href="'+route+'"')&&academy.includes('href="'+route+'"'));
+ assert.ok(product.includes('content="noindex,follow"')&&product.includes('rel="canonical" href="https://daninihub.com'+route+'"'));
+ assert.ok(product.includes('href="/'+lang+'/akademija/builder/"'));
+ const visual='/images/danini-editorial/starter-pack-'+lang+'.webp';
+ assert.ok(product.includes(visual)&&fs.existsSync(path.join(dist,visual)));
+ assert.doesNotMatch(product,/buy\.stripe\.com|danininet\.gumroad\.com/);
+ assert.ok(!sitemap.includes('https://daninihub.com'+route));
+}
+console.log('PASS real bilingual Starter Pack product pages, owned previews, gated indexing, functional CTA and catalogue links');

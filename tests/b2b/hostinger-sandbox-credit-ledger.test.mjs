@@ -44,3 +44,21 @@ test('failed financial reservation rolls back credit event and allows retry afte
 });
 
 test('full refund freezes future spending even after credits were consumed; replay is harmless',async()=>{const l=ledger.sandboxLedger(mockPool(),{enabled:true});await l.grantFixture(a,'refund-fixture',5);await l.reserve(a,'used',4);const r=await l.revokeRefund(a,'capture-refund',5,async()=>true);assert.equal(r.balance,0);assert.equal((await l.revokeRefund(a,'capture-refund',5,async()=>true)).duplicate,true);await l.grantFixture(a,'later-fixture',3);await assert.rejects(l.reserve(a,'after-refund',1),/review_required/);assert.equal(await l.balance(a),3);});
+
+const sampleRfq={language:'sr',service:'CNC kućište MP-042',quantity:'120',unit:'8.40',extra:'32',destination:'Dortmund',requestedDate:'22.01.2027'};
+const runRfq=async(pool,actor,input,enabled=true)=>(await import('../../core/rfq-sandbox-product.mjs')).runSandboxRfqProduct({pool,actor,input,enabled});
+test('RFQ product consumes exactly one credit and delivers existing personalized German draft',async()=>{
+ const pool=mockPool(),l=ledger.sandboxLedger(pool,{enabled:true});await l.grantFixture(a,'rfq-pack',10);
+ const first=await runRfq(pool,a,sampleRfq);assert.equal(first.balance,9);assert.equal(first.productId,'RFQ-10');assert.equal(first.aiUsed,false);assert.equal(first.sandbox,true);assert.match(first.draft.text,/Dortmund/);assert.match(first.draft.text,/22\.01\.2027/);assert.match(first.draft.total,/1\.040,00/);
+ const repeat=await runRfq(pool,a,sampleRfq);assert.equal(repeat.balance,9);assert.equal(repeat.duplicate,true);assert.deepEqual(repeat.draft,first.draft);
+ const changed=await runRfq(pool,a,{...sampleRfq,quantity:'121'});assert.equal(changed.balance,8);
+});
+test('RFQ product rejects anonymous, invalid or unfunded access before delivery',async()=>{
+ const pool=mockPool(),l=ledger.sandboxLedger(pool,{enabled:true});await l.grantFixture(a,'rfq-pack',10);
+ await assert.rejects(runRfq(pool,a,sampleRfq,false),/disabled/);await assert.rejects(runRfq(pool,{authenticated:false},sampleRfq),/identity|login/);
+ await assert.rejects(runRfq(pool,b,sampleRfq),/insufficient/);await assert.rejects(runRfq(pool,a,{...sampleRfq,userId:b.userId}),/invalid_rfq/);assert.equal(await l.balance(a),10);
+});
+test('RFQ re-export of an earlier result is denied after verified refund hold',async()=>{
+ const pool=mockPool(),l=ledger.sandboxLedger(pool,{enabled:true});await l.grantFixture(a,'rfq-pack',10);await runRfq(pool,a,sampleRfq);await l.revokeRefund(a,'rfq-refund',10,async()=>true);
+ await assert.rejects(runRfq(pool,a,sampleRfq),/review_required/);assert.equal(await l.balance(a),0);
+});

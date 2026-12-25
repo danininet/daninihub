@@ -1,13 +1,15 @@
 // AUTO-CHECK sandbox-only verification boundary. No order mutation, checkout,
 // refund or result delivery here. Server supplies authorized immutable order
 // and dedicated test Stripe client; caller owns DB transaction and idempotency.
+import {sandboxProductPolicy} from './academy-starter-pack.mjs';
 const fail=code=>{throw Object.assign(new Error(code),{code});};
 const nonempty=v=>typeof v==='string'&&v.length>0&&v.length<=200;
 const id=v=>typeof v==='string'?v:v?.id;
 const metadataMatches=(m,o)=>m?.order_id===o.id&&m.owner_id===o.ownerId&&m.sku===o.sku;
 export async function verifySandboxCheckout({stripe,config,order,rawBody,signature}){
-  if(config?.mode!=='sandbox'||order?.mode!=='sandbox'||order.sku!=='AUTO-CHECK'||
-    order.amount!==2900||order.currency!=='eur'||!nonempty(order.id)||!nonempty(order.ownerId)||
+  const policy=sandboxProductPolicy(config);
+  if(config?.mode!=='sandbox'||order?.mode!=='sandbox'||order.sku!==policy.sku||
+    order.amount!==policy.amount||order.currency!=='eur'||!nonempty(order.id)||!nonempty(order.ownerId)||
     !nonempty(order.sessionId)||!order.sessionId.startsWith('cs_test_')||
     !nonempty(config.account)||!nonempty(config.priceId)||!nonempty(config.signingSecret))fail('sandbox_required');
   if(!Buffer.isBuffer(rawBody)||rawBody.length===0||rawBody.length>100000||typeof signature!=='string'||signature.length===0||signature.length>2048)fail('signature_invalid');

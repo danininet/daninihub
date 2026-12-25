@@ -1,19 +1,34 @@
 name: DANINI strict sitemap SEO
-# Recheck after normalized production sitemap (PR #194).
+# PRs check their own build; manual dispatch still checks the real public domains.
 on:
   pull_request:
     paths:
       - '.github/workflows/danini-strict-sitemap.yml'
       - 'scripts/check-danini-public-seo.mjs'
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   sitemap:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check sitemap URLs canonical and alternate language URLs
+      - name: Install existing locked dependencies for isolated PR artifact
+        if: github.event_name == 'pull_request'
+        run: npm ci --no-audit --no-fund
+      - name: Build and verify PR artifacts (not production)
+        if: github.event_name == 'pull_request'
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+        run: |
+          npm run build:platform
+          node docs/launch/autodanini-de/build.cjs /tmp/danini-autode-seo --release-candidate
+          node --test tests/b2b/public-seo-smoke.test.mjs tests/b2b/audit-contact-seo.test.mjs
+          node scripts/check-danini-public-seo.mjs --built dist /tmp/danini-autode-seo
+      - name: Check LIVE sitemap, canonical and language URLs (read only)
+        if: github.event_name == 'workflow_dispatch'
         run: node scripts/check-danini-public-seo.mjs

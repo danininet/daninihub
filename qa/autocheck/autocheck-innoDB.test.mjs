@@ -103,3 +103,41 @@ test('private candidate review uses real InnoDB paid owner row and stays separat
  await assert.rejects(cs.downloadCandidate(await authenticate(request(tokenB),env),x.order.id,assets),{code:'not_found'});
  await cs.verifyRefund(x.order.id,f.client,signed(f.refund()));await assert.rejects(cs.candidateReview(x.actor,x.order.id),{code:'entitlement_required'});await assert.rejects(cs.downloadCandidate(x.actor,x.order.id,assets),{code:'entitlement_required'});
 });
+
+test('Starter Pack uses the same real InnoDB account/order ledger, verifies SKU and revokes after signed synthetic refund; missing private file denies delivery',async()=>{
+ const {starterPackPrepared,STARTER_PACK_SHA}=await import('../../core/academy-starter-pack.mjs');
+ const {createHash}=await import('node:crypto');
+ const alice=await authenticate(request(tokenA),env),bob=await authenticate(request(tokenB),env);
+ const packConfig={...config,sku:'ACADEMY-STARTER',amount:1234,taxApproved:true,taxMode:'none',priceId:'price_fixture_starter',privateZipPath:'/not-provisioned/fixture.zip'};
+ const pc=()=>createSandboxOrderStore(pool,packConfig);
+ const prepared=starterPackPrepared(alice,'sr');
+ assert.deepEqual(prepared.report,starterPackPrepared(alice,'de').report);
+ // The private commercial ZIP is intentionally not present in public CI.
+ // Assert normal checkout cannot even create an order without exact private file.
+ await assert.rejects(pc().create(alice,prepared),{code:'package_unavailable'});
+ // Seed a synthetic order using the exact server-generated package identity; this
+ // exercises real transaction isolation and signed payment/refund ledger only.
+ const id=randomUUID(),now=Date.now(),report=JSON.stringify(prepared.report);
+ await pool.execute('INSERT INTO academy_autocheck_sandbox_orders(id,owner_user_id,draft_id,report_hash,language,sku,account_id,price_id,amount_cents,currency,state,report_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[id,alice.userId,prepared.id,createHash('sha256').update(report).digest('hex'),'sr',packConfig.sku,packConfig.account,packConfig.priceId,packConfig.amount,'eur','pending',report,now,now]);
+ const order=await pc().bindCheckout(alice,id,'cs_test_'+id);
+ await assert.rejects(pc().result(alice,id),{code:'entitlement_required'});
+ await assert.rejects(pc().read(bob,id),{code:'not_found'});
+ await assert.rejects(store.read(alice,id),{code:'not_found'});
+ const intent='pi_fixture_'+id,charge='ch_fixture_'+id,metadata={order_id:id,owner_id:alice.userId,sku:packConfig.sku};
+ const ch={id:charge,object:'charge',livemode:false,paid:true,refunded:false,amount_refunded:0,payment_intent:intent,amount:1234,currency:'eur'};
+ const session={id:order.sessionId,livemode:false,mode:'payment',status:'complete',payment_status:'paid',currency:'eur',amount_total:1234,automatic_tax:{enabled:false},total_details:{amount_tax:0},metadata,payment_intent:{id:intent,livemode:false,status:'succeeded',amount_received:1234,currency:'eur',latest_charge:ch},line_items:{has_more:false,data:[{quantity:1,price:{id:packConfig.priceId,livemode:false,currency:'eur',unit_amount:1234,type:'one_time'}}]}};
+ const client={webhooks:stripe.webhooks,accounts:{retrieveCurrent:async()=>({id:packConfig.account})},checkout:{sessions:{retrieve:async()=>structuredClone(session)}},charges:{retrieve:async()=>structuredClone(ch)}};
+ const event={id:'evt_fixture_'+id,type:'checkout.session.completed',livemode:false,data:{object:{id:order.sessionId,object:'checkout.session',metadata,payment_intent:intent}}};
+ const outcomes=await Promise.all([pc().verifyPay(id,client,signed(event)),pc().verifyPay(id,client,signed(event))]);
+ assert.equal(outcomes.filter(x=>x.duplicate).length,1);assert.equal((await pc().read(alice,id)).deliveryCount,1);
+ await pool.end();await setup();
+ const actualActor=await authenticate(request(tokenA),env);
+ assert.equal((await pc().result(actualActor,id)).packageSha,STARTER_PACK_SHA);
+ await assert.rejects(pc().download(actualActor,id),{code:'package_unavailable'});
+ await assert.rejects(pc().download(await authenticate(request(tokenB),env),id),{code:'not_found'});
+ Object.assign(ch,{refunded:true,amount_refunded:1234});
+ await pc().verifyRefund(id,client,signed({id:'evt_refund_'+id,type:'charge.refunded',livemode:false,data:{object:ch}}));
+ await assert.rejects(pc().result(actualActor,id),{code:'entitlement_required'});
+ await assert.rejects(pc().download(actualActor,id),{code:'entitlement_required'});
+ await assert.rejects(pc().verifyPay(id,client,signed({...event,id:'evt_late_'+id})),{code:'revoked'});
+});

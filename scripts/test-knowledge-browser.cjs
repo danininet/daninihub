@@ -83,19 +83,31 @@ const path=require('node:path');
       console.log('PASS seller selection, counter, mocked clipboard and home CTA '+lang+' '+width);
      }
      if(route==='produkte/'){
+      if(await page.locator('#catalog-status [data-offer-status]').count()!==3)throw Error('Missing clear catalog availability states');
+      if(await page.locator('[data-free-product]').count()!==11)throw Error('Existing available tool cards lost');
+      const order=await page.evaluate(()=>document.querySelector('#catalog-status').getBoundingClientRect().top<document.querySelector('#starter-pack').getBoundingClientRect().top&&document.querySelector('#starter-pack').getBoundingClientRect().top<document.querySelector('#available').getBoundingClientRect().top);
+      if(!order)throw Error('Prepared Starter Pack not visible before long free-tool catalog');
+      if(await page.locator('#planned').evaluate(d=>d.open))throw Error('Planned catalog expanded before explicit selection');
+      for(const area of ['auto','business','academy']){
+       await page.locator('#catalog-areas a[href="#products-'+area+'"]').click();
+       if(new URL(page.url()).hash!=='#products-'+area||!await page.locator('#products-'+area).isVisible())throw Error('Area CTA not reachable '+area);
+      }
+      await page.locator('#catalog-status [data-catalog-cta="planned"]').click();
+      if(!await page.locator('#planned').evaluate(d=>d.open)||await page.locator('[data-catalog-state="planned"]:visible').count()!==15)throw Error('Planned product catalogue not revealed');
       const results=await page.evaluate(()=>{
        const rgb=s=>(s.match(/[0-9.]+/g)||[]).map(Number);
        const mix=(fg,bg)=>{const a=fg[3]??1;return fg.slice(0,3).map((v,i)=>v*a+bg[i]*(1-a));};
        const bg=el=>{const chain=[];for(let p=el;p;p=p.parentElement)chain.unshift(p);return chain.reduce((base,p)=>{const s=getComputedStyle(p);return mix(rgb(s.backgroundColor),base);},[255,255,255]);};
        const lum=c=>c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
-       const selectors=['.pd-intro h2','.pd-intro p','.pd-digital > .pd-eyebrow','.pd-digital h2','.pd-digital .pd-body h3','.pd-digital .pd-body p','.pd-digital .pd-cta','.pd-digital-note','.pd-case-link','.pd-education h2','.pd-education p','.pd-education .pd-cta','.pd-edu-scheme strong','.pd-edu-scheme span','.pd-next h2','.pd-next p','.pd-card .pd-eyebrow','.pd-card .pd-body p','.pd-card .pd-cta'];
+       const selectors=['.pd-intro h2','.pd-intro p','.pd-digital > .pd-eyebrow','.pd-digital h2','.pd-digital .pd-body h3','.pd-digital .pd-body p','.pd-digital .pd-cta','.pd-digital-note','.pd-case-link','.pd-education h2','.pd-education p','.pd-education .pd-cta','.pd-edu-scheme strong','.pd-edu-scheme span','.pd-next h2','.pd-next p','.pd-card .pd-eyebrow','.pd-card .pd-body p','.pd-card .pd-cta','.pd-hero-actions a','.pd-status-box h2','.pd-status-box p','.pd-status-box a','.pd-tag','.pd-area-nav a','.pd-quick-body p','.pd-quick-body h3','.pd-quick-links a','.pd-planned h3','.pd-planned-card h4','.pd-planned-card p','.pd-planned-card a'];
        return selectors.flatMap(sel=>{const els=[...document.querySelectorAll(sel)];if(!els.length)throw Error('Missing contrast target '+sel);return els.map(el=>{const back=bg(el),fore=mix(rgb(getComputedStyle(el).color),back);const a=lum(back),b=lum(fore);return {sel,text:el.textContent.trim().slice(0,80),ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};});});
       });
       const bad=results.filter(x=>x.ratio<4.5);
       if(bad.length)throw Error('Catalog contrast below 4.5:1 '+url+' '+width+' '+JSON.stringify(bad));
-      console.log('PASS '+results.length+' catalog text/action contrast checks '+lang+' '+width);
+      console.log('PASS '+results.length+' catalog contrast and explicit availability/area/planned navigation '+lang+' '+width);
      }
      if(route==='dokumente/'){
+ await require('./test-document-center-browser.cjs').testDocumentCenter(page,base,lang,width);
  const nav=page.locator('[data-regulatory-navigator]');await nav.locator('[data-market]').selectOption('RS');await nav.locator('[data-topic]').selectOption('tender');if(await nav.locator('[data-reg-source]:visible').count()!==1)throw Error('Navigator RS tender filter failed');await nav.locator('[data-market]').selectOption('CH');if(!await nav.locator('[data-reg-empty]').isVisible())throw Error('Navigator empty state failed');
  const doc=page.locator('[data-document-analyzer]');if(await doc.locator('[data-doc-controls]').isVisible())throw Error('Document controls exposed before authorization');
  await page.route('**/api/academy/documents/status',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,siteKey:'mock-test-key',mode:'invited_test_only'})}));
@@ -119,6 +131,23 @@ const path=require('node:path');
      checked++;
     }
    }
+  }
+  for(const lang of ['de','sr'])for(const width of [390,1366]){
+   const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:1});
+   const product=base+'/'+lang+'/akademija/starter-pack/';
+   const response=await page.goto(product,{waitUntil:'domcontentloaded'});
+   if(response?.status()!==200)throw Error('Starter Pack page unavailable '+lang);
+   await page.waitForFunction(()=>document.querySelector('.sp-hero figure img')?.complete&&document.querySelector('.sp-hero figure img')?.naturalWidth>0);
+   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Starter Pack horizontal overflow '+lang+' '+width);
+   if(await page.locator('h1').count()!==1||await page.locator('.sp-cards article').count()!==5)throw Error('Starter Pack structure');
+   if(await page.locator('.sp-hero a[href="/'+lang+'/akademija/builder/"]').count()!==1)throw Error('Starter Pack primary path');
+   await page.locator('.sp-faq summary').first().click();if(!await page.locator('.sp-faq details').first().evaluate(d=>d.open))throw Error('Starter Pack FAQ');
+   await page.screenshot({path:path.join(output,'starter-pack-'+lang+'-'+width+'.png'),fullPage:true});
+   const catalog=await page.goto(base+'/'+lang+'/wissen/produkte/',{waitUntil:'domcontentloaded'});
+   if(catalog?.status()!==200||await page.locator('#planned').evaluate(d=>d.open))throw Error('Catalog product hierarchy');
+   await page.locator('#starter-pack a').click();if(page.url()!==product)throw Error('Catalog link incorrect');
+   await page.close();
+   console.log('PASS Starter Pack '+lang+' '+width+' artwork, product page, FAQ and catalogue navigation');
   }
   for(const lang of ['de','sr'])for(const width of [390,1366]){
    const page=await browser.newPage({viewport:{width,height:844},acceptDownloads:true});
@@ -167,6 +196,44 @@ const path=require('node:path');
      if(res?.status()!==200)throw Error('Route unavailable '+route);
      await page.locator(selector).scrollIntoViewIfNeeded();
      await page.waitForFunction(sel=>{const img=document.querySelector(sel);return img&&img.complete&&img.naturalWidth>0},selector);
+     if(route==='business/'){
+       const check=page.locator('[data-business-check]');
+       await check.locator('[data-bc-evaluate]').click();
+       if(!/0\/13/.test(await check.locator('[data-bc-coverage]').innerText()))throw Error('Unknowns incorrectly evaluated');
+       if(await check.locator('[data-bc-priorities] li').count()!==1)throw Error('Unknown inputs incorrectly prioritized as failures');
+       await check.locator('[data-bc-answer]').nth(0).selectOption('no');
+       await check.locator('[data-bc-answer]').nth(1).selectOption('yes');
+       if(await check.locator('[data-bc-result]').isVisible())throw Error('Stale result not invalidated');
+       let externalRequest=0;
+       await page.route('https://businesscheck-invalid.example/**',async route=>{externalRequest++;await route.abort()});
+       const source='<html><head><title>Test</title><meta name="description" content="Test description"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"></head><body><h1>Test</h1><script>window.__bcUnexpected=true</script><img src="https://businesscheck-invalid.example/never"><iframe src="https://businesscheck-invalid.example/iframe"></iframe></body></html>';
+       await check.locator('[data-bc-source]').fill(source);
+       await check.locator('[data-bc-evaluate]').click();
+       if(!/7\/13/.test(await check.locator('[data-bc-coverage]').innerText()))throw Error('Evidence coverage mismatch');
+       if(await check.locator('[data-bc-checks] li').count()!==13)throw Error('Incomplete diagnostic report');
+       if(!/noindex/.test(await check.locator('[data-bc-checks]').innerText()))throw Error('Missing robots observation');
+       if(await page.evaluate(()=>window.__bcUnexpected)||externalRequest!==0)throw Error('Supplied HTML was not inert');
+       const [download]=await Promise.all([page.waitForEvent('download'),check.locator('[data-bc-download]').click()]);
+       const report=fs.readFileSync(await download.path(),'utf8');
+       if(!report.includes('DANINI Business Check')||report.includes('<html>')||!report.includes('noindex'))throw Error('Invalid diagnostic TXT');
+       await page.evaluate(()=>{window.print=()=>{window.__bcPrintTriggered=document.documentElement.classList.contains('business-check-print');window.dispatchEvent(new Event('afterprint'))}});
+       await check.locator('[data-bc-print]').click();
+       if(!await page.evaluate(()=>window.__bcPrintTriggered))throw Error('Business Check print gate absent');
+       await page.emulateMedia({media:'print'});
+       await page.evaluate(()=>document.documentElement.classList.add('business-check-print'));
+       if(await page.locator('.b-hero').isVisible()||await check.locator('form').isVisible()||!await check.locator('[data-bc-result]').isVisible())throw Error('Business diagnostic print isolation failed');
+       const pdf=await page.pdf({format:'A4',printBackground:false});
+       if(pdf.subarray(0,5).toString()!=='%PDF-')throw Error('Business Check PDF not generated');
+       await page.evaluate(()=>document.documentElement.classList.remove('business-check-print'));
+       await page.emulateMedia({media:'screen'});
+       await check.locator('button[type=reset]').click();
+       if(await check.locator('[data-bc-result]').isVisible())throw Error('Business Check reset failed');
+       await check.locator('[data-bc-source]').fill('<h1>fragment</h1>');
+       await check.locator('[data-bc-evaluate]').click();
+       if(await check.locator('[data-bc-result]').isVisible()||!(await check.locator('[data-bc-notice]').innerText()))throw Error('Incomplete source was not rejected');
+       await check.locator('button[type=reset]').click();
+       console.log('PASS Business Check local-only diagnostic, inert source, TXT, print/PDF and reset '+lang+' '+width);
+     }
      await page.screenshot({path:path.join(output,'redesign-'+route.replace('/','')+'-'+lang+'-'+width+'.png'),fullPage:false});
    }
    console.log('PASS redesign photos, visible banner, partner entry routes '+lang+' '+width);

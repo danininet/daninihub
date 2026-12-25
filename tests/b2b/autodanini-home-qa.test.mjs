@@ -102,8 +102,8 @@ test('DANINI homepage opens one existing tool per visitor goal in DE and SR',()=
  }
  assert.ok(landing.includes('const checklist = "/" + locale + "/wissen/checkliste/";'));
  assert.ok(landing.includes('const builder = academy + "builder/";'));
- assert.match(landing,/derzeit keine kostenpflichtigen Leistungen/);
- assert.match(landing,/trenutno ne nudimo usluge uz naplatu/);
+ assert.match(landing,/derzeit ist keine Bestellung kostenpflichtiger Produkte möglich/);
+ assert.match(landing,/kupovina plaćenih proizvoda trenutno nije dostupna/);
  assert.match(landing,/class="d-card d-card-auto"/);
  assert.match(landing,/class="d-card d-card-business"/);
  assert.match(landing,/data-home-demo="auto"/);

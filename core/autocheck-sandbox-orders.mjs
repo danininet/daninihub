@@ -4,6 +4,7 @@
 // sandbox must be explicitly tested and approved before a public sale.
 import {createHash,randomUUID} from 'node:crypto';
 import {verifySandboxCheckout} from './autocheck-stripe-proof.mjs';
+import {sandboxProductPolicy,STARTER_PACK_SKU,STARTER_PACK_FILENAME,STARTER_PACK_SHA,STARTER_PACK_BYTES,validateStarterPackPrepared,readStarterPackZip} from './academy-starter-pack.mjs';
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const idPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const isId=x=>typeof x==='string'&&idPattern.test(x);
@@ -11,6 +12,7 @@ const principal=a=>{if(a?.authenticated!==true||!isId(a.userId))fail('verified_i
 const nonempty=x=>typeof x==='string'&&x.length>0&&x.length<=200;
 const key=(x,prefix)=>nonempty(x)&&x.startsWith(prefix);
 function requireSandbox(c){
+ sandboxProductPolicy(c);
  if(c?.mode!=='sandbox'||c.enabled!==true||c.production!==false||!key(c.account,'acct_')||!key(c.priceId,'price_')||!key(c.signingSecret,'whsec_'))fail('sandbox_required');
 }
 const orderTable='academy_autocheck_sandbox_orders', eventTable='academy_autocheck_sandbox_events', candidateTable='academy_autocheck_sandbox_candidates';
@@ -47,7 +49,9 @@ async function tx(pool,fn){const c=await pool.getConnection();try{await c.beginT
 const select='SELECT * FROM '+orderTable;
 function parse(r,c){
  if(!r)fail('not_found');
- if(r.account_id!==c.account||r.price_id!==c.priceId||r.sku!=='AUTO-CHECK'||Number(r.amount_cents)!==2900||r.currency!=='eur')fail('configuration_mismatch');
+ const p=sandboxProductPolicy(c);
+ if(r.sku!==p.sku)fail('not_found');
+ if(r.account_id!==c.account||r.price_id!==c.priceId||Number(r.amount_cents)!==p.amount||r.currency!=='eur')fail('configuration_mismatch');
  return {id:r.id,ownerId:r.owner_user_id,mode:'sandbox',language:r.language,sku:r.sku,account:r.account_id,priceId:r.price_id,amount:Number(r.amount_cents),currency:r.currency,status:r.state,checkoutStartedAt:r.checkout_started_at===null?null:Number(r.checkout_started_at),sessionId:r.session_id,intent:r.intent_id,charge:r.charge_id,deliveryCount:Number(r.delivery_count),report:JSON.parse(r.report_json)};
 }
 async function load(c,id,config,owner,lock=false){
@@ -91,13 +95,13 @@ function candidateResult(r,language){
 }
 async function loadCandidate(c,id){const [rows]=await c.execute('SELECT * FROM '+candidateTable+' WHERE order_id=? FOR UPDATE',[id]);return rows[0];}
 export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
- requireSandbox(config);config=Object.freeze({...config}); // server-only configuration, no caller-supplied mode
+ requireSandbox(config);config=Object.freeze({...config});const product=sandboxProductPolicy(config); // server-only configuration, no caller-supplied mode
  return {
   // Server-only and opt-in. The paid order row is the serialization lock;
   // never hold a DB transaction open over a model request. No automatic retry
   // after an uncertain provider response, crash or validation error.
   async generateCandidate(actor,id){
-   if(config.aiCandidateApproved!==true||typeof candidateProvider?.suggest!=='function')fail('ai_not_configured');
+   if(product.sku!=='AUTO-CHECK'||config.aiCandidateApproved!==true||typeof candidateProvider?.suggest!=='function')fail('ai_not_configured');
    const owner=principal(actor);
    const reservation=await tx(pool,async c=>{
     const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');
@@ -117,13 +121,13 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    });
   },
   async readCandidate(actor,id){
-   if(config.aiCandidateApproved!==true)fail('ai_not_configured');
+   if(product.sku!=='AUTO-CHECK'||config.aiCandidateApproved!==true)fail('ai_not_configured');
    const owner=principal(actor);
    return tx(pool,async c=>{const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');const candidate=await loadCandidate(c,id);if(candidate?.state!=='complete'||!candidate.result_json)fail('candidate_unavailable');return candidateResult(JSON.parse(candidate.result_json),o.language);});
   },
   // Separate operator sandbox review; never falls back to MOCK or implies real inference.
   async candidateReview(actor,id){
-   if(config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)fail('ai_not_configured');
+   if(product.sku!=='AUTO-CHECK'||config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)fail('ai_not_configured');
    const owner=principal(actor);
    return tx(pool,async c=>{
     const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');
@@ -133,7 +137,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    });
   },
   async downloadCandidate(actor,id,assets){
-   if(config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)fail('ai_not_configured');
+   if(product.sku!=='AUTO-CHECK'||config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)fail('ai_not_configured');
    const owner=principal(actor);
    // Lock the order through PDF rendering: a previously committed refund denies
    // access, and concurrent refund/render is serialized at the same row.
@@ -147,11 +151,12 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
   },
   async create(actor,prepared){
    const owner=principal(actor);if(prepared?.ownerId!==owner)fail('not_found');
-   if(prepared.mode!=='MOCK'||prepared.status!=='prepared'||!isId(prepared.id)||!['sr','de'].includes(prepared.language)||prepared.report?.mode!=='MOCK'||prepared.report.schema!=='autodanini.autocheck.mock.v1'||prepared.report.language!==prepared.language||!Array.isArray(prepared.report.documentation)||prepared.report.documentation.length!==4||!Array.isArray(prepared.report.questions))fail('fixture_only');
+   if(product.sku===STARTER_PACK_SKU){validateStarterPackPrepared(actor,prepared);await readStarterPackZip(config.privateZipPath);}
+   else if(prepared.mode!=='MOCK'||prepared.status!=='prepared'||!isId(prepared.id)||!['sr','de'].includes(prepared.language)||prepared.report?.mode!=='MOCK'||prepared.report.schema!=='autodanini.autocheck.mock.v1'||prepared.report.language!==prepared.language||!Array.isArray(prepared.report.documentation)||prepared.report.documentation.length!==4||!Array.isArray(prepared.report.questions))fail('fixture_only');
    const json=JSON.stringify(prepared.report);if(!json||Buffer.byteLength(json)>120000)fail('invalid_report');
    const id=randomUUID(),now=Date.now(),reportHash=hash(Buffer.from(json,'utf8'));
    // One order per owner + prepared draft, including concurrent button retries.
-   await pool.execute('INSERT INTO '+orderTable+'(id,owner_user_id,draft_id,report_hash,language,sku,account_id,price_id,amount_cents,currency,state,report_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE id=id',[id,owner,prepared.id,reportHash,prepared.language,'AUTO-CHECK',config.account,config.priceId,2900,'eur','pending',json,now,now]);
+   await pool.execute('INSERT INTO '+orderTable+'(id,owner_user_id,draft_id,report_hash,language,sku,account_id,price_id,amount_cents,currency,state,report_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE id=id',[id,owner,prepared.id,reportHash,prepared.language,product.sku,config.account,config.priceId,product.amount,'eur','pending',json,now,now]);
    const [rows]=await pool.execute(select+' WHERE owner_user_id=? AND draft_id=?',[owner,prepared.id]);
    if(!rows.length||rows[0].report_hash!==reportHash)fail('draft_conflict');
    return publicStatus(parse(rows[0],config));
@@ -172,7 +177,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
   },
   async findOrderByCharge(chargeId){
    if(!key(chargeId,'ch_'))fail('event_mismatch');
-   const [rows]=await pool.execute('SELECT id FROM '+orderTable+' WHERE charge_id=?',[chargeId]);
+   const [rows]=await pool.execute('SELECT id FROM '+orderTable+' WHERE charge_id=? AND sku=?',[chargeId,product.sku]);
    return rows[0]?.id??null;
   },
   async bindCheckout(actor,id,sessionId){
@@ -189,6 +194,10 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    const owner=principal(actor);
    return tx(pool,async c=>{const o=await load(c,id,config,owner,true);
     if(o.status!=='paid')fail('entitlement_required');
+    if(product.sku===STARTER_PACK_SKU){
+     if(o.report?.packageSha!==STARTER_PACK_SHA||o.report?.packageBytes!==STARTER_PACK_BYTES||o.report?.mode!=='STATIC_PACKAGE')fail('package_unavailable');
+     return {body:await readStarterPackZip(config.privateZipPath),contentType:'application/zip',cacheControl:'private, no-store',disposition:'attachment; filename="'+STARTER_PACK_FILENAME+'"'};
+    }
     const {privateMockPdf}=await import('./autocheck-private-pdf.mjs');
     return privateMockPdf(actor,{mode:'MOCK',orderId:o.id,ownerId:o.ownerId,status:'paid',report:o.report},assets);
    });

@@ -55,3 +55,26 @@ test('free tool cards, original download and educational routes remain accessibl
 test('published catalog and navigation do not introduce third-party checkout',()=>{
  for(const s of [catalog,header])assert.doesNotMatch(s,/gumroad\.com|paypal\.com|buy\.stripe\.com|\b\d{1,4}[,.]\d{2}\s*€/i);
 });
+
+test('new owner decision: commercial products have explicit DE/SR outputs and functional preview links',async()=>{
+ const {commercialCatalog}=await import('../../src/lib/danini-catalog.mjs');
+ assert.ok(Array.isArray(commercialCatalog));assert.equal(commercialCatalog.length,15);
+ for(const row of commercialCatalog){assert.ok(row.previewPath&&/^[a-z0-9/#-]+$/.test(row.previewPath));for(const lang of ['de','sr'])assert.ok(row.deliverable[lang].length>20);assert.equal(row.state,'planned');}
+ assert.equal(commercialCatalog.find(p=>p.id==='RFQ-10').units,10);
+ assert.equal(commercialCatalog.find(p=>p.id==='BUILDER-PRO').group,'academy');
+ assert.doesNotMatch(home,/DANINI je besplatna edukativna i demonstraciona platforma/);
+ assert.match(home,/komercijalni/);assert.match(catalog,/commercialCatalog/);
+});
+
+test('catalog places actual product and availability summary above free-tool navigation',()=>{
+ assert.match(catalog,/id="catalog-status"/);
+ assert.match(catalog,/data-offer-status="prepared"/);
+ assert.match(catalog,/data-offer-status="available"/);
+ assert.match(catalog,/data-offer-status="planned"/);
+ assert.ok(catalog.indexOf('id="catalog-status"')<catalog.indexOf('id="starter-pack"'));
+ assert.ok(catalog.indexOf('id="starter-pack"')<catalog.indexOf('id="available"'));
+ assert.match(catalog,/id="catalog-areas"/);
+ for(const a of ['#products-auto','#products-business','#products-academy','#planned'])assert.ok(catalog.includes('href="'+a+'"'),a);
+ assert.match(catalog,/data-catalog-cta="planned"/);
+ assert.match(catalog,/location\.hash\s*===\s*"#planned"/);
+});

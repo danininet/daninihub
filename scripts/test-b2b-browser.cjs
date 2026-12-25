@@ -19,6 +19,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
   const results = [];
   try {
     await testOfferDemo(browser, "http://127.0.0.1:4321/");
+    await require("./test-tender-quick-audit-browser.cjs").auditTenderQuickAudit(browser,"http://127.0.0.1:4321");
     // Native submissions must never expose personal data in URL when JS is blocked.
     for (const locale of ["de", "sr"]) {
       const noJs = await browser.newPage({javaScriptEnabled:false,viewport:{width:390,height:820}});
@@ -71,6 +72,15 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
           assert.ok(await entry.isVisible(), locale + " direct tool link is visible at " + width + "px");
         }
         assert.ok(home.businessLink && home.autoLink, locale + " business/auto choice");
+        const productEntry=page.locator('#product-entry');
+        const productLinks=productEntry.locator('a');
+        assert.equal(await productLinks.count(),2,locale+' visible catalog and existing product');
+        assert.equal(await productLinks.nth(0).getAttribute('href'),'/'+locale+'/wissen/produkte/');
+        assert.equal(await productLinks.nth(1).getAttribute('href'),'/'+locale+'/akademija/starter-pack/');
+        assert.ok(await productEntry.evaluate(el=>el.getBoundingClientRect().top<window.innerHeight),locale+' product entry appears immediately');
+        assert.ok(await page.locator('.nav-products').isVisible(),locale+' conspicuous products and services navigation');
+        assert.match(await productEntry.locator('.d-entry-status').innerText(),locale==='de'?/Bestellung noch nicht möglich/:/kupovina još nije aktivna/);
+        assert.ok(await productEntry.locator('img').evaluate(el=>el.complete&&el.naturalWidth>0),locale+' actual product visual loaded');
         await page.screenshot({ path: "outputs/b2b/" + locale + "-danini-" + width + ".png", fullPage: true });
         let leadPosts = 0;
         await page.route("**/api/lead", route => {
@@ -95,9 +105,14 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.equal(business.h1, 1, locale + " business H1");
         assert.equal(business.lang, locale);
         assert.match(business.canonical || "", new RegExp("/" + locale + "/business/$"));
+        assert.equal(await page.title(),locale==="de"?"Kundenanfragen und Angebote vorbereiten | DANINI":"Poslovni upiti i priprema ponuda na nemačkom | DANINI Business");
+        assert.match(await page.locator('meta[name="description"]').getAttribute('content'),locale==="de"?/Kein automatischer Versand/:/Ništa se automatski ne šalje/);
         assert.equal(business.offers, 6, locale + " service and learning cards");
         assert.equal(business.learningCards, 3, locale + " preserved learning cards");
         assert.deepEqual(business.serviceLinks, ["#offer-draft","#tender-quick-audit","/"+locale+"/akademija/"]);
+        const checkLink=page.locator('.b-card .b-learning-link[href="#business-check"]');
+        assert.equal(await checkLink.count(),1,locale+" separate diagnostic learning link");
+        assert.ok(await checkLink.isVisible());
         for (const link of await page.locator(".b-service-link").all()) assert.ok(await link.isVisible());
         for (const target of ["#offer-draft","#tender-quick-audit"]) {
           await page.locator('.b-service-link[href="'+target+'"]').click();
@@ -144,6 +159,9 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.equal(auto.overflow, false, locale + " AutoDanini overflow");
         assert.equal(auto.h1, 1, locale + " AutoDanini H1");
         assert.equal(auto.lang, locale);
+        assert.equal(await page.title(),locale==="de"?"Gebrauchtwagen vor der Anzahlung prüfen | AutoDanini":"Provera auta pre kupovine i kapare | AutoDanini");
+        assert.ok(await page.locator('main a[href="/auto/'+(locale==='de'?'selbstimport':'uvoz-vodic')+'/"]').count());
+        assert.ok(await page.locator('main a[href="/auto/import/"]').count());
         assert.match(auto.demo, /DEMO/);
         assert.equal(auto.form,false,locale+" no individual AutoDanini form");
         assert.ok(auto.fallback && auto.feedback,locale+" AutoDanini pilot contact");

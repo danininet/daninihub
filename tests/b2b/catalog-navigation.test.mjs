@@ -78,3 +78,12 @@ test('catalog places actual product and availability summary above free-tool nav
  assert.match(catalog,/data-catalog-cta="planned"/);
  assert.match(catalog,/location\.hash\s*===\s*"#planned"/);
 });
+
+test('four usable product versions have precise destinations without changing commerce gate',async()=>{const {commercialCatalog}=await import('../../src/lib/danini-catalog.mjs');assert.deepEqual(commercialCatalog.filter(p=>p.workingPreview).map(p=>p.id),['AUTO-DOSSIER','AUTO-IMPORT','TENDER','DIGI-CHECK']);assert.equal(commercialCatalog.find(p=>p.id==='AUTO-IMPORT').previewPath,'/auto/import/#import-plan');assert.equal(commercialCatalog.find(p=>p.id==='DIGI-CHECK').previewPath,'business/#business-process-audit');assert.match(catalog,/item\.previewPath\.startsWith/);assert.match(catalog,/Radna verzija dostupna · kupovina još nije moguća/);});
+test('working product versions appear above all long free and unavailable catalog sections',()=>{
+ assert.ok(catalog.includes('id="working-products"'));
+ assert.ok(catalog.indexOf('id="working-products"')<catalog.indexOf('id="available"'));
+ assert.match(catalog,/commercialCatalog\.filter\(item=>item\.workingPreview\)/);
+ assert.match(catalog,/item\.group===group\.id&&!item\.workingPreview/);
+ assert.doesNotMatch(catalog,/Module 01–03 kostenlos verfügbar|Moduli 01–03 besplatno dostupni/);
+});

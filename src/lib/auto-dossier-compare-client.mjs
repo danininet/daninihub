@@ -1,0 +1,14 @@
+import {compareVehicleOffers,comparisonCosts,comparisonEvidence} from './auto-dossier-compare.mjs';
+for(const root of document.querySelectorAll('[data-auto-dossier-compare]')){
+ const locale=root.dataset.locale,de=locale==='de',form=root.querySelector('[data-adc-form]'),status=root.querySelector('[data-adc-status]'),output=root.querySelector('[data-adc-output]'),table=root.querySelector('[data-adc-table]');let report=null;
+ const value=(node,key)=>node.querySelector('[name="'+key+'"]').value;
+ const invalidate=()=>{report=null;output.hidden=true;status.textContent='';table.replaceChildren();};
+ const cell=(tag,content)=>{const c=document.createElement(tag);c.textContent=String(content);return c;};
+ root.querySelector('[data-adc-generate]').disabled=false;
+ form.addEventListener('input',invalidate);form.addEventListener('change',invalidate);form.addEventListener('reset',invalidate);
+ form.addEventListener('submit',event=>{event.preventDefault();invalidate();const offers=Array.from(form.querySelectorAll('[data-adc-offer]')).map(node=>({name:value(node,'name'),listing:value(node,'listing'),year:value(node,'year'),mileage:value(node,'mileage'),costs:Object.fromEntries(comparisonCosts.map(k=>[k,value(node,k)])),evidence:Object.fromEntries(comparisonEvidence.map(k=>[k,value(node,k)]))}));
+ try{report=compareVehicleOffers({offers,budget:value(form,'budget')},locale);}catch{status.textContent=de?'Bitte Fahrzeugnamen und Zahlen prüfen. Geldbeträge ohne Tausendertrennzeichen eingeben.':'Proverite nazive automobila i brojeve. Unesite iznose bez separatora hiljada.';return;}
+ const head=document.createElement('thead'),row=document.createElement('tr');for(const v of report.heading){const th=cell('th',v);th.scope='col';row.append(th);}head.append(row);const body=document.createElement('tbody');for(const r of report.rows){const tr=document.createElement('tr');r.forEach((v,i)=>{const c=cell(i?'td':'th',v);if(!i)c.scope='row';tr.append(c);});body.append(tr);}table.append(head,body);root.querySelector('[data-adc-rank]').textContent=report.rankText;root.querySelector('[data-adc-limit]').textContent=report.limit;output.hidden=false;status.textContent=de?'Ihr Vergleich ist bereit.':'Poređenje je spremno.';output.querySelector('h3').focus();});
+ const save=(content,extension,mime)=>{if(!report)return;const url=URL.createObjectURL(new Blob([content],{type:mime})),a=document.createElement('a');a.href=url;a.download='AutoDanini-Angebotsvergleich-'+locale+'.'+extension;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);};
+ root.querySelector('[data-adc-html]').addEventListener('click',()=>{if(report)save(report.html,'html','text/html;charset=utf-8');});root.querySelector('[data-adc-csv]').addEventListener('click',()=>{if(report)save(report.csv,'csv','text/csv;charset=utf-8');});
+}

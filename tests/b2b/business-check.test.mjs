@@ -12,7 +12,7 @@ test('existing Business page and catalog point to the working diagnostic', () =>
   assert.match(page, /href="#business-check"/);
   assert.match(catalog, /id:"business-check"/);
   assert.match(catalog, /business\/#business-check/);
-  assert.match(concepts, /'DIGI-CHECK':\['business\/#business-check'/);
+  assert.match(concepts, /'DIGI-CHECK':\['business\/#business-process-audit'/);
 });
 
 const load = () => import('../../src/lib/business-check.mjs');

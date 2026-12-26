@@ -22,6 +22,8 @@ test('AutoDanini build shows same-language DANINI Hub, Business, Academy and mea
    const html=read(join(out,locale,'index.html'));
    assert.ok(html.includes('class="brand-network"'));
    for(const target of ['','business/','akademija/','wissen/produkte/'])assert.ok(html.includes('href="https://daninihub.com/'+locale+'/'+target+'"'),target);
+   assert.ok(html.includes('href="https://daninihub.com/'+locale+'/auto-check/#auto-dossier-compare"'));
+   assert.ok(html.includes('href="https://daninihub.com/auto/import/#import-plan"'));
    assert.equal((html.match(/class="product-preview"/g)||[]).length,3);
    assert.equal((html.match(/class="sector-icon"/g)||[]).length,9);
    assert.ok(html.includes('noindex,nofollow'));

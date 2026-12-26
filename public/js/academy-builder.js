@@ -543,8 +543,18 @@ if(root){
    if(proController)proController.invalidate(true);
   }).catch(()=>{proSetup=null;editorFeedback(i18n.generic)});
  }
+ let teamPlanController=null,teamPlanSetup=null;
+ function syncTeamWorkplan(){
+  if(location.origin!=='https://gleaming-orangered-crow-58.hostingersite.com'||!$('team-plan')||!selected)return;
+  if(teamPlanController){teamPlanController.sync(selected.id);return;}
+  if(teamPlanSetup)return;
+  teamPlanSetup=import('/js/academy-team-plan.mjs').then(({connectTeamWorkplan})=>{
+   teamPlanController=connectTeamWorkplan($('team-plan'),{getProject:()=>selected&&!$('editor').hidden&&!$('dashboard').hidden?{id:selected.id,title:selected.title}:null,canExport:canExportSaved,locale:de?'de':'sr'});
+   if(teamPlanController&&selected&&!$('editor').hidden&&!$('dashboard').hidden)teamPlanController.sync(selected.id);
+  }).catch(()=>{teamPlanSetup=null;editorFeedback(i18n.generic)});
+ }
  function renderEditor(){if(!selected)return;
-  syncBuilderPro();
+  syncBuilderPro();syncTeamWorkplan();
   $('selected-title').textContent=selected.title;
   const tabs=$('step-tabs');tabs.replaceChildren();
   ids.forEach((id,index)=>{const done=selected.steps?.some(x=>x.step===id);
@@ -682,16 +692,16 @@ if(root){
   const href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=append('a');link.href=href;link.download='danini-project-'+selected.id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
  }catch{notice(i18n.generic)}});
  $('delete-project').addEventListener('click',async()=>{if(savingStep||!selected||!confirm(i18n.confirmDelete))return;try{
-  await api('projects/'+selected.id,'DELETE');proController?.invalidate(true);proProjectId=null;selected=null;show('editor',false);await refresh();notice(i18n.deleted);
+  await api('projects/'+selected.id,'DELETE');teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;show('editor',false);await refresh();notice(i18n.deleted);
  }catch{notice(i18n.generic)}});
- $('logout').addEventListener('click',async()=>{if(!canLeaveEditor())return;try{await api('logout','POST',{});proController?.invalidate(true);proProjectId=null;selected=null;show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await initializePilot()}catch{notice(i18n.generic)}});
+ $('logout').addEventListener('click',async()=>{if(!canLeaveEditor())return;try{await api('logout','POST',{});teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await initializePilot()}catch{notice(i18n.generic)}});
  $('delete-account').addEventListener('click',async()=>{
   const message=de?'Konto und alle gespeicherten Projekte unwiderruflich löschen? Exportieren Sie vorher Ihre Daten.':'Trajno obrisati nalog i sve sačuvane projekte? Prvo izvezi potrebne podatke.';
   if(!confirm(message))return;
   // Second, typed confirmation avoids accidental irreversible deletion.
   const phrase=prompt(de?'Zum Löschen DELETE eingeben:':'Za brisanje upiši DELETE:');
   if(phrase!=='DELETE')return;
-  try{await api('account','DELETE',{confirm:'DELETE'});proController?.invalidate(true);proProjectId=null;selected=null;show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await loadTurnstile();notice(de?'Konto und Projekte gelöscht.':'Nalog i projekti su obrisani.')}
+  try{await api('account','DELETE',{confirm:'DELETE'});teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await loadTurnstile();notice(de?'Konto und Projekte gelöscht.':'Nalog i projekti su obrisani.')}
   catch{notice(i18n.generic)}
  });
  initialize();

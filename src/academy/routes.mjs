@@ -37,7 +37,7 @@ export async function academyRoute(request,env){
   if(pathname===PATH+'rfq'||pathname.startsWith(PATH+'rfq/')){
    if(env.ACADEMY_RFQ_ENABLED!=='true')return error(404,'not_found');
    const actor=await authenticate(request,env);
-   if(pathname===PATH+'rfq'&&method==='GET')return result({cases:await listRfq(env.DANINI_DB,actor)});
+   if(pathname===PATH+'rfq'&&method==='GET')return result({cases:await listRfq(env.DANINI_DB,actor),...(env.ACADEMY_BUSINESS_PRO_ENABLED==='true'?{capabilities:{businessPro:true}}:{})});
    const match=pathname.match(/^\/api\/academy\/rfq\/([0-9a-f-]{36})$/i);
    if(!match)return error(405,'method_not_allowed');
    if(method==='PUT')return result({case:await saveRfq(env.DANINI_DB,actor,match[1],await jsonBody(request,4096))});

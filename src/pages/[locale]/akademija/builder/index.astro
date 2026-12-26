@@ -1,5 +1,6 @@
 ---
 import Base from "../../../../layouts/Base.astro";
+import AcademyTeamPlan from "../../../../components/AcademyTeamPlan.astro";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 const builderAssetHash = createHash("sha256").update(readFileSync("public/js/academy-builder.js")).digest("hex").slice(0,12);
@@ -111,6 +112,7 @@ const de=locale==="de";
         <button data-pro-json type="button" class="bb-outline">JSON</button>
       </div>
     </section>
+    <AcademyTeamPlan locale={locale}/>
     <div class="bb-danger"><button type="button" id="delete-project" class="bb-outline">{de?"Projekt löschen":"Obriši projekat"}</button></div>
    </section></div>
   <section class="bb-card bb-account-controls" aria-label={de?"Datenschutz und Kontoeinstellungen":"Privatnost i podešavanja naloga"}>

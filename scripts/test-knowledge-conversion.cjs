@@ -133,7 +133,9 @@ for(const lang of ['de','sr']){
  const ids=[...html.matchAll(/data-free-product="([^"]+)"/g)].map(m=>m[1]);
  assert.equal(ids.length,11,'Eleven concrete free tools/materials');
  assert.equal(new Set(ids).size,11);
- assert.ok(html.indexOf('data-free-product=')<html.indexOf('data-catalog-state="planned"'));
+ assert.ok(html.indexOf('id="working-products"')<html.indexOf('data-free-product='));
+ assert.equal((html.match(/data-working-preview="true"/g)||[]).length,4);
+ assert.equal((html.match(/data-working-preview="false"/g)||[]).length,11);
  assert.match(html,/<details[^>]*id="planned"/);
  const liveHome=read(lang+'/index.html');
  assert.ok(liveHome.includes('href="/'+lang+'/wissen/produkte/#digital-products"'),'Home should link directly to real products');

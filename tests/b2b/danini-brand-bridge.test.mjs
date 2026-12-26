@@ -31,3 +31,17 @@ test('AutoDanini build shows same-language DANINI Hub, Business, Academy and mea
   }
  }finally{rmSync(temp,{recursive:true,force:true});}
 });
+test('AutoDanini prioritizes its commercial flagship before free tools and local account link',()=>{
+ const temp=mkdtempSync(join(tmpdir(),'auto-sales-priority-')),out=join(temp,'release');
+ try{
+  execFileSync(process.execPath,['docs/launch/autodanini-de/build.cjs',out,'--release-candidate']);
+  for(const locale of ['de','sr']){
+   const html=read(join(out,locale,'index.html'));
+   assert.ok(html.indexOf('id="autocheck-purchase"')<html.indexOf('id="kauf-checkliste"'));
+   assert.ok(html.includes('href="https://daninihub.com/'+locale+'/wissen/produkte/#membership"'));
+   assert.ok(html.includes(locale==='de'?'Geschützter PDF-Bericht':'Zaštićen PDF izveštaj'));
+   assert.ok(html.includes(locale==='de'?'Einmalzahlung, kein Abonnement':'Jednokratno plaćanje, bez pretplate'));
+   assert.doesNotMatch(html,/(?:29|79|149)\s*€/);
+  }
+ }finally{rmSync(temp,{recursive:true,force:true});}
+});

@@ -420,6 +420,31 @@ if(root){
   const response=await fetch('/api/academy/'+path,{method,credentials:'same-origin',headers:payload?{'content-type':'application/json'}:{},body:payload?JSON.stringify(payload):undefined,cache:'no-store'});
   const body=await response.json().catch(()=>({}));if(!response.ok)throw Error(body.error||'request_failed');return body;
  }
+ // The authenticated existing account owns all product orders. Clear the
+ // rendered history and ignore stale responses when the account/session changes.
+ let accountProductsGeneration=0;
+ function clearAccountProducts(){
+  accountProductsGeneration++;
+  $('account-products-list').replaceChildren();$('account-products-status').textContent='';
+  $('account-products-refresh').disabled=false;
+ }
+ async function refreshAccountProducts(){
+  if($('dashboard').hidden)return;
+  const generation=++accountProductsGeneration;
+  $('account-products-list').replaceChildren();
+  $('account-products-refresh').disabled=true;
+  $('account-products-status').textContent=de?'Bestellungen werden geladen…':'Učitavam narudžbine…';
+  try{
+   const {loadAccountProducts,renderAccountProducts}=await import('/js/academy-account-products.mjs');
+   const items=await loadAccountProducts(api);
+   if(generation!==accountProductsGeneration||$('dashboard').hidden)return;
+   renderAccountProducts($('account-products-list'),items,pageLanguage);
+   $('account-products-status').textContent=de?'Übersicht aktualisiert. Nicht verfügbare Bereiche wurden gekennzeichnet.':'Pregled je osvežen. Nedostupne oblasti su označene.';
+  }catch{
+   if(generation===accountProductsGeneration)$('account-products-status').textContent=de?'Bestellungen konnten nicht geladen werden.':'Narudžbine nisu učitane.';
+  }finally{if(generation===accountProductsGeneration)$('account-products-refresh').disabled=false;}
+ }
+ $('account-products-refresh').addEventListener('click',refreshAccountProducts);
  async function loadTurnstile(){
   const widget=await ensureTurnstile();
   if(turnstileId!==null){widget.reset(turnstileId);return}
@@ -475,6 +500,7 @@ if(root){
  function customerCopy(){
   if(!publicRegistration)return;
   $('pilot-login-heading').textContent=de?'Ihr DANINI-Konto':'Vaš DANINI nalog';
+  document.querySelector('.bb-login-link').textContent=de?'Zu Mein DANINI':'Otvori Moj DANINI';
   $('signin').querySelector('.bb-demo-label').textContent=de?'KUNDENKONTO':'KORISNIČKI NALOG';
   const about=$('signin').querySelector('[data-pilot-access]');if(about)about.textContent=de?'Melden Sie sich mit Ihrer E-Mail-Adresse an.':'Prijavite se svojom e-mail adresom.';
   pilotCopy.ready=de?'Anmeldung bereit. Sie erhalten einen Einmalcode per E-Mail.':'Prijava je spremna. Dobićete jednokratni kod putem e-maila.';
@@ -502,7 +528,7 @@ if(root){
    siteKey=config.siteKey;publicRegistration=config.publicRegistration===true;customerCopy();
    const session=await api('session');
    if(session.authenticated){
-    if(purchaseReturn())return;show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);await resumeProjectHandoff();return;
+    if(purchaseReturn())return;show('signin',false);show('dashboard',true);refreshAccountProducts();await refresh();notice(i18n.ready);await resumeProjectHandoff();return;
    }
    show('signin',true);
    try{await loadTurnstile()}
@@ -631,7 +657,7 @@ if(root){
   event.preventDefault();if(loginBusy)return;
   loginBusy=true;const button=$('verify-form').querySelector('button[type="submit"]');button.disabled=true;
   try{
-   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});if(purchaseReturn())return;show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);await resumeProjectHandoff();
+   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});if(purchaseReturn())return;show('signin',false);show('dashboard',true);refreshAccountProducts();await refresh();notice(i18n.ready);await resumeProjectHandoff();
   }catch(error){loginFeedback(error);$('verify-feedback').textContent=$('login-feedback').textContent}
   finally{loginBusy=false;button.disabled=false}
  });
@@ -703,14 +729,14 @@ if(root){
  $('delete-project').addEventListener('click',async()=>{if(savingStep||!selected||!confirm(i18n.confirmDelete))return;try{
   await api('projects/'+selected.id,'DELETE');teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;show('editor',false);await refresh();notice(i18n.deleted);
  }catch{notice(i18n.generic)}});
- $('logout').addEventListener('click',async()=>{if(!canLeaveEditor())return;try{await api('logout','POST',{});teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await initializePilot()}catch{notice(i18n.generic)}});
+ $('logout').addEventListener('click',async()=>{if(!canLeaveEditor())return;try{await api('logout','POST',{});teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;clearAccountProducts();show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await initializePilot()}catch{notice(i18n.generic)}});
  $('delete-account').addEventListener('click',async()=>{
   const message=de?'Konto und alle gespeicherten Projekte unwiderruflich löschen? Exportieren Sie vorher Ihre Daten.':'Trajno obrisati nalog i sve sačuvane projekte? Prvo izvezi potrebne podatke.';
   if(!confirm(message))return;
   // Second, typed confirmation avoids accidental irreversible deletion.
   const phrase=prompt(de?'Zum Löschen DELETE eingeben:':'Za brisanje upiši DELETE:');
   if(phrase!=='DELETE')return;
-  try{await api('account','DELETE',{confirm:'DELETE'});teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await loadTurnstile();notice(de?'Konto und Projekte gelöscht.':'Nalog i projekti su obrisani.')}
+  try{await api('account','DELETE',{confirm:'DELETE'});teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;clearAccountProducts();show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await loadTurnstile();notice(de?'Konto und Projekte gelöscht.':'Nalog i projekti su obrisani.')}
   catch{notice(i18n.generic)}
  });
  initialize();

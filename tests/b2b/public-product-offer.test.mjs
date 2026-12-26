@@ -38,3 +38,26 @@ test('bilingual sales surfaces link the correct checkout and do not hardcode a p
  assert.match(offerDraft("CNC-Halter","100","4,80","25",{destination:"Essen",requestedDate:"Freitag"}).total,/505,00/);
  assert.match(offerDraft("CNC-Halter","100","","0",{requestedDate:"Freitag"}).text,/Lieferort/);
 });
+
+test('AUTO-CHECK accepts only an exact approved LIVE 29 EUR amount and exposes its own endpoint',async()=>{
+ const live={enabled:true,mode:'live',sku:'AUTO-CHECK',amount:2900,amountCents:2900,currency:'eur'};
+ assert.deepEqual(publicOffer('AUTO-CHECK',live),{sku:'AUTO-CHECK',amount:2900,currency:'eur'});
+ for(const payload of [{...live,mode:'test'},{...live,amount:1234,amountCents:1234},{...live,amountCents:1},{...live,sku:'RFQ-10'},{...live,enabled:false}])assert.equal(publicOffer('AUTO-CHECK',payload),null);
+ let target;
+ assert.deepEqual(await fetchPublicOffer('AUTO-CHECK',async(path)=>{target=path;return{ok:true,json:async()=>live}}),{sku:'AUTO-CHECK',amount:2900,currency:'eur'});
+ assert.equal(target,'/api/academy/autocheck/public-config');
+});
+test('catalog highlights all three single-purchase packages and account choices before free tools',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const p=readFileSync(new URL('../../src/pages/[locale]/wissen/produkte/index.astro',import.meta.url),'utf8');
+ for(const id of ['id="autocheck-package"','id="starter-pack"','id="rfq-package"','id="membership"']){
+  assert.ok(p.includes(id),id);assert.ok(p.indexOf(id)<p.indexOf('id="available"'),id);
+ }
+ assert.match(p,/sku="AUTO-CHECK" href=\{root\+"auto-check\/#autocheck-purchase"\}/);
+ assert.match(p,/Business Office Pro/);
+ assert.match(p,/Keine kostenpflichtige Mitgliedschaft buchbar/);
+ assert.match(p,/Plaćeno članstvo nije dostupno za ugovaranje/);
+ assert.match(p,/akademija\/builder\/#account/);
+ assert.match(p,/Einzelkauf ohne Abonnement/);
+ assert.match(p,/Jednokratna kupovina bez pretplate/);
+});

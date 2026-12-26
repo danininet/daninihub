@@ -58,16 +58,22 @@ const de=locale==="de";
  </section>
  <section id="dashboard" hidden aria-label={de?"Mein DANINI Arbeitsbereich":"Moj DANINI radni prostor"}>
   <div class="bb-card bb-account-overview">
-    <p class="bb-demo-label">DANINI CUSTOMER OFFICE · FREE PILOT</p>
-    <h2>{de?"Mein kostenloser Arbeitsbereich":"Moj besplatni radni prostor"}</h2>
-    <p>{de?"Hier können Sie bis zu drei Entwürfe speichern und später weiterbearbeiten. Ihre Projektangaben sind nicht unabhängig geprüft. Keine Bezahlung, kein Abonnement.":"Ovde možeš sačuvati do tri poslovna nacrta i nastaviti rad kasnije. Uneti podaci nisu nezavisno provereni. Nema plaćanja niti pretplate."}</p>
+    <p class="bb-demo-label">DANINI · MEIN DANINI / MOJ DANINI</p>
+    <h2>{de?"Mein DANINI-Konto":"Moj DANINI nalog"}</h2>
+    <p>{de?"Hier können Sie bis zu drei Entwürfe speichern und später weiterbearbeiten. Ihre Projektangaben sind nicht unabhängig geprüft. Einzelkäufe werden separat im Konto angezeigt; die kostenlose Basis-Mitgliedschaft verlängert sich nicht kostenpflichtig.":"Ovde možeš sačuvati do tri poslovna nacrta i nastaviti rad kasnije. Uneti podaci nisu nezavisno provereni. Pojedinačne kupovine prikazuju se posebno; osnovno besplatno članstvo ne prelazi automatski u plaćenu pretplatu."}</p>
     <div class="bb-dashboard-cards">
       <div class="bb-dashboard-card"><strong>{de?"Meine Projekte":"Moji projekti"}</strong><span id="dashboard-project-count">0 / 3</span><small>{de?"Privat gespeichert; jederzeit exportierbar oder löschbar.":"Privatno sačuvani; možeš ih izvesti ili obrisati."}</small></div>
       <div class="bb-dashboard-card"><strong>{de?"KI-Hilfe":"AI pomoć"}</strong><span>{de?"Kostenlos, begrenzt":"Besplatno, ograničeno"}</span><small>{de?"Gemeinsame Tagesquote; kein garantierter Anspruch auf eine bestimmte Anzahl.":"Zajednička dnevna kvota; broj dostupnih analiza nije garantovan."}</small></div>
-      <div class="bb-dashboard-card"><strong>{de?"Tarif und Bestellung":"Paket i narudžbine"}</strong><span>FREE</span><small>{de?"Keine aktiven Käufe oder kostenpflichtigen Mitgliedschaften in diesem Pilot.":"U ovom pilotu nema aktivnih kupovina ni plaćenog članstva."}</small></div>
+      <div class="bb-dashboard-card"><strong>{de?"Mitgliedschaft":"Članstvo"}</strong><span>FREE</span><small>{de?"Kostenlose Basis · 3 gespeicherte Projekte. Keine automatische Verlängerung kostenpflichtiger Leistungen.":"Besplatan osnovni nivo · 3 sačuvana projekta. Nema automatskog obnavljanja plaćenih usluga."}</small></div>
     </div>
     <p>{de?"Hilfe zu Formularen:":"Pomoć pri popunjavanju:"} <a href="mailto:info@daninihub.com">info@daninihub.com</a></p>
   </div>
+  <section class="bb-card bb-order-panel" id="account-products" aria-labelledby="account-products-heading">
+    <div class="bb-top"><h3 id="account-products-heading">{de?"Meine Bestellungen und Zugänge":"Moje narudžbine i pristupi"}</h3><button type="button" class="bb-outline" id="account-products-refresh">{de?"Aktualisieren":"Osveži"}</button></div>
+    <p>{de?"Einzelkäufe: AUTO-CHECK (ein Dossier), RFQ-10 (10 zusätzliche Anfragen) und Academy Starter Pack (Digitalpaket). Ihre Basis-Mitgliedschaft bleibt kostenlos. Weitere bezahlte Mitgliedschaften sind noch nicht freigeschaltet.":"Pojedinačne kupovine: AUTO-CHECK (jedan dosije), RFQ-10 (10 dodatnih upita) i Academy Starter Pack (digitalni paket). Osnovno članstvo ostaje besplatno. Napredna plaćena članstva još nisu aktivirana."}</p>
+    <p id="account-products-status" role="status" aria-live="polite"></p>
+    <div id="account-products-list" class="bb-purchase-grid"></div>
+  </section>
   <div class="bb-top"><h2>{de?"Meine Projekte":"Moji projekti"}</h2><button type="button" id="logout" class="bb-outline">{de?"Abmelden":"Odjavi se"}</button></div>
   <form id="new-project" class="bb-card bb-new"><label for="project-title">{de?"Projektname":"Naziv projekta"}</label><input id="project-title" name="title" required maxlength="120" placeholder={de?"z. B. Online-Büroservice":"npr. Online administrativna podrška"} /><button class="bb-btn" type="submit">{de?"Projekt erstellen":"Kreiraj projekat"}</button></form>
   <div class="bb-layout"><nav id="project-list" class="bb-card" aria-label={de?"Gespeicherte Projekte":"Sačuvani projekti"}></nav>
@@ -126,6 +132,10 @@ const de=locale==="de";
 </div>
 <script is:inline src={`/js/academy-builder.js?v=${builderAssetHash}`} defer></script>
 <style>
+.bb-order-panel{border-top:4px solid #0b7379}.bb-order-panel p{color:#31485a;line-height:1.55}.bb-order-panel .bb-top{flex-wrap:wrap;gap:12px}
+.bb-purchase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:16px 0}
+.bb-purchase-card{border:1px solid #c5d9df;background:#f6fbfc;border-radius:12px;padding:15px;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}.bb-purchase-card h4,.bb-purchase-card p{margin:0}.bb-purchase-status{font-weight:760;color:#16444a!important}.bb-purchase-credit{font-weight:750}.bb-purchase-orders{list-style:none;padding:0;margin:0;width:100%;display:grid;gap:8px}.bb-purchase-orders li{display:grid;gap:5px;border-top:1px solid #c5d9df;padding-top:8px;overflow-wrap:anywhere}.bb-purchase-orders small{color:#365568}.bb-product-link{margin-top:auto;text-decoration:none}.bb-download-link{color:#075955;font-weight:800;min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:760px){.bb-purchase-grid{grid-template-columns:1fr}}
 .bb-account-anchor{height:0;scroll-margin-top:24px}
 .bb-hero{background:linear-gradient(115deg,#0b2437,#0c5862);color:white;padding:clamp(50px,7vw,90px) 0}.bb-hero .wrap{max-width:1070px}.bb-eyebrow{font-size:.78rem;font-weight:850;letter-spacing:.15em;color:#f5d98d}.bb-hero h1{font-size:clamp(2rem,4.5vw,3.4rem);line-height:1.13;color:#fff;max-width:850px}.bb-hero p:last-of-type{color:#e9f4f7;max-width:780px;font-size:1.13rem}.bb-start-link{display:inline-flex;margin-top:12px;border-radius:9px;background:#f7d87e;color:#122f40!important;font-weight:850;text-decoration:none;padding:14px 20px}.bb-start-link:hover,.bb-start-link:focus-visible{background:#fff0b0}
 .bb-shell{max-width:1070px;padding:35px 22px 70px}.bb-notice{background:#e6f4f5;color:#16444a;border-left:4px solid #0d727a;padding:13px 17px;border-radius:5px}

@@ -71,6 +71,11 @@ function sandboxLedger(pool,{enabled=false}={}){
   }
  }
  return Object.freeze({
+  async accountStatus(actor){requireEnabled();const user=ownerId(actor);
+   const [rows]=await pool.execute("SELECT COALESCE((SELECT balance FROM danini_sandbox_credit_accounts WHERE user_id=?),0) AS balance, EXISTS(SELECT 1 FROM danini_sandbox_credit_events WHERE user_id=? AND event_type='refund_full') AS refund_review_required",[user,user]);
+   const row=rows[0];if(!row||!Number.isSafeInteger(row.balance)||row.balance<0||row.balance>1000000||![0,1].includes(row.refund_review_required))throw Error('invalid_balance');
+   return {balance:row.balance,refundReviewRequired:row.refund_review_required===1};
+  },
   async balance(actor){requireEnabled();const user=ownerId(actor);const [rows]=await pool.execute('SELECT balance FROM danini_sandbox_credit_accounts WHERE user_id=?',[user]);const value=rows[0]?.balance??0;if(!Number.isSafeInteger(value)||value<0||value>1000000)throw Error('invalid_balance');return value;},
   // Internal test fixture only, NOT a payment verifier. No HTTP handler exports this.
   grantFixture(actor,reference,units){return change(actor,{type:'fixture_grant',reference,units});},

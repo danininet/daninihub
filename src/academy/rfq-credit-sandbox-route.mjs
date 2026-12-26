@@ -20,7 +20,7 @@ export async function rfqCreditSandboxRoute(req,env,{store,client,config,pool}={
   if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config)||method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
   if(path===P+'public-config'&&method==='GET')return result(await commercialPublicConfig(client,config));
   const actor=await sandboxActor(req,env,config),l=ledger.sandboxLedger(pool,{enabled:true});
-  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:config.mode,sku:'RFQ-10',balance:await l.balance(actor),...(config.mode==='live'?{amount:config.amount,currency:'eur'}:{})});
+  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:config.mode,sku:'RFQ-10',...await l.accountStatus(actor),...(config.mode==='live'?{amount:config.amount,currency:'eur'}:{})});
   if(path===P+'orders'&&method==='GET')return result({orders:await store.listRecent(actor)});
   if(path===P+'orders'&&method==='POST'){
    const data=await sandboxJSON(req,1000);

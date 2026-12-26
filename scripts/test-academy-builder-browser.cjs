@@ -11,6 +11,8 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
 
 async function scenario(browser, language, width) {
   let signedIn = false, projects = new Map(), submittedOtp = 0;
+  const paidOrder='11111111-1111-4111-8111-111111111111',revokedOrder='22222222-2222-4222-8222-222222222222';
+  const purchase=(id,status)=>({id,status,language,createdAt:Date.UTC(2026,11,26)});
   const session = await browser.newContext({viewport:{width,height:width<700?844:900},acceptDownloads:true});
   await session.addInitScript(() => {
     // Turnstile is specifically mocked for browser E2E; backend has separate tests.
@@ -38,6 +40,11 @@ async function scenario(browser, language, width) {
     }
     else if(path==='logout'&&method==='POST'){signedIn=false;body={loggedOut:true}}
     else if(!signedIn){code=401;body={error:'login_required'}}
+    else if(path==='autocheck/config'&&method==='GET')body={enabled:true,mode:'sandbox'};
+    else if(path==='autocheck/orders'&&method==='GET')body={orders:[purchase(paidOrder,'paid'),purchase(revokedOrder,'revoked')]};
+    else if(path==='rfq-credit/config'&&method==='GET')body={enabled:true,mode:'live',sku:'RFQ-10',currency:'eur',amount:1234,balance:3,refundReviewRequired:true};
+    else if(path==='rfq-credit/orders'&&method==='GET')body={orders:[purchase(paidOrder,'paid')]};
+    else if(path==='starter-pack/config'&&method==='GET'){code=404;body={error:'not_found'}}
     else if(path==='projects'&&method==='GET')body={projects:[...projects.values()].map(p=>({id:p.id,title:p.title,language:p.language,status:'draft'}))};
     else if(path==='projects'&&method==='POST'){
       const p={id:randomUUID(),title:input.title,language:input.language,steps:[]};projects.set(p.id,p);body={project:p};code=201;
@@ -83,6 +90,13 @@ async function scenario(browser, language, width) {
   await page.locator('#verify-form button').click();
   await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(submittedOtp,1);
+  await page.waitForFunction(()=>document.querySelectorAll('[data-account-product]').length===3);
+  assert.equal(await page.locator('[data-account-product=autocheck]').getAttribute('data-mode'),'sandbox');
+  assert.match(await page.locator('[data-account-product=autocheck]').innerText(),/TEST/);
+  assert.equal(await page.locator('#account-products-list a[download]').count(),1);
+  assert.equal(await page.locator('#account-products-list a[download]').getAttribute('href'),'/api/academy/autocheck/orders/'+paidOrder+'/download');
+  assert.match(await page.locator('[data-account-product=rfq-credit] .bb-purchase-credit').innerText(),/gesperrt|blokirani/);
+  assert.equal(await page.locator('[data-account-product=starter-pack]').getAttribute('data-mode'),'unavailable');
   await page.locator('#project-title').fill('Moj online projekat');
   await page.locator('#new-project button').click();
   await page.locator('#editor').waitFor({state:'visible'});
@@ -134,6 +148,7 @@ async function scenario(browser, language, width) {
   await page.locator('#logout').click();
   await page.locator('#signin').waitFor({state:'visible'});
   assert.equal(await page.locator('#dashboard').isVisible(),false);
+  assert.equal(await page.locator('#account-products-list').locator('article').count(),0,'Private order history removed at logout');
   // A new login restores the same server-side project, even without JS state.
   await page.locator('#email').fill(language==='de'?'alice@beispiel.test':'ana@primer.test');
   await page.locator('#login-form button').click();

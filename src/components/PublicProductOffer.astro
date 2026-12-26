@@ -1,12 +1,12 @@
 ---
 import type { Locale } from '../lib/content';
 const {locale,sku,href,compact=false}=Astro.props as {
- locale:Locale, sku:'ACADEMY-STARTER'|'RFQ-10', href:string, compact?:boolean
+ locale:Locale, sku:'AUTO-CHECK'|'ACADEMY-STARTER'|'RFQ-10', href:string, compact?:boolean
 };
 const de=locale==='de';
 ---
 <div class:list={['public-product-offer',{'compact':compact}]} data-public-product-offer data-product-sku={sku} data-locale={locale}>
- <p data-offer-unavailable class="offer-availability" role="status">{de?'Online-Kauf derzeit nicht verfügbar. Sie können den kostenlosen Einstieg nutzen.':'Kupovina trenutno nije dostupna. Možete odmah koristiti besplatni alat.'}</p>
+ <p data-offer-unavailable class="offer-availability" role="status">{de?'Online-Kauf derzeit nicht verfügbar. Kein Preis oder Zahlungsangebot freigegeben.':'Kupovina trenutno nije dostupna. Cena i naplata još nisu odobrene.'}</p>
  <div data-offer-live hidden>
   <p class="offer-price-line"><strong data-offer-price></strong><span>{de?'Einmalzahlung · kein Abonnement':'Jednokratno plaćanje · bez pretplate'}</span></p>
   <a class="offer-buy" href={href}>{de?'Zur Bestellung':'Naručite paket'} →</a>

@@ -6,6 +6,7 @@ function mockPool(){
  const accounts=new Map(),events=new Map();let snapshot;const quotas=new Map();
  async function execute(sql,p){
   if(sql.startsWith('INSERT INTO danini_sandbox_credit_accounts')){if(!accounts.has(p[0]))accounts.set(p[0],0);return [{affectedRows:1}]}
+  if(sql.startsWith('SELECT COALESCE'))return [[{balance:accounts.get(p[0])??0,refund_review_required:Number([...events.values()].some(e=>e.user_id===p[1]&&e.event_type==='refund_full'))}]];
   if(sql.startsWith('SELECT balance'))return [accounts.has(p[0])?[{balance:accounts.get(p[0])}]:[]];
   if(sql.startsWith('INSERT IGNORE INTO danini_sandbox_credit_events')){if(events.has(p[0]))return [{affectedRows:0}];events.set(p[0],{user_id:p[1],event_type:p[2],units:p[3],reference_id:p[4]});return [{affectedRows:1}]}
   if(sql.startsWith('SELECT event_key'))return [[...events.values()].filter(e=>e.user_id===p[0]&&e.event_type==='refund_full')];
@@ -62,3 +63,5 @@ test('RFQ re-export of an earlier result is denied after verified refund hold',a
  const pool=mockPool(),l=ledger.sandboxLedger(pool,{enabled:true});await l.grantFixture(a,'rfq-pack',10);await runRfq(pool,a,sampleRfq);await l.revokeRefund(a,'rfq-refund',10,async()=>true);
  await assert.rejects(runRfq(pool,a,sampleRfq),/review_required/);assert.equal(await l.balance(a),0);
 });
+
+test('account summary distinguishes held credits from usable balance and is owner scoped',async()=>{const l=ledger.sandboxLedger(mockPool(),{enabled:true});assert.deepEqual(await l.accountStatus(a),{balance:0,refundReviewRequired:false});await l.grantFixture(a,'account-summary-a',5);await l.grantFixture(b,'account-summary-b',7);assert.deepEqual(await l.accountStatus(a),{balance:5,refundReviewRequired:false});await l.revokeRefund(a,'summary-refund',5,async()=>true);await l.grantFixture(a,'summary-second',2);assert.deepEqual(await l.accountStatus(a),{balance:2,refundReviewRequired:true});assert.deepEqual(await l.accountStatus(b),{balance:7,refundReviewRequired:false});await assert.rejects(l.accountStatus({authenticated:false}),/identity/);});

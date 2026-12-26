@@ -23,6 +23,7 @@ function fixturePool(){
   if(sql.startsWith('UPDATE academy_autocheck_sandbox_orders SET state=?,intent_id=')){Object.assign(order,{state:p[0],intent_id:p[1],charge_id:p[2],delivery_count:1});return [{affectedRows:1}];}
   if(sql.startsWith('UPDATE academy_autocheck_sandbox_orders SET state=?,updated_at=')){order.state=p[0];return [{affectedRows:1}];}
   if(sql.startsWith('INSERT INTO danini_sandbox_credit_accounts')){if(!accounts.has(p[0]))accounts.set(p[0],0);return [{affectedRows:1}];}
+  if(sql.startsWith('SELECT COALESCE'))return [[{balance:accounts.get(p[0])??0,refund_review_required:Number([...credits.values()].some(e=>e.user_id===p[1]&&e.event_type==='refund_full'))}]];
   if(sql.startsWith('SELECT balance'))return [accounts.has(p[0])?[{balance:accounts.get(p[0])}]:[]];
   if(sql.startsWith('INSERT IGNORE INTO danini_sandbox_credit_events')){if(credits.has(p[0]))return [{affectedRows:0}];credits.set(p[0],{user_id:p[1],event_type:p[2],units:p[3],reference_id:p[4]});return [{affectedRows:1}];}
   if(sql.startsWith('SELECT event_key'))return [[...credits.values()].filter(e=>e.user_id===p[0]&&e.event_type==='refund_full')];
@@ -89,8 +90,9 @@ test('checkout return points to the Business credit tool; auth gates balance, fo
  const pending=await route(req('orders/'+orderId+'/checkout',{}));assert.equal(pending.status,200);assert.equal(calls,1);
  await store.verifyPay(orderId,f.client,f.pay);
  const done=await route(req('run',input));assert.equal(done.status,200);assert.equal((await done.json()).balance,9);
- assert.equal((await route(req('config'))).status,200);
+ const credited=await route(req('config'));assert.equal(credited.status,200);assert.equal((await credited.json()).refundReviewRequired,false);
  await store.verifyRefund(orderId,f.client,f.refund());
+ const held=await route(req('config'));assert.deepEqual(await held.json(),{enabled:true,mode:'sandbox',sku:'RFQ-10',balance:0,refundReviewRequired:true});
  assert.equal((await route(req('run',input))).status,409);
 });
 test('RFQ browser only accepts the authorized test SKU and amount state',async()=>{

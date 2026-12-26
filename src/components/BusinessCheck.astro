@@ -1,6 +1,7 @@
 ---
 import type { Locale } from "../lib/content";
 import DaniniIcon from "./DaniniIcon.astro";
+import BusinessProcessAudit from "./BusinessProcessAudit.astro";
 import { observations, reportLimit } from "../lib/business-check.mjs";
 const {locale}=Astro.props as {locale:Locale};
 const de=locale==="de";
@@ -55,6 +56,7 @@ const options=[
       </aside>
     </section>
   </div>
+  <BusinessProcessAudit locale={locale} />
  </div>
 </section>
 <script>

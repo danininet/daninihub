@@ -192,6 +192,37 @@ try{
  await page.locator('#dn-ppmv').fill('450');
  assert.notEqual((await page.locator('#dn-total').innerText()).trim(),'—','Croatian total should appear after PPMV is supplied');
  console.log('PASS import: SR/BiH/HR interactive calculator, origin scenario and PPMV warning');
+ const planForm=page.locator('#import-plan form');
+ await planForm.waitFor({state:'visible'});
+ await planForm.locator('.ip-example').click();
+ await planForm.locator('input[name="item"]').fill('Mini-Bagger <TEST>');
+ await planForm.locator('button[type="submit"]').click();
+ const planPreview=page.locator('#import-plan .ip-result pre');
+ await planPreview.waitFor({state:'visible'});
+ assert.match(await planPreview.innerText(),/18\.050,50/);
+ assert.match(await planPreview.innerText(),/Broj još nepoznatih troškova: 6/);
+ const [planFileSr]=await Promise.all([
+  page.waitForEvent('download',{timeout:15000}),
+  page.locator('#import-plan .ip-html').click()
+ ]);
+ assert.equal(planFileSr.suggestedFilename(),'AutoDanini-Importplan-SR.html');
+ const planHtmlSr=fs.readFileSync(await planFileSr.path(),'utf8');
+ assert.match(planHtmlSr,/Mini-Bagger &lt;TEST&gt;/);
+ assert.ok(!planHtmlSr.includes('Mini-Bagger <TEST>'));
+ await page.locator('#language').click();
+ assert.equal(await planForm.locator('input[name="item"]').inputValue(),'Mini-Bagger <TEST>');
+ await planForm.locator('button[type="submit"]').click();
+ assert.match(await planPreview.innerText(),/18\.050,50/);
+ const [planFileDe]=await Promise.all([
+  page.waitForEvent('download',{timeout:15000}),
+  page.locator('#import-plan .ip-txt').click()
+ ]);
+ assert.equal(planFileDe.suggestedFilename(),'AutoDanini-Importplan-DE.txt');
+ const planTextDe=fs.readFileSync(await planFileDe.path(),'utf8');
+ assert.match(planTextDe,/Mini-Bagger <TEST>/);
+ await page.locator('#language').click();
+ console.log('PASS AUTO-IMPORT personalized import plan: SR/DE language, escaped export, amount and unresolved cost evidence');
+
  await page.evaluate(()=>localStorage.setItem('autodanini-language','sr'));
  await page.goto(base+'/guides.html',{waitUntil:'domcontentloaded'});
  assert.equal(await page.locator('.dn-guide').count(),7,'Seven published full guides are required');

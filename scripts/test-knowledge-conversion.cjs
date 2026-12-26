@@ -152,8 +152,16 @@ for(const lang of ['de','sr']){
  for(const [,id,card] of cards){
   assert.ok(card.includes('pd-commercial-result'),'missing product result '+id);
   const href=card.match(/href="(\/[^"#]+)(?:#([^"]+))?"/);assert.ok(href,'missing preview '+id);
-  const target=read(href[1].slice(1)+'index.html');
-  if(href[2])assert.ok(target.includes('id="'+href[2]+'"'),'missing target anchor '+id+' '+href[2]);
+  if(id==='AUTO-IMPORT'){
+   assert.equal(href[1],'/auto/import/');
+   assert.equal(href[2],'import-plan');
+   const target=read('auto/import.html');
+   assert.match(target,/<script type="module" src="\/import-plan\.js"/);
+   assert.match(read('import-plan.js'),/root\.id='import-plan'/);
+  }else{
+   const target=read(href[1].slice(1)+'index.html');
+   if(href[2])assert.ok(target.includes('id="'+href[2]+'"'),'missing target anchor '+id+' '+href[2]);
+  }
  }
 }
 console.log('PASS all 30 product preview destinations and declared anchors');

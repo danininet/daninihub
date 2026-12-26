@@ -75,7 +75,9 @@ for(const page of pages){
   // Local browser-only calculator: no API cost or personal data transmission.
   if(!fs.existsSync(path.join(out,'import-v2.js')))throw Error('AUTODANINI_IMPORT_CALCULATOR_MISSING');
   if(html.includes('import-v2.js'))throw Error('AUTODANINI_IMPORT_CALCULATOR_DUPLICATED');
-  html=html.replace('</body>','<script defer src="/import-v2.js"></script></body>');
+  if(!fs.existsSync(path.join(out,'import-plan.js')))throw Error('AUTODANINI_IMPORT_PLAN_MISSING');
+  if(html.includes('import-plan.js'))throw Error('AUTODANINI_IMPORT_PLAN_DUPLICATED');
+  html=html.replace('</body>','<script defer src="/import-v2.js"></script><script type="module" src="/import-plan.js"></script></body>');
  }
 
  // Email-first: remove public marketing WhatsApp links from footer and floating CTA.

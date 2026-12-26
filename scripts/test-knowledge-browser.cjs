@@ -233,6 +233,31 @@ const path=require('node:path');
        if(await check.locator('[data-bc-result]').isVisible()||!(await check.locator('[data-bc-notice]').innerText()))throw Error('Incomplete source was not rejected');
        await check.locator('button[type=reset]').click();
        console.log('PASS Business Check local-only diagnostic, inert source, TXT, print/PDF and reset '+lang+' '+width);
+       const audit=page.locator('[data-business-audit]');
+       const auditRow=audit.locator('fieldset').first();
+       await auditRow.locator('[name="name"]').fill('Angebote');
+       for(const [key,value] of Object.entries({count:40,before:30,after:12,rate:30,monthly:25,setup:150}))await auditRow.locator('[name="'+key+'"]').fill(String(value));
+       await auditRow.locator('[name="evidence"]').selectOption('estimate');
+       await audit.locator('[data-audit-run]').click();
+       if(!await audit.locator('[data-audit-result]').isVisible()||!(await audit.locator('[data-audit-output]').innerText()).includes('335'))throw Error('Business Audit calculation missing');
+       const [csv]=await Promise.all([page.waitForEvent('download'),audit.locator('[data-audit-csv]').click()]);
+       if(!fs.readFileSync(await csv.path(),'utf8').includes('335'))throw Error('Business Audit CSV incorrect');
+       const [html]=await Promise.all([page.waitForEvent('download'),audit.locator('[data-audit-html]').click()]);
+       if(!fs.readFileSync(await html.path(),'utf8').includes('Angebote'))throw Error('Business Audit document incorrect');
+       await page.evaluate(()=>{window.print=()=>{window.__auditPrinted=document.documentElement.classList.contains('business-audit-print');window.dispatchEvent(new Event('afterprint'))}});
+       await audit.locator('[data-audit-print]').click();
+       if(!await page.evaluate(()=>window.__auditPrinted))throw Error('Business Audit PDF print gate absent');
+       await page.emulateMedia({media:'print'});
+       await page.evaluate(()=>document.documentElement.classList.add('business-audit-print'));
+       if(await page.locator('.b-hero').isVisible()||await audit.locator('form').isVisible()||!await audit.locator('[data-audit-result]').isVisible())throw Error('Business Audit print isolation failed');
+       const auditPdf=await page.pdf({format:'A4',printBackground:false});
+       if(auditPdf.subarray(0,5).toString()!=='%PDF-')throw Error('Business Audit PDF not generated');
+       await page.evaluate(()=>document.documentElement.classList.remove('business-audit-print'));
+       await page.emulateMedia({media:'screen'});
+       await auditRow.locator('[name="monthly"]').fill('');
+       if(await audit.locator('[data-audit-result]').isVisible())throw Error('Stale Business Audit result');
+       console.log('PASS Business Audit calculation, report, CSV and print PDF '+lang+' '+width);
+
      }
      await page.screenshot({path:path.join(output,'redesign-'+route.replace('/','')+'-'+lang+'-'+width+'.png'),fullPage:false});
    }

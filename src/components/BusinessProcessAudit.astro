@@ -1,0 +1,61 @@
+---
+import type { Locale } from "../lib/content";
+const {locale}=Astro.props as {locale:Locale};
+const de=locale==="de";
+const fields=[
+ {key:"count",label:de?"Vorgänge im Monat":"Predmeta mesečno",max:100000,step:"1"},
+ {key:"before",label:de?"Heutige Minuten pro Vorgang":"Sada: minuta po predmetu",max:1440,step:"0.1"},
+ {key:"after",label:de?"Ziel: Minuten pro Vorgang":"Cilj: minuta po predmetu",max:1440,step:"0.1"},
+ {key:"rate",label:de?"Interner Stundensatz (EUR)":"Interni trošak sata (EUR)",max:10000,step:"0.01"},
+ {key:"monthly",label:de?"Zusatzkosten pro Monat (EUR)":"Dodatni mesečni trošak (EUR)",max:1000000,step:"0.01"},
+ {key:"setup",label:de?"Einmaliger Aufwand (EUR)":"Jednokratno ulaganje (EUR)",max:1000000,step:"0.01"}
+];
+---
+<section id="business-process-audit" data-business-audit data-locale={locale} class="process-audit" aria-labelledby="process-audit-title">
+ <header><p class="audit-kicker">DANINI BUSINESS AUDIT · {de?"PROZESSKALKULATION":"KALKULACIJA PROCESA"}</p><h3 id="process-audit-title">{de?"Welche Automatisierung lohnt sich zuerst?":"Koju automatizaciju vredi prvu uvesti?"}</h3>
+ <p>{de?"Erfassen Sie bis zu fünf wiederkehrende Abläufe. Der Rechner vergleicht Aufwand, Zusatzkosten und möglichen Zeitgewinn. Sie erhalten einen persönlichen Maßnahmenbericht und eine bearbeitbare Tabelle.":"Unesite do pet ponovljivih poslovnih procesa. Kalkulator poredi radno vreme, dodatne troškove i moguću uštedu vremena. Dobijate personalizovan izveštaj i tabelu za dalji rad."}</p>
+ <p>{de?"Die Berechnung verwendet ausschließlich Ihre Angaben. Fehlende Werte bleiben unbekannt. Dies ist eine lokale Arbeitsversion, keine unabhängige Unternehmensprüfung.":"Proračun koristi isključivo vaše podatke. Nedostajući iznosi ostaju nepoznati. Ovo je lokalna radna verzija, a ne nezavisna provera poslovanja."}</p></header>
+ <form data-audit-form>
+  <div data-audit-rows></div>
+  <template data-audit-template>
+   <fieldset class="audit-row"><legend>{de?"Geschäftsprozess":"Poslovni proces"}</legend>
+    <div class="audit-fields">
+     <label>{de?"Prozessname":"Naziv procesa"}<input name="name" required maxlength="100" placeholder={de?"z. B. Angebote erstellen":"npr. priprema ponuda"}/></label>
+     <label>{de?"Verantwortliche Rolle (optional)":"Odgovorna uloga (opciono)"}<input name="owner" maxlength="100" placeholder={de?"z. B. Vertrieb":"npr. prodaja"}/></label>
+     {fields.map(f=><label>{f.label}<input name={f.key} type="number" min="0" max={f.max} step={f.step} inputmode="decimal" placeholder="—"/></label>)}
+     <label>{de?"Datengrundlage":"Osnova podataka"}<select name="evidence"><option value="unknown">{de?"Noch nicht erfasst":"Nije evidentirano"}</option><option value="estimate">{de?"Eigene Schätzung":"Sopstvena procena"}</option><option value="measured">{de?"Eigene Messwerte":"Sopstvena merenja"}</option></select></label>
+    </div>
+    <button type="button" class="audit-secondary" data-audit-remove>{de?"Prozess entfernen":"Ukloni proces"}</button>
+   </fieldset>
+  </template>
+  <p class="audit-note">{de?"Leere Felder = unbekannt. Tragen Sie 0 nur ein, wenn tatsächlich keine Kosten entstehen; vermeiden Sie doppelt gezählte Einsparungen.":"Prazna polja = nepoznato. Unesite 0 samo ako trošak stvarno ne postoji; istu uštedu ne računajte dvaput."}</p>
+  <div class="audit-actions"><button type="button" class="audit-secondary" data-audit-add disabled>{de?"+ Prozess hinzufügen":"+ Dodaj proces"}</button><button type="submit" data-audit-run disabled>{de?"Wirtschaftlichkeit berechnen":"Izračunaj isplativost"}</button></div>
+ </form>
+ <noscript>{de?"JavaScript ist zur lokalen Berechnung erforderlich.":"Za lokalni obračun potreban je JavaScript."}</noscript>
+ <p data-audit-status role="status" aria-live="polite"></p>
+ <div data-audit-result hidden class="audit-results">
+  <h4 tabindex="-1">{de?"Ihr individueller Business Audit":"Vaša individualna poslovna analiza"}</h4>
+  <div data-audit-output class="audit-output"></div>
+  <div class="audit-actions"><button type="button" data-audit-html>{de?"Druckbericht / PDF herunterladen":"Preuzmi izveštaj za PDF štampu"}</button><button type="button" class="audit-secondary" data-audit-print>{de?"Drucken / PDF speichern":"Odštampaj / sačuvaj kao PDF"}</button><button type="button" class="audit-secondary" data-audit-csv>{de?"Arbeitstabelle (CSV) herunterladen":"Preuzmi radnu tabelu (CSV)"}</button></div>
+ </div>
+</section>
+<script>import "../lib/business-audit-client.mjs";</script>
+<style>
+.process-audit{background:#fff;border:1px solid #a7c8cd;padding:clamp(16px,4vw,32px);border-radius:16px;margin-top:24px;color:#18364a;scroll-margin-top:6rem}
+.process-audit h3,.process-audit h4{color:#12354c}.audit-kicker{font-size:.76rem;letter-spacing:.07em;color:#07584f!important;font-weight:850}
+.audit-row{border:1px solid #b9c9d0;border-radius:12px;padding:16px;margin:18px 0;min-width:0;background:#f8fafc}.audit-row legend{color:#163b52;font-weight:800;padding:0 6px}
+.audit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.audit-fields label{font-weight:700;display:grid;gap:6px;min-width:0;color:#253b49}
+.audit-fields :is(input,select){min-height:44px;width:100%;min-width:0;border:1px solid #78929e;border-radius:8px;padding:9px;color:#18364a;background:#fff;font:inherit;font-weight:500;box-sizing:border-box}
+.audit-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.process-audit button{border:1px solid #07584f;background:#07584f;color:white;min-height:44px;padding:10px 14px;border-radius:9px;font:inherit;font-weight:800;cursor:pointer}
+.process-audit button.audit-secondary{background:#fff;color:#07584f}.audit-row button{margin-top:12px}.process-audit button:disabled{opacity:.55;cursor:not-allowed}.process-audit :is(button,input,select):focus-visible{outline:3px solid #175e8c;outline-offset:3px}
+.audit-note{font-size:.9rem}.audit-results[hidden]{display:none}.audit-results{border-top:1px solid #b9c9d0;padding-top:20px;margin-top:20px}
+.audit-output{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;border-left:4px solid #07584f;background:#eef5f4;padding:16px;color:#18364a}
+@media print{
+ :global(html.business-check-print #business-process-audit){display:none!important}
+ :global(html.business-audit-print body > :not(main)),:global(html.business-audit-print main > :not(#business-check)),:global(html.business-audit-print #business-check .bc-check-wrap > :not(#business-process-audit)){display:none!important}
+ :global(html.business-audit-print #business-check),:global(html.business-audit-print #business-process-audit){background:white!important;padding:0!important;border:0!important;color:black!important}
+ :global(html.business-audit-print #business-process-audit header),:global(html.business-audit-print #business-process-audit form),:global(html.business-audit-print #business-process-audit [data-audit-status]),:global(html.business-audit-print #business-process-audit .audit-actions){display:none!important}
+ .audit-output{background:white!important;border:0!important;color:black!important;padding:0}
+}
+@media(max-width:650px){.audit-fields{grid-template-columns:1fr}.audit-actions button{flex:1 1 190px}}
+</style>

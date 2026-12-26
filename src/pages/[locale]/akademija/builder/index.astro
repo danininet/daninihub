@@ -85,6 +85,32 @@ const de=locale==="de";
       </div>
       <p id="step-feedback" role="status" aria-live="polite"></p>
     </form>
+    <section id="builder-pro" class="bb-pro" hidden aria-labelledby="builder-pro-title">
+      <p class="bb-demo-label">DANINI BUILDER PRO · {de?"GESCHÜTZTER TEST":"ZAŠTIĆENI TEST"}</p>
+      <h3 id="builder-pro-title">{de?"Geschäftsplan, Wirtschaftlichkeit und 30-Tage-Plan":"Poslovni plan, ekonomika i plan za 30 dana"}</h3>
+      <p>{de?"Ergänzen Sie Ihr gespeichertes Projekt um konkrete Annahmen. Das Werkzeug rechnet lokal und sendet weder diese Annahmen noch den Export an einen Dienst. Keine Bestellung oder Bezahlung.":"Dopuni sačuvani projekat konkretnim pretpostavkama. Kalkulacija je lokalna i ne šalje ni unose ni izvoz eksternom servisu. Nema narudžbine niti naplate."}</p>
+      <form data-pro-form>
+        <div class="bb-pro-fields">
+          <label>{de?"Nettopreis pro Einheit (EUR)":"Cena bez poreza po jedinici (EUR)"}<input name="price" type="text" inputmode="decimal" maxlength="10" required /></label>
+          <label>{de?"Variable Kosten pro Einheit (EUR)":"Varijabilni trošak po jedinici (EUR)"}<input name="variable" type="text" inputmode="decimal" maxlength="10" required /></label>
+          <label>{de?"Monatliche Fixkosten (EUR)":"Mesečni fiksni trošak (EUR)"}<input name="fixed" type="text" inputmode="decimal" maxlength="10" required /></label>
+          <label>{de?"Anfangsinvestition (EUR)":"Početno ulaganje (EUR)"}<input name="initial" type="text" inputmode="decimal" maxlength="10" required /></label>
+          <label>{de?"Konservativer Absatz pro Monat":"Konzervativna prodaja mesečno"}<input name="low" type="number" step="1" min="0" max="100000" required /></label>
+          <label>{de?"Basisabsatz pro Monat":"Osnovna prodaja mesečno"}<input name="base" type="number" step="1" min="0" max="100000" required /></label>
+          <label>{de?"Optimistischer Absatz pro Monat":"Optimistična prodaja mesečno"}<input name="high" type="number" step="1" min="0" max="100000" required /></label>
+          <label>{de?"Maximal realisierbare Einheiten pro Monat":"Maksimalno izvodljive jedinice mesečno"}<input name="capacity" type="number" step="1" min="1" max="100000" required /></label>
+          <label>{de?"Sprache des Exports (Originaltexte bleiben erhalten)":"Jezik izvoza (originalni unosi ostaju nepromenjeni)"}<select data-pro-lang name="outputLanguage"><option value="sr" selected={!de}>Srpski</option><option value="de" selected={de}>Deutsch</option></select></label>
+        </div>
+        <button class="bb-btn" type="submit">{de?"Wirtschaftlichkeit und Plan berechnen":"Izračunaj ekonomiku i plan"}</button>
+      </form>
+      <p data-pro-status role="status" aria-live="polite"></p>
+      <div data-pro-result class="bb-pro-result"></div>
+      <div data-pro-exports class="bb-demo-actions" hidden>
+        <button data-pro-pdf type="button" class="bb-btn">PDF</button>
+        <button data-pro-txt type="button" class="bb-outline">TXT</button>
+        <button data-pro-json type="button" class="bb-outline">JSON</button>
+      </div>
+    </section>
     <div class="bb-danger"><button type="button" id="delete-project" class="bb-outline">{de?"Projekt löschen":"Obriši projekat"}</button></div>
    </section></div>
   <section class="bb-card bb-account-controls" aria-label={de?"Datenschutz und Kontoeinstellungen":"Privatnost i podešavanja naloga"}>
@@ -234,5 +260,7 @@ const de=locale==="de";
 #step-progress{color:#334155;font-weight:700}
 #stage-title{scroll-margin-top:100px}
 #login-feedback,#verify-feedback{min-height:1.5em;margin:10px 0;font-weight:600;overflow-wrap:anywhere}
+
+.bb-pro[hidden],.bb-pro [hidden]{display:none!important}.bb-pro{margin:28px 0;padding:16px;border:2px solid #0b7379;border-radius:12px;background:#f4fafb}.bb-pro-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bb-pro-fields select{display:block;width:100%;min-height:44px;background:white;color:#1c3a4f;border:1.5px solid #648694;border-radius:8px;font:inherit;padding:8px}.bb-pro-result :global(dl){margin:0 0 15px;border-bottom:1px solid #cedde4;overflow-wrap:anywhere}.bb-pro-result :global(dt){font-weight:780}.bb-pro-result :global(dd){margin:0 0 8px;white-space:pre-wrap}.bb-pro-result :global(h4){margin-top:20px}@media(max-width:600px){.bb-pro-fields{grid-template-columns:1fr}}
 </style>
 </Base>

@@ -72,3 +72,20 @@ body{background:#fbfcfe}.head{padding-block:18px}.hero{padding-block:48px 28px}.
 .service-section{margin-top:2.5rem}.service-section .plans{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:850px){.commercial-products{grid-template-columns:1fr}.service-section .plans{grid-template-columns:1fr}.checkout-product .actions{width:100%;min-width:0}}
 .purchase-includes{padding-left:22px;margin:12px 0;color:#37485a;font-size:.95rem;display:grid;gap:7px;line-height:1.55}.tool-group-title{margin:28px 0 12px;color:#142f45;font-size:1.25rem}
+
+/* Compact purchase card: outcome and price first; one direct entry and real PDF. */
+.ready-offer.checkout-product{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(230px,.8fr);align-items:center;gap:24px;padding:24px;min-height:0;box-shadow:0 6px 22px #1420330a}
+.checkout-product h3{min-height:0;font-size:clamp(21px,2.4vw,27px);line-height:1.28;margin:0 0 8px}
+.checkout-product .product-price{font-size:clamp(23px,3vw,34px);line-height:1.15}
+.checkout-product .actions{margin:0;gap:9px;min-width:0;width:100%}
+.checkout-product .actions .btn{width:100%;margin:0;min-height:44px;font-size:14px;white-space:normal;text-align:center}
+.checkout-product .purchase-readiness{border:0;background:#f0f4f6;box-shadow:none}
+.checkout-product .purchase-includes{gap:4px;margin:12px 0}
+.product-symbol{width:36px;height:36px;border-radius:8px;margin-bottom:8px}
+.product-symbol svg{width:22px;height:22px}
+.sector-icon{width:32px;height:32px;padding:6px;border-radius:8px;margin-bottom:8px}
+.product-preview-icon{width:34px;height:34px;border-radius:7px}.product-preview-icon svg{width:22px;height:22px}
+.product-preview{grid-template-columns:34px minmax(0,1fr);padding:14px;min-height:120px}
+.commercial-products .ready-tool{padding:18px}
+.sample-downloads{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+@media(max-width:850px){.ready-offer.checkout-product{grid-template-columns:1fr;gap:14px;padding:18px}.checkout-product .actions{max-width:none}.sample-downloads{width:100%}}

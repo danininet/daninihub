@@ -36,6 +36,11 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    const sampleFile=await sampleDownload;const sampleBody=fs.readFileSync(await sampleFile.path(),'utf8');
    assert.ok(sampleBody.includes('VW Golf')&&sampleBody.includes('9.330 €')&&!sampleBody.includes('src="../assets/'));
    assert.ok(!sampleBody.includes('<script'));
+   const direct=page.locator('.direct-product-link');
+   assert.ok(await direct.isVisible());assert.equal(await direct.getAttribute('href'),'https://daninihub.com/'+locale+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale+'#autocheck-purchase');
+   const pdfEvent=page.waitForEvent('download');await page.locator('#beispiel a[download]').click();
+   const pdfBody=fs.readFileSync(await (await pdfEvent).path());assert.equal(pdfBody.subarray(0,5).toString(),'%PDF-');
+
    assert.ok(await page.locator('#sample-report').evaluate(el=>el.scrollWidth<=el.clientWidth));
    assert.equal(await page.locator('[data-sector]').count(),9);
    await page.locator('[data-sector=industrial]').click();assert.equal(await page.locator('#sector').inputValue(),'industrial');

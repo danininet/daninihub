@@ -6,6 +6,10 @@ const release=process.argv[3]==='--release-candidate';
 for(const locale of ['sr','de']){
  const page=fs.readFileSync(path.join(dir,locale,'index.html'),'utf8');
  assert.equal((page.match(/<h1>/g)||[]).length,1);assert.ok(page.includes('class="ready-offer plan checkout-product"'));assert.equal((page.match(/class="ready-tool"/g)||[]).length,3);assert.ok(!/RADNA VERZIJA|ARBEITSVERSION/.test(page));assert.ok(page.includes('id="autocheck-approved-price" class="product-price">29,00 €'));assert.ok(page.includes('id="autocheck-pay" hidden'));assert.ok(page.indexOf('id="pakete"')<page.indexOf('id="start"'));assert.ok(page.includes('href="#pakete" class="nav-products"'));assert.equal((page.match(/data-plan=/g)||[]).length,3);assert.equal((page.match(/data-sector=/g)||[]).length,9);
+ const direct='https://daninihub.com/'+locale+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale+'#autocheck-purchase';
+ assert.ok(page.includes('class="btn primary direct-product-link" href="'+direct+'"'));
+ assert.ok(page.includes('href="../assets/autocheck-example-'+locale+'.pdf" download'));
+ assert.equal(fs.readFileSync(path.join(dir,'assets','autocheck-example-'+locale+'.pdf')).subarray(0,5).toString(),'%PDF-');
  assert.ok(page.includes('noindex,nofollow')&&page.includes('href="../'+(locale==='sr'?'de':'sr')+'/"'));
  assert.ok(page.includes(locale==='de'?'kein Warenverkauf, kein Lager':'nema prodaje robe ni lagera'));if(release)assert.ok(!page.match(/(?:79|149)\s*€/));else for(const price of ['29 €','79 €','149 €+'])assert.ok(page.includes(price));assert.ok(page.indexOf('id="pakete"')<page.indexOf('id="sektori"'));assert.ok(page.includes('id="sample-report"')&&page.includes('id="download-case"'));assert.ok(page.includes('utm_source=autodanini')&&page.includes('https://daninihub.com/'+locale+'/auto-check/'));
  if(release){assert.ok(page.includes('rel="canonical" href="https://autodanini.de/'+locale+'/'));for(const lang of ['de','sr-Latn','x-default'])assert.ok(page.includes('hreflang="'+lang+'"'));}
@@ -59,7 +63,7 @@ console.log('PASS root robots and assets; release metadata '+(release?'present':
    response={ok:true,json:async()=>body};await check();assert.equal(pay.hidden,true);assert.equal(pay.href,'');assert.equal(price.hidden,false);assert.equal(price.textContent,'29,00 €');
   }
   response={ok:true,json:async()=>({enabled:true,mode:'live',sku:'AUTO-CHECK',amountCents:2900,amount:2900,currency:'eur'})};await check();
-  assert.equal(pay.hidden,false);assert.equal(price.hidden,false);assert.ok(price.textContent.includes('29'));assert.equal(pay.href,'https://daninihub.com/'+locale+'/auto-check/#autocheck-purchase');
+  assert.equal(pay.hidden,false);assert.equal(price.hidden,false);assert.ok(price.textContent.includes('29'));assert.equal(pay.href,'https://daninihub.com/'+locale+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale+'#autocheck-purchase');
   response={ok:false};await check();assert.equal(pay.hidden,true);assert.equal(pay.href,'');assert.equal(price.hidden,false);assert.equal(price.textContent,'29,00 €');
   console.log('PASS '+locale+' — explicit live availability, approved price always visible; fail-closed checkout CTA');
  }

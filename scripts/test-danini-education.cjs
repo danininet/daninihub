@@ -18,7 +18,7 @@ for(const lang of ['de','sr']){
  // Academy stays fully available, but its module status belongs on its own page.
  assert.ok(academy.includes(lang==='de'?'Sechs kostenlose Lektionen sind verfügbar':'Šest besplatnih lekcija je dostupno'),'Academy must clearly describe six available free lessons '+lang);
  assert.ok(academy.includes(lang==='de'?'Alle sechs Praxislektionen sind verfügbar':'Dostupno je svih šest praktičnih modula'),'Academy must clearly disclose six available modules '+lang);
- assert.ok(home.includes(lang==='de'?'Klarheit vor dem Kauf. Weniger Aufwand im Büro. Eine tragfähige Geschäftsidee.':'Kupujte promišljeno. Olakšajte poslovanje. Razvijte isplativu ideju.'),'Neutral DANINI homepage heading missing '+lang);
+ assert.ok(home.includes(lang==='de'?'DANINI Produkte und Werkzeuge':'DANINI proizvodi i alati'),'DANINI product heading missing '+lang);
  assert.ok(home.includes('data-home-demo="auto"')&&home.includes('data-home-demo="business"'),'demo outcomes missing '+lang);
  assert.ok(home.includes(lang==='de'?'Fiktives Inserat':'Izmišljeni oglas'),'fictional demo disclosure missing '+lang);
  assert.ok(home.includes(lang==='de'?'Fiktive Anfrage':'Izmišljeni upit'),'fictional business disclosure missing '+lang);

@@ -24,7 +24,7 @@ function createAutoDaniniDomain({directory, production}) {
       'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'no-referrer',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-      'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://daninihub.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     });
     if (!['GET', 'HEAD'].includes(req.method)) return res.sendStatus(405);
     if (!production || !bundle) return res.sendStatus(503);

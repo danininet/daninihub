@@ -59,7 +59,7 @@ test('free catalog metadata does not advertise unavailable paid PDF and Excel pa
  const source=read('src/pages/[locale]/wissen/produkte/index.astro','utf8');
  const meta=source.match(/<Base[^>]*description=\{([^}]+)\}/s)[1];
  assert.doesNotMatch(meta,/PDF und Excel-Kaufvorbereitung|PDF i Excel paketi|individuelle Leistungen|individualne usluge/);
- assert.match(meta,/noch nicht bestellbar/);assert.match(meta,/nisu dostupni za kupovinu/);
+ assert.match(meta,/RFQ Manager, AI Business Starter Pack/);assert.match(meta,/Lieferumfang und Verfügbarkeit auf einen Blick/);assert.match(meta,/Pregled sadržaja paketa i dostupnosti/);assert.doesNotMatch(meta,/Jetzt kaufen|Kupi odmah|sofort bestellbar|odmah dostupni za kupovinu/); const gate=read('src/components/PublicProductOffer.astro','utf8');assert.match(gate,/<div data-offer-live hidden>/);assert.match(gate,/Online-Kauf derzeit nicht verfügbar/);assert.match(gate,/Kupovina trenutno nije dostupna/);
 });
 test('existing import guides link to canonical variants, and local AutoDanini links back in both languages',()=>{
  const merge=read('scripts/merge-platform-assets.cjs','utf8');

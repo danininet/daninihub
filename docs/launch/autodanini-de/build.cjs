@@ -75,7 +75,7 @@ for(const [locale,base] of Object.entries(d)){
  const copy=locale==='de'?{
   tag:'AUTODANINI / KAUFVORBEREITUNG IN DEUTSCHLAND',
   hero:'Kaufen Sie mit Plan statt auf Verdacht.',
-  lead:'Bereiten Sie den Kauf eines Fahrzeugs, einer Maschine oder eines Ersatzteils vor. Erstellen Sie Verkäuferfragen, vergleichen Sie zwei Angebote oder planen Sie Transport und Einfuhr. Drei digitale Werkzeuge liefern sofort ein konkretes Ergebnis.',
+  lead:'Vermeiden Sie eine unnötige Anfahrt und eine vorschnelle Anzahlung. Bereiten Sie den Kauf eines Fahrzeugs, einer Maschine oder eines Ersatzteils vor: Verkäuferfragen, Angebotsvergleich sowie Transport- und Einfuhrplanung liefern Ihnen sofort konkrete Ergebnisse.',
   start:'Passendes Produkt wählen',demo:'Beispiel-Dossier ansehen',proof:'SO KANN IHR ERGEBNIS AUSSEHEN',sample:'Fiktives Beispiel · keine Fahrzeugprüfung',
   source:'Laut Inserat',gap:'Noch offen',next:'Frage an den Verkäufer',q:'Können Sie den letzten HU-Bericht und die Wartungsbelege zusenden?',
   small:'Sofort im Browser · kostenlos · keine automatische Abfrage des Inserats',
@@ -86,7 +86,7 @@ for(const [locale,base] of Object.entries(d)){
  }:{
   tag:'AUTODANINI / PRIPREMA KUPOVINE U NEMAČKOJ',
   hero:'Kupujte sa planom, a ne naslepo.',
-  lead:'Pripremite kupovinu vozila, mašine ili rezervnog dela. Sastavite pitanja prodavcu, uporedite dve ponude ili isplanirajte transport i uvoz. Tri digitalna alata odmah vam daju konkretan rezultat.',
+  lead:'Izbegnite nepotreban put i preuranjenu kaparu. Pripremite kupovinu vozila, mašine ili rezervnog dela: pitanja prodavcu, poređenje ponuda i plan transporta i uvoza odmah vam daju konkretne rezultate.',
   start:'Izaberite proizvod',demo:'Pogledaj primer dosijea',proof:'OVAKO MOŽE DA IZGLEDA TVOJ REZULTAT',sample:'Fiktivan primer · nije pregled vozila',
   source:'Prema oglasu',gap:'Još nije potvrđeno',next:'Pitanje za prodavca',q:'Können Sie den letzten HU-Bericht und die Wartungsbelege zusenden?',
   small:'Odmah u pregledaču · besplatno · link oglasa se ne učitava automatski',

@@ -124,9 +124,9 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
   if(path===P+'webhook'&&method==='POST')return await webhook(req,store,client,config);
   if(path===P+'public-config'&&method==='GET'){
    if(config.mode!=='live')return error(404,'not_found');
-   const origin=req.headers.get('origin');if(origin&&origin!==QA_ORIGIN&&origin!=='https://autodanini.de')return error(403,'invalid_origin');
+   const origin=req.headers.get('origin'),autoOrigin=['https://autodanini.de','https://www.autodanini.de'].includes(origin);if(origin&&origin!==QA_ORIGIN&&!autoOrigin)return error(403,'invalid_origin');
    const body=await commercialPublicConfig(client,config);
-   return new Response(JSON.stringify(body),{headers:{...headers,...(origin==='https://autodanini.de'?{'access-control-allow-origin':origin,vary:'Origin'}:{})}});
+   return new Response(JSON.stringify(body),{headers:{...headers,...(autoOrigin?{'access-control-allow-origin':origin,vary:'Origin'}:{})}});
   }
   if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
   if(method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');

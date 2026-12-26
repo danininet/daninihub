@@ -14,7 +14,7 @@ test('production static artifact preserves current Business demo, indexing and p
   const business=fs.readFileSync(`dist/${lang}/business/index.html`,'utf8');
   // Match the current intentionally local-only Business demo verified by hostinger-release.test.cjs.
   assert.doesNotMatch(business,/data-business-submit/);
-  assert.match(business,/mailto:info@daninihub\.com\?subject=DANINI%20-%20Pilotphase/);
+  assert.match(business,/mailto:info@daninihub\.com\?subject=DANINI%20Business%20Produktfrage/);assert.match(business,/data-product-sku="RFQ-10"/);assert.match(business,/<div[^>]*data-offer-live[^>]*hidden/);assert.ok(business.includes(lang==='de'?'Online-Kauf derzeit nicht verfügbar':'Kupovina trenutno nije dostupna'));
  }
  const operator=fs.readFileSync('dist/operator/sandbox-checkout/index.html','utf8');
  assert.match(operator,/noindex/,'private operator remains nonindexable');

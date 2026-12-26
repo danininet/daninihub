@@ -43,7 +43,8 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.match(page.headers.get('content-security-policy'), /https:\/\/challenges\.cloudflare\.com/);
     const html = await page.text();
     assert.doesNotMatch(html, /data-business-submit/);
-    assert.match(html, /mailto:info@daninihub\.com\?subject=DANINI%20-%20Pilotphase/);
+    assert.match(html, /mailto:info@daninihub\.com\?subject=DANINI%20Business%20Produktfrage/);
+    assert.match(html,/data-product-sku="RFQ-10"/);assert.match(html,/<div[^>]*data-offer-live[^>]*hidden/);assert.ok(html.includes(lang==='de'?'Online-Kauf derzeit nicht verfügbar':'Kupovina trenutno nije dostupna'));
     assert.ok(html.includes(lang === 'de' ? 'KI-GESTÜTZT' : 'AI KORIŠĆEN'), 'explicit AI disclosure');
   }
   for (const route of ['/api/health', '/portal/', '/operator/sandbox-checkout/', '/auto/admin.html', '/downloads/private.pdf', '/hostinger-preview.cjs']) {
@@ -65,7 +66,7 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
   const autoHost = 'autodanini.de';
   const autoRoot = await onHost(autoHost, '/');
   assert.equal(autoRoot.status, 200);
-  assert.match(autoRoot.text, /<h1>Vor der Anzahlung wissen, welche Fragen noch offen sind\.<\/h1>/);
+  assert.match(autoRoot.text, /<h1>Kaufen Sie mit Plan statt auf Verdacht\.<\/h1>/);
   assert.match(autoRoot.text, /href="sr\/" lang="sr"[^>]*>SR<\/a>/);
   assert.match(autoRoot.text, /id="sample-report"/);
   assert.match(autoRoot.text, /id="download-sample"/);
@@ -79,7 +80,7 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.match(autoPage.text, /id="download-list"/);
     assert.match(autoPage.text, /id="download-sample"/);
     assert.match(autoPage.headers['x-robots-tag'], /noindex/);
-    assert.match(autoPage.headers['content-security-policy'], /form-action 'none'/);
+    assert.match(autoPage.headers['content-security-policy'], /form-action 'none'/);assert.match(autoPage.headers['content-security-policy'],/connect-src 'self' https:\/\/daninihub\.com;/);
     assert.equal((await onHost('www.autodanini.de', '/' + locale + '/')).status, 200);
   }
   assert.equal((await onHost(autoHost, '/sr?utm_source=qa')).headers.location, '/sr/?utm_source=qa');

@@ -8,7 +8,7 @@ const landing = readFileSync("src/components/BusinessLanding.astro","utf8");
 
 test("DANINI Business uses the existing intake workflow with protected legacy fallback",()=>{
   assert.doesNotMatch(landing,/<BusinessContact\b/);
-  assert.match(landing,/mailto:info@daninihub\.com\?subject=DANINI%20-%20Pilotphase/);
+  assert.match(landing,/mailto:info@daninihub\.com\?subject=DANINI%20Business%20Produktfrage/);
   assert.match(landing,/href="#anfrage"/);
   assert.match(component,/data-business-enquiry/);
   assert.match(component,/\/api\/lead\/status/);

@@ -2,16 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
-test('homepage presents the real Starter Pack and catalog before the humanitarian banner and preserves donation path',()=>{
+test('homepage presents the real Starter Pack and catalog before the free tool demos',()=>{
  const s=read('src/components/DaniniLanding.astro');
- const entry=s.indexOf('id="product-entry"'),banner=s.indexOf('class="d-solidarity"');
- assert.ok(entry>=0&&entry<banner,'product entry must be visible before existing humanitarian banner');
+ const entry=s.indexOf('id="product-entry"'),hero=s.indexOf('class="d-hero"');
+ assert.ok(entry>=0&&entry<hero,'product entry must appear before the tool demos');
  const top=s.slice(entry,s.indexOf("</section>",entry));
- assert.ok(s.indexOf('id="kontakt"')<banner,'Barič help follows the main content');
  assert.ok(top.includes('starterPack')&&top.includes('starterVisual'));
  assert.match(top,/Materijal je spreman; kupovina još nije aktivna/);
  assert.match(top,/Materialien fertig; Bestellung noch nicht möglich/);
- assert.match(s,/pomoc-baric\//);
+ assert.doesNotMatch(s,/pomoc-baric/);
  assert.doesNotMatch(top,/buy\.stripe\.com|Jetzt kaufen|Kupi odmah/);
 });
 test('navigation puts products and services ahead of the segment links',()=>{

@@ -47,7 +47,9 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.match(html,/data-product-sku="RFQ-10"/);assert.match(html,/<div[^>]*data-offer-live[^>]*hidden/);assert.ok(html.includes(lang==='de'?'Online-Kauf derzeit nicht verfügbar':'Kupovina trenutno nije dostupna'));
     assert.ok(html.includes(lang === 'de' ? 'KI-GESTÜTZT' : 'AI KORIŠĆEN'), 'explicit AI disclosure');
   }
-  for (const route of ['/api/health', '/portal/', '/operator/sandbox-checkout/', '/auto/admin.html', '/downloads/private.pdf', '/hostinger-preview.cjs']) {
+  for (const route of ['/api/health', '/portal/', '/operator/sandbox-checkout/', '/auto/admin.html', '/downloads/private.pdf', '/hostinger-preview.cjs',
+    '/sr/pomoc-baric/', '/de/pomoc-baric/', '/materiali/danini-za-baric/vodic-sr.pdf',
+    '/materiali/danini-za-baric/akademija-sr-de.pdf', '/materiali/danini-za-baric/kartica.webp']) {
     assert.equal((await fetch(base + route)).status, 404, route);
   }
   assert.equal((await fetch(base + '/api/intake', {method: 'POST'})).status, 405);

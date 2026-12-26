@@ -101,3 +101,26 @@ body{background:#fbfcfe}.head{padding-block:18px}.hero{padding-block:48px 28px}.
 .commercial-products .ready-tool{padding:18px}
 .sample-downloads{display:flex;flex-direction:column;gap:8px;align-items:stretch}
 @media(max-width:850px){.ready-offer.checkout-product{grid-template-columns:1fr;gap:14px;padding:18px}.checkout-product .actions{max-width:none}.sample-downloads{width:100%}}
+
+/* Product-first masthead: real approved price and tangible example before browsing. */
+.hero.offer-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr);align-items:center;gap:clamp(20px,4vw,48px);padding-block:clamp(20px,4vw,42px) 25px}
+.hero.offer-hero h1{max-width:18ch;font-size:clamp(2rem,4vw,3.55rem);line-height:1.04;margin:7px 0 10px}
+.hero-product .eyebrow{font-size:.77rem;letter-spacing:.07em;color:#205c4e}
+.hero-product .lead{max-width:56ch;line-height:1.5}
+.hero-price-line{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:15px 0 0}
+.hero-price{font-size:clamp(1.7rem,3vw,2.4rem);line-height:1.1;letter-spacing:-.03em;color:#145546}
+.hero-price-line span{font-size:.83rem;color:#37485a;font-weight:650}
+.hero-product .status{font-size:.82rem;line-height:1.4;margin:8px 0 0}
+.hero-result-card{background:#fff;border:1px solid #d5e0e8;border-radius:12px;padding:20px;box-shadow:0 12px 30px #1420330a;overflow:hidden}
+.hero-result-top{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:3px solid #f9cf45;padding-bottom:8px}
+.hero-result-label,.hero-result-brand{font-size:.7rem;letter-spacing:.07em;font-weight:800;color:#205c4e}
+.hero-result-card h2{font-size:1.18rem;line-height:1.3;margin:10px 0 4px;letter-spacing:-.02em}
+.hero-result-card h2 span{font-size:.78rem;color:#526274;font-weight:650}
+.hero-result-card dl{margin:0 0 8px}
+.hero-result-card dl>div{border-bottom:1px solid #e4e9ef;padding:8px 0;display:grid;gap:1px}
+.hero-result-card dt{font-size:.74rem;color:#526274}
+.hero-result-card dd{margin:0;font-size:.88rem;font-weight:700;color:#142033}
+.hero-result-link{font-size:.82rem;font-weight:750;color:#164e64;text-underline-offset:3px}
+.hero-result-card small{display:block;color:#526274;font-size:.68rem;margin-top:8px;line-height:1.3}
+@media(max-width:850px){.hero.offer-hero{grid-template-columns:1fr;gap:14px}}
+@media(max-width:560px){.hero.offer-hero{padding-block:15px 18px}.hero.offer-hero h1{font-size:clamp(1.8rem,8vw,2.35rem)}.hero-product .lead{font-size:.98rem}.hero-price-line{margin-top:11px}.hero-result-card{padding:14px}.hero-product .actions{margin-top:10px}.hero-product .actions .btn{min-height:44px}}

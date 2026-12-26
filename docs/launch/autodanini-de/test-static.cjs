@@ -9,6 +9,8 @@ for(const locale of ['sr','de']){
  const direct='https://daninihub.com/'+locale+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale+'#autocheck-purchase';
  assert.ok(page.includes('class="btn primary direct-product-link" href="'+direct+'"'));
  assert.ok(page.includes('href="../assets/autocheck-example-'+locale+'.pdf" download'));
+ assert.match(page, /class="hero-price"[^>]*>29,00 €<\/strong>/,locale+' first-screen approved price');
+ assert.ok(page.includes('class="hero-result-card"')&&page.includes('class="hero-result-label"'));
  assert.equal(fs.readFileSync(path.join(dir,'assets','autocheck-example-'+locale+'.pdf')).subarray(0,5).toString(),'%PDF-');
  assert.ok(page.includes('noindex,nofollow')&&page.includes('href="../'+(locale==='sr'?'de':'sr')+'/"'));
  assert.ok(page.includes(locale==='de'?'kein Warenverkauf, kein Lager':'nema prodaje robe ni lagera'));if(release)assert.ok(!page.match(/(?:79|149)\s*€/));else for(const price of ['29 €','79 €','149 €+'])assert.ok(page.includes(price));assert.ok(page.indexOf('id="pakete"')<page.indexOf('id="sektori"'));assert.ok(page.includes('id="sample-report"')&&page.includes('id="download-case"'));assert.ok(page.includes('utm_source=autodanini')&&page.includes('https://daninihub.com/'+locale+'/auto-check/'));

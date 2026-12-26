@@ -29,6 +29,9 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
    assert.equal(await page.locator('h1').count(),1);
    assert.ok(await page.locator('.offer-hero a[href="#autocheck-purchase"]').evaluate(el=>el.getBoundingClientRect().bottom<=window.innerHeight),'direct AUTO-CHECK action in the first viewport');
+   assert.ok(await page.locator('.hero-price').evaluate(el=>el.getBoundingClientRect().bottom<=window.innerHeight),'approved price in the first viewport');
+   assert.equal((await page.locator('.hero-price').innerText()).trim(),'29,00 €');
+   assert.ok(await page.locator('.hero-result-card').isVisible());
    assert.match(await page.locator('#autocheck-purchase').innerText(),/29,00\s*€/);
    if(process.env.SCREENSHOTS)await page.screenshot({path:path.join(process.env.SCREENSHOTS,locale+'-'+size.width+'.png')});
    assert.equal(await page.locator('.plan').count(),3);

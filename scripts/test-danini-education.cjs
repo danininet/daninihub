@@ -16,8 +16,8 @@ for(const lang of ['de','sr']){
  assert.ok(home.includes(lang==='de'?'DANINI AKADEMIE':'DANINI AKADEMIJA'),'academy not first-class '+lang);
 
  // Academy stays fully available, but its module status belongs on its own page.
- assert.ok(academy.includes(lang==='de'?'Drei kostenlose Lektionen sind verfügbar':'Tri besplatne lekcije su dostupne'),'Academy must clearly describe three available free lessons '+lang);
- assert.ok(academy.includes(lang==='de'?'Drei weitere Module sind in Vorbereitung':'još tri se razvijaju'),'Academy must clearly disclose three unfinished modules '+lang);
+ assert.ok(academy.includes(lang==='de'?'Sechs kostenlose Lektionen sind verfügbar':'Šest besplatnih lekcija je dostupno'),'Academy must clearly describe six available free lessons '+lang);
+ assert.ok(academy.includes(lang==='de'?'Alle sechs Praxislektionen sind verfügbar':'Dostupno je svih šest praktičnih modula'),'Academy must clearly disclose six available modules '+lang);
  assert.ok(home.includes(lang==='de'?'Klarheit vor dem Kauf. Weniger Aufwand im Büro. Eine tragfähige Geschäftsidee.':'Kupujte promišljeno. Olakšajte poslovanje. Razvijte isplativu ideju.'),'Neutral DANINI homepage heading missing '+lang);
  assert.ok(home.includes('data-home-demo="auto"')&&home.includes('data-home-demo="business"'),'demo outcomes missing '+lang);
  assert.ok(home.includes(lang==='de'?'Fiktives Inserat':'Izmišljeni oglas'),'fictional demo disclosure missing '+lang);
@@ -29,11 +29,22 @@ for(const lang of ['de','sr']){
  assert.equal((academy.match(/class="ed-prompt"/g)||[]).length,3,'expected three AI prompts '+lang);
  const worksheetFields=(academy.match(/<textarea[^>]*maxlength=/g)||[]).filter(tag=>!tag.includes('danini-assistant-question'));
  assert.equal(worksheetFields.length,5,'expected five worksheet fields (excluding shared assistant) '+lang);
- assert.equal((academy.match(/class="ed-module ed-live"/g)||[]).length,3,'three free modules live '+lang);
- assert.equal((academy.match(/class="ed-module ed-pending"/g)||[]).length,3,'three modules remain planned '+lang);
+ assert.equal((academy.match(/class="ed-module ed-live"/g)||[]).length,6,'six free modules live '+lang);
+ assert.equal((academy.match(/class="ed-module ed-pending"/g)||[]).length,0,'no modules remain planned '+lang);
  assert.ok(!/garantovana zarada|guaranteed income|garantiertes Einkommen/i.test(academy),'income promise forbidden '+lang);
  assert.ok(academy.includes('/'+lang+'/business/')&&academy.includes('/'+lang+'/wissen/checkliste/'),'cases not linked '+lang);
  assert.ok(home.includes('/'+lang+'/auto-check/')&&home.includes('/'+lang+'/business/'),'existing services inaccessible '+lang);
+ for(const id of ['04','05','06']){
+   const lesson=page(lang+'/akademija/modul-'+id+'/index.html');
+   assert.ok(academy.includes('/'+lang+'/akademija/modul-'+id+'/'),'lesson link '+lang+id);
+   assert.ok(lesson.includes('https://daninihub.com/'+lang+'/akademija/modul-'+id+'/'),'lesson canonical '+lang+id);
+   assert.ok(!lesson.includes('noindex,follow'),'lesson indexability '+lang+id);
+   assert.ok(lesson.includes('data-lesson-print')&&lesson.includes('academyl-flow'),'print and visual '+lang+id);
+   assert.ok(lesson.includes(lang==='de'?'Mit KI erstellt':'Kreirano uz AI'),'AI disclosure '+lang+id);
+   assert.ok(lesson.includes('https://')&&lesson.includes('academy-lesson-nav'),'sources and navigation '+lang+id);
+   const asset='danini-modul'+id+'-arbeitsblatt-de-sr.csv';
+   assert.ok(lesson.includes('/downloads/akademija/'+asset)&&fs.statSync(path.join(root,'downloads/akademija',asset)).size>100,'worksheet '+lang+id);
+ }
  const module02=page(lang+'/akademija/modul-02/index.html');
  const module03=page(lang+'/akademija/modul-03/index.html');
  assert.ok(module03.includes('https://daninihub.com/'+lang+'/akademija/modul-03/'),'Module 03 canonical '+lang);
@@ -51,13 +62,13 @@ for(const lang of ['de','sr']){
  }
  const canonical='https://daninihub.com/'+lang+'/akademija/';
  assert.ok(academy.includes(canonical),'academy SEO canonical missing '+lang);
- console.log('PASS DANINI academy',lang,'landing, three lessons, three planned, Starter Kit, prompts, worksheet, business cases');
+ console.log('PASS DANINI academy',lang,'landing, six lessons, Starter Kit, prompts, worksheet, business cases');
 }
 const sitemap=page('sitemap.xml');
 for(const lang of ['de','sr']){
  assert.ok(sitemap.includes('https://daninihub.com/'+lang+'/akademija/'),'missing sitemap '+lang);
  assert.ok(sitemap.includes('https://daninihub.com/'+lang+'/akademija/modul-02/'),'missing Module 02 sitemap '+lang);
- assert.ok(sitemap.includes('https://daninihub.com/'+lang+'/akademija/modul-03/'),'missing Module 03 sitemap '+lang);
+ for(const id of ['03','04','05','06']) assert.ok(sitemap.includes('https://daninihub.com/'+lang+'/akademija/modul-'+id+'/'),'missing module sitemap '+lang+id);
 }
 console.log('PASS DANINI academy sitemap / de sr');
 

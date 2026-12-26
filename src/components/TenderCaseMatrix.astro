@@ -1,0 +1,52 @@
+---
+import type { Locale } from '../lib/content';
+const {locale} = Astro.props as {locale:Locale};
+const de=locale==='de';
+const statusOptions=[['unknown',de?'Nicht geprüft':'Nije provereno'],['available',de?'Vorhanden laut Eingabe':'Postoji prema unosu'],['partial',de?'Teilweise vorhanden':'Delimično postoji'],['missing',de?'Fehlt laut Eingabe':'Nedostaje prema unosu'],['not-applicable',de?'Nicht anwendbar (prüfen)':'Nije primenljivo (proveriti)']];
+---
+<section data-tender-case data-locale={locale} class="tcm" aria-labelledby="tcm-title">
+ <p class="tcm-kicker">DANINI BUSINESS · TENDER</p>
+ <h3 id="tcm-title">{de?'Eine konkrete Ausschreibung vorbereiten':'Pripremite konkretnu javnu nabavku'}</h3>
+ <p>{de?'Übernehmen Sie die Anforderungen aus den Originalunterlagen in eine Arbeitsmatrix. Sie erhalten einen strukturierten Bericht mit Nachweisen, offenen Aufgaben, Verantwortlichkeiten und internen Fristen sowie eine Tabelle für Ihre weitere Arbeit.':'Prenesite zahteve iz originalne dokumentacije u radnu matricu. Dobijate strukturisan izveštaj o dokazima, otvorenim zadacima, odgovornostima i internim rokovima, kao i tabelu za dalji rad.'}</p>
+ <p class="tcm-limit">{de?'Ihre Angaben werden ausschließlich im Browser verarbeitet. Keine automatische Prüfung des Vergabeportals, keine Rechtsberatung, keine bestätigte Eignung und kein Versand. Verwenden Sie keine personenbezogenen Daten oder vertraulichen Vergabeunterlagen.':'Vaši unosi se obrađuju samo u pregledaču. Nema automatske provere portala, pravnog saveta, potvrde podobnosti ni slanja. Ne unosite lične podatke niti poverljivu tendersku dokumentaciju.'}</p>
+ <form data-tcm-form novalidate>
+  <div class="tcm-meta">
+   <label>{de?'Vergabenummer *':'Oznaka nabavke *'}<input name="reference" required maxlength="100" placeholder={de?'z. B. ZV 160/2026':'npr. ZV 160/2026'}/></label>
+   <label>{de?'Auftragsgegenstand *':'Predmet nabavke *'}<input name="title" required maxlength="180"/></label>
+   <label class="tcm-wide">{de?'Link zur öffentlichen Bekanntmachung (optional)':'Veza do javne objave (opciono)'}<input name="source" type="url" maxlength="500" placeholder="https://"/></label>
+   <label>{de?'Angebotsdatum laut Unterlagen':'Datum predaje prema dokumentaciji'}<input name="submissionDate" type="date" min="1900-01-01" max="2200-12-31"/></label>
+   <label>{de?'Angebotsuhrzeit (optional)':'Sat predaje (opciono)'}<input name="submissionTime" type="time"/></label>
+   <label>{de?'Zeitzone laut Unterlagen':'Vremenska zona prema dokumentaciji'}<select name="zone"><option value="">{de?'Nicht geprüft':'Nije proverena'}</option><option value="Europe/Berlin">Europe/Berlin</option><option value="Europe/Belgrade">Europe/Belgrade</option><option value="UTC">UTC</option><option value="other">{de?'Andere (klären)':'Druga (proveriti)'}</option></select></label>
+  </div>
+  <div data-tcm-rows></div>
+  <template data-tcm-template>
+   <fieldset data-tcm-row>
+    <legend data-tcm-legend></legend>
+    <div class="tcm-meta">
+     <label class="tcm-wide">{de?'Einzelne Anforderung aus den Unterlagen *':'Pojedinačni zahtev iz dokumentacije *'}<textarea name="requirement" required maxlength="250" rows="2"></textarea></label>
+     <label>{de?'Fundstelle (z. B. Anlage 2, Nr. 3)':'Mesto u dokumentaciji (npr. prilog 2, tačka 3)'}<input name="source" maxlength="180"/></label>
+     <label>{de?'Nachweisstand laut eigener Prüfung':'Stanje dokaza prema sopstvenoj proveri'}<select name="status">{statusOptions.map(([value,label])=><option value={value}>{label}</option>)}</select></label>
+     <label class="tcm-wide">{de?'Nachweis vorhanden / offene Aufgabe':'Postojeći dokaz / otvoreni zadatak'}<textarea name="evidence" rows="2" maxlength="300"></textarea></label>
+     <label>{de?'Interne zuständige Rolle':'Interno odgovorna uloga'}<input name="responsible" maxlength="100"/></label>
+     <label>{de?'Interner Termin':'Interni rok'}<input name="dueDate" type="date" min="1900-01-01" max="2200-12-31"/></label>
+     <label class="tcm-wide">{de?'Offene Frage (Entwurf)':'Otvoreno pitanje (nacrt)'}<textarea name="clarification" maxlength="300" rows="2"></textarea></label>
+    </div>
+    <button type="button" data-tcm-remove class="tcm-secondary">{de?'Anforderung entfernen':'Ukloni zahtev'}</button>
+   </fieldset>
+  </template>
+  <div class="tcm-actions"><button type="button" data-tcm-add disabled class="tcm-secondary">+ {de?'Anforderung hinzufügen':'Dodaj zahtev'}</button><button type="submit" data-tcm-generate disabled>{de?'Vergabeakte erstellen':'Napravi tendersku matricu'}</button><button type="reset" class="tcm-secondary">{de?'Leeren':'Obriši unos'}</button></div>
+ </form>
+ <p data-tcm-notice role="status" aria-live="polite"></p>
+ <div data-tcm-results hidden class="tcm-results">
+  <h4 tabindex="-1">{de?'Ihre Arbeitsmatrix':'Vaša radna matrica'}</h4>
+  <p data-tcm-summary class="tcm-summary"></p>
+  <ul data-tcm-list></ul>
+  <div class="tcm-actions"><button data-tcm-html type="button">{de?'Druckbericht als HTML herunterladen':'Preuzmi izveštaj za štampu (HTML)'}</button><button data-tcm-csv type="button" class="tcm-secondary">{de?'Tabelle als CSV herunterladen':'Preuzmi tabelu (CSV)'}</button></div>
+  <small>{de?'Öffnen Sie den heruntergeladenen HTML-Bericht im Browser, um ihn zu drucken oder als PDF zu speichern.':'Otvorite preuzeti HTML izveštaj u pregledaču da biste ga odštampali ili sačuvali kao PDF.'}</small>
+ </div>
+ <noscript>{de?'JavaScript ist zur lokalen Erstellung erforderlich.':'Za lokalnu izradu potreban je JavaScript.'}</noscript>
+</section>
+<script>import '../lib/tender-case-matrix-client.mjs';</script>
+<style>
+.tcm{margin:28px 0 0;padding:clamp(16px,3vw,30px);max-width:900px;background:white;border:1px solid #aebfcd;border-radius:16px;color:#243b52;min-width:0}.tcm h3,.tcm h4{color:#102238}.tcm .tcm-kicker{font-size:.82rem;color:#07584f;font-weight:800;letter-spacing:.07em}.tcm-limit{background:#fff5da;border-left:4px solid #b45309;padding:12px}.tcm-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tcm-wide{grid-column:1/-1}.tcm label{display:flex;flex-direction:column;gap:6px;min-width:0;font-weight:650;font-size:.94rem}.tcm :is(input,textarea,select){min-width:0;width:100%;max-width:100%;padding:10px;font:inherit;color:#18364a;background:#fff;border:1px solid #78929e;border-radius:8px;min-height:44px}.tcm textarea{resize:vertical}.tcm fieldset{margin:20px 0;padding:14px;min-width:0;border:1px solid #bacbd4;border-radius:12px}.tcm legend{font-weight:750;color:#18364a;padding:0 6px}.tcm-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.tcm button{font:inherit;font-weight:750;min-height:44px;padding:10px 15px;border:2px solid #07584f;border-radius:9px;color:white;background:#07584f;cursor:pointer}.tcm .tcm-secondary{color:#07584f;background:white}.tcm button:disabled{background:#e2e8f0;color:#475569;border-color:#94a3b8;cursor:not-allowed}.tcm :is(input,textarea,select,button):focus-visible{outline:3px solid #146ba2;outline-offset:3px}.tcm fieldset button{margin-top:12px}.tcm [data-tcm-notice]{color:#14574f;font-weight:750}.tcm-results{background:#f2f7fa;padding:16px;border:1px solid #9db8c6;border-radius:10px}.tcm-results[hidden]{display:none}.tcm-summary{padding:10px;background:#dcefe9;border-left:4px solid #07584f}.tcm-results li{padding:8px 0;overflow-wrap:anywhere}.tcm-results li[data-after="true"]{border-left:4px solid #b45309;padding-left:9px}.tcm-results li strong{display:block;color:#102238}@media(max-width:600px){.tcm-meta{grid-template-columns:minmax(0,1fr)}.tcm-wide{grid-column:auto}.tcm-actions button{flex:1 1 190px}}
+</style>

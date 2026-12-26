@@ -11,7 +11,7 @@ const fs=require('node:fs');
    const page=await browser.newPage({viewport});
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
-   for(const slug of ['','akademija/','akademija/modul-02/','akademija/modul-03/']){
+   for(const slug of ['','akademija/','akademija/modul-02/','akademija/modul-03/','akademija/modul-04/','akademija/modul-05/','akademija/modul-06/']){
      const url='http://127.0.0.1:4321/'+locale+'/'+slug;
      const res=await page.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
      assert.equal(res.status(),200,'missing '+url);
@@ -52,8 +52,8 @@ const fs=require('node:fs');
      }
      assert.deepEqual(errors,[],'JS errors '+url);
      if(slug==='akademija/'){
-       assert.equal(await page.locator('.ed-module.ed-live').count(),3,'three modules available');
-       assert.equal(await page.locator('.ed-module.ed-pending').count(),3,'three planned modules');
+       assert.equal(await page.locator('.ed-module.ed-live').count(),6,'six modules available');
+       assert.equal(await page.locator('.ed-module.ed-pending').count(),0,'no planned modules');
        assert.equal(await page.locator('.ed-fields textarea').count(),5,'worksheet fields');
        assert.equal(await page.locator('.ed-prompt blockquote').count(),3,'AI prompts');
        const input=page.locator('.ed-fields textarea').first();
@@ -62,11 +62,22 @@ const fs=require('node:fs');
        const palette=await input.evaluate(el=>({foreground:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor}));
        assert.equal(palette.background,'rgb(255, 255, 255)','worksheet textarea must be readable on a light background');
        assert.equal(palette.foreground,'rgb(23, 56, 74)','worksheet textarea text must contrast with its background');
-     }else if(slug==='akademija/modul-02/'||slug==='akademija/modul-03/'){
+     }else if(slug.startsWith('akademija/modul-')){
        assert.equal(await page.locator('main h1').count(),1,'module 02 heading missing');
        assert.equal(await page.locator('[data-lesson-print]').count(),1,'module 02 printable worksheet action missing');
        assert.equal(await page.locator('link[rel="canonical"][href="https://daninihub.com/'+locale+'/'+slug+'"]').count(),1,'lesson canonical');
-       assert.equal(await page.locator('meta[name="robots"][content="index,follow"]').count(),1,'module 02 indexable');
+       assert.equal(await page.locator('meta[name="robots"][content="index,follow"]').count(),1,'lesson indexable');
+       if(/modul-0[456]/.test(slug)){
+         assert.equal(await page.locator('.academyl-flow li').count(),3,'lesson diagram');
+         const file=page.locator('.academy-downloads a[download]');
+         assert.equal(await file.count(),1,'worksheet link');
+         const download=await page.request.get(new URL(await file.getAttribute('href'),url).href);
+         assert.equal(download.status(),200,'worksheet downloadable');
+         assert.ok((await download.body()).length>100,'worksheet nonempty');
+         await page.evaluate(()=>{window.print=()=>{document.body.dataset.printed='yes'}});
+         await page.locator('[data-lesson-print]').click();
+         assert.equal(await page.locator('body').getAttribute('data-printed'),'yes','print action invoked');
+       }
      }else{
        assert.equal(await page.locator('a[href="/'+locale+'/akademija/"]').count()>0,true,'homepage academy path missing');
      }

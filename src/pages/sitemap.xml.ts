@@ -16,7 +16,7 @@ export function GET() {
     ...[...originalEvergreen,...srBusinessEvergreen].filter(a=>a.index).map(a=>`https://daninihub.com/${a.locale}/wissen/${a.slug}/`),
     ...["de", "sr"].flatMap((l) => ["wissen", "wissen/checkliste", "wissen/auto-praxisfall-anzahlung", "wissen/produkte", "wissen/partner", "wissen/glossar", "wissen/dokumente", ...guides.filter(g=>!(l==="de"&&g.slug==="kundenanfragen")&&!(l==="sr"&&g.slug==="fahrzeugpapiere")).map(g => "wissen/" + g.slug)].map(s => `https://daninihub.com/${l}/${s}/`)),
     ...["de", "sr"].flatMap((l) =>
-      ["", "akademija", "akademija/builder", "akademija/modul-02", "akademija/modul-03", "business", "auto-check", "ai-savetnik", ...verticals, "impressum", "datenschutz", "agb"].map(
+      ["", "akademija", "akademija/builder", "akademija/modul-02", "akademija/modul-03", "akademija/modul-04", "akademija/modul-05", "akademija/modul-06", "business", "auto-check", "ai-savetnik", ...verticals, "impressum", "datenschutz", "agb"].map(
         (s) => `https://daninihub.com/${l}/${s ? s + "/" : ""}`,
       ),
     ),

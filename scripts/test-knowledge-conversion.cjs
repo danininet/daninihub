@@ -76,39 +76,28 @@ for(const legacy of ['de/wissen/anfragemanagement-kleine-unternehmen','sr/wissen
 console.log('PASS all six new sitemap URLs; existing SEO kept');
 
 for(const lang of ['de','sr']){
-  const help=read(lang+'/pomoc-baric/index.html');
   const home=read(lang+'/index.html');
   const partner=read(lang+'/wissen/partner/index.html');
-  assert.match(help,/<h1[^>]*>DANINI (?:za|für) Barič<\/h1>/);
-  assert.ok(home.includes('/'+lang+'/pomoc-baric/'),'Homepage humanitarian link missing');
-  assert.ok(sitemap.includes('https://daninihub.com/'+lang+'/pomoc-baric/'));
-  assert.ok(help.includes('www.redcross.org.rs/')&&help.includes('mladi.obrenovac.rs/'));
-  assert.ok(help.includes('/materiali/danini-za-baric/vodic-sr.pdf')&&help.includes('/materiali/danini-za-baric/akademija-sr-de.pdf'));
-  assert.doesNotMatch(help,/<(?:script|form|iframe|input)\b|utm_|googletagmanager|facebook\.net|sibforms\.com/i);
+  assert.ok(!fs.existsSync(path.join(dist,lang,'pomoc-baric','index.html')),'Retired page in production build');
+  assert.doesNotMatch(home,/pomoc-baric|danini-za-baric/);
+  assert.doesNotMatch(sitemap,/pomoc-baric/);
   assert.match(partner,/id="fachpartner"/);
   assert.match(partner,/id="affiliate"/);
   const links=[...partner.matchAll(/href="(mailto:info@daninihub\.com\?subject=[^"]+)"/g)].map(m=>m[1]);
   assert.ok(links.some(l=>decodeURIComponent(l).includes(lang==='de'?'Fachpartnerschaft':'Stručna saradnja')));
   assert.ok(links.some(l=>decodeURIComponent(l).includes(lang==='de'?'Werbepartnerschaft':'Promotivna saradnja')));
 }
-for(const f of ['vodic-sr.pdf','akademija-sr-de.pdf']){
-  const b=fs.readFileSync(path.join(dist,'materiali/danini-za-baric',f));
-  assert.equal(b.subarray(0,5).toString(),'%PDF-'); assert.ok(b.length>10000);
-}
-console.log('PASS DANINI za Barič SR/DE source links, PDF assets, isolated page and separate partner entry paths');
-
+assert.ok(!fs.existsSync(path.join(dist,'materiali','danini-za-baric')),'Retired campaign files in production build');
 for(const lang of ['de','sr']){
- const home=read(lang+'/index.html'),help=read(lang+'/pomoc-baric/index.html');
- for(const name of ['solidarity','auto','business','academy','field','creator'])
+ const home=read(lang+'/index.html');
+ for(const name of ['auto','business','academy','field','creator'])
   assert.ok(home.includes('/images/danini-editorial/'+name+'.webp'),'Missing home photo '+name);
- assert.ok(home.includes('d-badge-free')&&home.includes('d-badge-donate'));
- assert.ok(help.includes('hero-badges')&&help.includes('/images/danini-editorial/solidarity.webp'));
  for(const kind of ['fachpartner','affiliate'])assert.ok(home.includes('/'+lang+'/wissen/partner/#'+kind));
  for(const [route,name] of [['auto-check','auto'],['business','business'],['akademija','academy']]){
   assert.ok(read(lang+'/'+route+'/index.html').includes('/images/danini-editorial/'+name+'.webp'));
  }
 }
-console.log('PASS visual hierarchy and free/voluntary donation separation DE/SR');
+console.log('PASS retired campaign removed, homepage images and partner entry paths preserved DE/SR');
 
 // Rendered catalog regression: public free tools and planned concepts are separate.
 for(const lang of ['de','sr']){

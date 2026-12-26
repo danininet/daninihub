@@ -67,3 +67,13 @@ test('catalog highlights all three single-purchase packages and account choices 
  assert.match(p,/Einzelkauf ohne Abonnement/);
  assert.match(p,/Jednokratna kupovina bez pretplate/);
 });
+
+test('visible AUTO-CHECK offer and protected order panel share one anonymous page probe',async()=>{
+ const original=globalThis.fetch;let requests=0;
+ try{
+  globalThis.fetch=async(path,options)=>{requests++;assert.equal(path,'/api/academy/autocheck/public-config');assert.equal(options.credentials,'omit');return {ok:true,json:async()=>({enabled:true,mode:'live',sku:'AUTO-CHECK',amount:2900,amountCents:2900,currency:'eur'})}};
+  const module=await import('../../src/lib/public-product-offer.mjs?single-probe-regression');
+  const [a,b]=await Promise.all([module.fetchPublicOffer('AUTO-CHECK'),module.fetchPublicOffer('AUTO-CHECK')]);
+  assert.deepEqual(a,{sku:'AUTO-CHECK',amount:2900,currency:'eur'});assert.deepEqual(a,b);assert.equal(requests,1);
+ }finally{globalThis.fetch=original;}
+});

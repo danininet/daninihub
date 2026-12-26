@@ -1,3 +1,4 @@
+import {fetchPublicOffer} from './public-product-offer.mjs';
 // Same-origin, invite-only fixture UI. No live payments or card collection; AI candidate generation is separately gated on the server.
 const STAGE='https://gleaming-orangered-crow-58.hostingersite.com';
 const API='/api/academy/autocheck/';
@@ -145,6 +146,6 @@ export async function connectAutoCheckPanel(root){
  }));
  refresh.addEventListener('click',()=>{if(current?.id)read(current.id)});
  reset.addEventListener('click',()=>{current=null;remember(null);orderBox.hidden=true;form.hidden=false;login.hidden=true;draftId=crypto.randomUUID();draftFingerprint=null;form.reset();syncParts();download.removeAttribute('href');candidate.hidden=true;candidate.removeAttribute('href');say(mode==='live'?pick('Novi dosije.','Neues Dossier.'):pick('Novi testni predmet.','Neuer Testvorgang.'));window.history.replaceState(null,'',window.location.pathname+(testPage&&window.location.origin==='https://daninihub.com'?'?danini_qa=1':'')+'#autocheck-sandbox')});
- try{if(!testPage){const p=await request('public-config');if(p.enabled!==true||p.mode!=='live'||p.sku!=='AUTO-CHECK'||p.amount!==2900||p.currency!=='eur')return;mode='live';copyLive();}const c=await request('config');if(c.enabled!==true||c.mode!==mode||c.fixtureOnly!==(mode==='sandbox'))return;config=c;root.hidden=false;form.hidden=false;history.hidden=false;const id=orderReference(window.location.search)||saved();if(UUID.test(id||''))await read(id);else say(mode==='live'?pick('Unesi stvarne tehničke podatke bez ličnih podataka trećih lica.','Geben Sie technische Angaben ohne personenbezogene Daten Dritter ein.'):pick('Koristi izmišljene podatke i Stripe test karticu.','Nutzen Sie fiktive Daten und die Stripe-Testkarte.'));}
+ try{if(!testPage){const p=await fetchPublicOffer('AUTO-CHECK');if(!p)return;mode='live';copyLive();}const c=await request('config');if(c.enabled!==true||c.mode!==mode||c.fixtureOnly!==(mode==='sandbox'))return;config=c;root.hidden=false;form.hidden=false;history.hidden=false;const id=orderReference(window.location.search)||saved();if(UUID.test(id||''))await read(id);else say(mode==='live'?pick('Unesi stvarne tehničke podatke bez ličnih podataka trećih lica.','Geben Sie technische Angaben ohne personenbezogene Daten Dritter ein.'):pick('Koristi izmišljene podatke i Stripe test karticu.','Nutzen Sie fiktive Daten und die Stripe-Testkarte.'));}
  catch(e){if(e.status===401){root.hidden=false;showError(e)}}
 }

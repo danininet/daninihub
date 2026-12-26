@@ -18,12 +18,20 @@ export function publicOffer(sku,payload){
  if(sku==='AUTO-CHECK'&&(payload.amount!==2900||payload.amountCents!==2900))return null;
  return Object.freeze({sku,amount:payload.amount,currency:'eur'});
 }
-export async function fetchPublicOffer(sku,fetcher=globalThis.fetch){
- if(!Object.hasOwn(endpoints,sku))return null;
+const pageOffers=new Map();
+async function readPublicOffer(sku,fetcher){
  try{
   const response=await fetcher(endpoints[sku],{method:'GET',cache:'no-store',redirect:'error',credentials:'omit'});
   return response.ok?publicOffer(sku,await response.json()):null;
  }catch{return null;}
+}
+export async function fetchPublicOffer(sku,fetcher){
+ if(!Object.hasOwn(endpoints,sku))return null;
+ if(fetcher)return readPublicOffer(sku,fetcher);
+ // The visible offer and the gated public order panel share one anonymous
+ // read per page; no customer identity is sent and the server still checks price.
+ if(!pageOffers.has(sku))pageOffers.set(sku,readPublicOffer(sku,globalThis.fetch));
+ return pageOffers.get(sku);
 }
 export function displayOfferPrice(locale,offer){
  return offer?new Intl.NumberFormat(locale==='de'?'de-DE':'sr-RS',{style:'currency',currency:'EUR'}).format(offer.amount/100):'';

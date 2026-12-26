@@ -28,6 +28,8 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    await page.goto(origin+'/'+locale+'/?utm_source=qa&utm_medium=test&utm_campaign=launch_validation&utm_content='+locale+'&private=ignore');
    assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
    assert.equal(await page.locator('h1').count(),1);
+   assert.ok(await page.locator('.offer-hero a[href="#autocheck-purchase"]').evaluate(el=>el.getBoundingClientRect().bottom<=window.innerHeight),'direct AUTO-CHECK action in the first viewport');
+   assert.match(await page.locator('#autocheck-purchase').innerText(),/29,00\s*€/);
    if(process.env.SCREENSHOTS)await page.screenshot({path:path.join(process.env.SCREENSHOTS,locale+'-'+size.width+'.png')});
    assert.equal(await page.locator('.plan').count(),3);
    assert.ok(await page.locator('#pakete').evaluate(el=>el.offsetTop<document.querySelector('#sektori').offsetTop));
@@ -40,7 +42,7 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    assert.equal(await page.locator('[data-sector]').count(),9);
    await page.locator('[data-sector=industrial]').click();assert.equal(await page.locator('#sector').inputValue(),'industrial');
    await page.locator('.form-options summary').click();await page.locator('#referral').fill('REF-QA');
-   assert.ok(await page.locator('.hero-proof').isVisible());
+   assert.equal(await page.locator('.offer-hero img').count(),0,'product introduction without an illustrative photo');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout overflow');
    assert.equal(await page.locator('a.free').getAttribute('href'),'https://daninihub.com/'+locale+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale);
    await page.locator('[data-plan=seller]').click();assert.equal(await page.locator('#service').inputValue(),'seller');

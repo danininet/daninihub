@@ -72,3 +72,16 @@ body{background:#fbfcfe}.head{padding-block:18px}.hero{padding-block:48px 28px}.
 .service-section{margin-top:2.5rem}.service-section .plans{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:850px){.commercial-products{grid-template-columns:1fr}.service-section .plans{grid-template-columns:1fr}.checkout-product .actions{width:100%;min-width:0}}
 .purchase-includes{padding-left:22px;margin:12px 0;color:#37485a;font-size:.95rem;display:grid;gap:7px;line-height:1.55}.tool-group-title{margin:28px 0 12px;color:#142f45;font-size:1.25rem}
+
+.hero.offer-hero{display:block;padding-block:clamp(20px,4vw,48px) 20px}
+.hero.offer-hero h1{max-width:23ch;margin-bottom:8px;font-size:clamp(2rem,4.4vw,4rem);line-height:1.04}
+.offer-hero .lead{max-width:73ch;margin:0;font-size:1.02rem}
+.offer-hero .actions{margin:12px 0 0}
+.offer-hero .status{margin:9px 0 0}
+#pakete{padding-top:18px}
+@media(max-width:560px){
+ .hero.offer-hero{padding-block:19px 12px}
+ .offer-hero .actions{gap:7px;align-items:flex-start}
+ .offer-hero .actions .btn{width:auto;min-height:44px;padding:8px 11px;font-size:.88rem}
+ .offer-hero .hero-example,.offer-hero .status{font-size:.84rem}
+}

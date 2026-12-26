@@ -6,7 +6,8 @@ test('homepage presents the real Starter Pack and catalog before the humanitaria
  const s=read('src/components/DaniniLanding.astro');
  const entry=s.indexOf('id="product-entry"'),banner=s.indexOf('class="d-solidarity"');
  assert.ok(entry>=0&&entry<banner,'product entry must be visible before existing humanitarian banner');
- const top=s.slice(entry,banner);
+ const top=s.slice(entry,s.indexOf("</section>",entry));
+ assert.ok(s.indexOf('id="kontakt"')<banner,'Barič help follows the main content');
  assert.ok(top.includes('starterPack')&&top.includes('starterVisual'));
  assert.match(top,/Materijal je spreman; kupovina još nije aktivna/);
  assert.match(top,/Materialien fertig; Bestellung noch nicht möglich/);
@@ -29,7 +30,7 @@ test('Starter Pack page states concrete contents and transparent order status on
 
 test('buyer benefit precedes file formats and technical implementation; status remains truthful',()=>{
  const home=read('src/components/DaniniLanding.astro');
- const entry=home.slice(home.indexOf('id="product-entry"'),home.indexOf('class="d-solidarity"'));
+ const entry=home.slice(home.indexOf('id="product-entry"'),home.indexOf('</section>',home.indexOf('id="product-entry"')));
  assert.match(entry,/Proverite poslovnu ideju i isplativost ponude/);
  assert.match(entry,/Geschäftsidee prüfen, Angebot kalkulieren/);
  assert.doesNotMatch(entry,/PDF, Excel/);

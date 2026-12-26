@@ -46,5 +46,5 @@ test('buyer benefit precedes file formats and technical implementation; status r
  assert.match(business,/Aus der Kundenanfrage schneller zu einem klaren Angebot/);
  const auto=read('docs/launch/autodanini-de/build.cjs');
  assert.match(auto,/izbegnite nepotreban put|Izbegnite nepotreban put/);
- assert.match(auto,/id="autocheck-pay" hidden/); assert.match(auto,/id="autocheck-approved-price" class="product-price" hidden/); const autoCheckout=read('docs/launch/autodanini-de/interest.js'); assert.match(autoCheckout,/config\?\.enabled!==true\|\|config\.mode!=='live'\|\|config\.sku!=='AUTO-CHECK'/); assert.match(autoCheckout,/config\.currency!=='eur'\|\|config\.amountCents!==2900/); assert.match(autoCheckout,/pay\.hidden=true;pay\.removeAttribute\('href'\)/);
+ assert.match(auto,/id="autocheck-pay" hidden/); assert.match(auto,/id="autocheck-approved-price" class="product-price"/); const autoCheckout=read('docs/launch/autodanini-de/interest.js'); assert.match(autoCheckout,/config\?\.enabled!==true\|\|config\.mode!=='live'\|\|config\.sku!=='AUTO-CHECK'/); assert.match(autoCheckout,/config\.currency!=='eur'\|\|config\.amountCents!==2900/); assert.match(autoCheckout,/pay\.hidden=true;pay\.removeAttribute\('href'\)/);
 });

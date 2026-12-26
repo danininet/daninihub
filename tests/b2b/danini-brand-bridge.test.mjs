@@ -14,7 +14,7 @@ test('DANINI Hub links to the independent AutoDanini offering and retains local 
  assert.ok(catalog.indexOf('id="commercial-overview"')<catalog.indexOf('id="digital-products"'),'priority product lines before free tools');
  assert.match(catalog,/class="pd-plan-cover"/);
 });
-test('AutoDanini build shows same-language DANINI Hub, Business, Academy and meaningful illustrated cards without live prices',()=>{
+test('AutoDanini build shows same-language DANINI Hub, Business, Academy and meaningful illustrated cards with approved catalog price and inactive purchase',()=>{
  const temp=mkdtempSync(join(tmpdir(),'brand-bridge-')),out=join(temp,'release');
  try{
   execFileSync(process.execPath,['docs/launch/autodanini-de/build.cjs',out,'--release-candidate']);
@@ -24,10 +24,10 @@ test('AutoDanini build shows same-language DANINI Hub, Business, Academy and mea
    for(const target of ['','business/','akademija/','wissen/produkte/'])assert.ok(html.includes('href="https://daninihub.com/'+locale+'/'+target+'"'),target);
    assert.ok(html.includes('href="https://daninihub.com/'+locale+'/auto-check/#auto-dossier-compare"'));
    assert.ok(html.includes('href="https://daninihub.com/auto/import/#import-plan"'));
-   assert.equal((html.match(/class="product-preview"/g)||[]).length,2);assert.equal((html.match(/class="product-symbol"/g)||[]).length,3);assert.ok(html.includes('id="autocheck-pay" hidden')&&html.includes('id="autocheck-approved-price" class="product-price" hidden'));
+   assert.equal((html.match(/class="product-preview"/g)||[]).length,2);assert.equal((html.match(/class="product-symbol"/g)||[]).length,3);assert.ok(html.includes('id="autocheck-pay" hidden')&&html.includes('id="autocheck-approved-price" class="product-price">29,00 €'));
    assert.equal((html.match(/class="sector-icon"/g)||[]).length,9);
    assert.ok(html.includes('noindex,nofollow'));
-   assert.doesNotMatch(html,/(?:29|79|149)\s*€/);
+   assert.doesNotMatch(html,/(?:79|149)\s*€/);
   }
  }finally{rmSync(temp,{recursive:true,force:true});}
 });
@@ -41,7 +41,7 @@ test('AutoDanini prioritizes its commercial flagship before free tools and local
    assert.ok(html.includes('href="https://daninihub.com/'+locale+'/wissen/produkte/#membership"'));
    assert.ok(html.includes(locale==='de'?'Geschützter PDF-Bericht':'Zaštićen PDF izveštaj'));
    assert.ok(html.includes(locale==='de'?'Einmalzahlung, kein Abonnement':'Jednokratno plaćanje, bez pretplate'));
-   assert.doesNotMatch(html,/(?:29|79|149)\s*€/);
+   assert.doesNotMatch(html,/(?:79|149)\s*€/);
   }
  }finally{rmSync(temp,{recursive:true,force:true});}
 });

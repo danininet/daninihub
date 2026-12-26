@@ -2,6 +2,8 @@
 import Base from "../layouts/Base.astro";
 import VehicleCategoryDossier from "./VehicleCategoryDossier.astro";
 import AutoCheckSandbox from "./AutoCheckSandbox.astro";
+import PublicProductOffer from "./PublicProductOffer.astro";
+import {catalogPrice} from "../lib/public-product-offer.mjs";
 import AutoDossierCompare from "./AutoDossierCompare.astro";
 import type { Locale } from "../lib/content";
 const { locale = "de", slug = "" } = Astro.props as { locale: Locale; slug?: string };
@@ -21,7 +23,8 @@ const de = locale === "de";
         <h1>{de ? "Auto in Deutschland gefunden? Prüfen wir das Angebot vor Ihrer Reise." : "Našao si auto u Nemačkoj? Proverimo oglas pre puta i kapare."}</h1>
         <p class="auto-lead">{de ? "Nutzen Sie kostenlose Beispiele und Prüffragen, um Fahrzeugangaben, Unterlagen und offene Punkte vor einer Reise einzuordnen." : "Koristi besplatne primere i pitanja za proveru da razjasniš podatke o vozilu, dokumentaciju i otvorene stavke pre puta."}</p>
         <div class="actions">
-          <a class="button" href="#ai-savetnik">{de ? "Inserat jetzt prüfen" : "Proveri oglas sada"}</a>
+          {slug==="auto-check"&&<a class="button" href="#autocheck-purchase">AUTO-CHECK · {catalogPrice(locale,"AUTO-CHECK")}</a>}
+          <a class="button secondary" href="#ai-savetnik">{de ? "Kostenlosen Einstieg nutzen" : "Koristi besplatan alat"}</a>
           <a class="button secondary" href="#provera-na-terenu">{de ? "Unabhängige Prüfung verstehen" : "Saznaj o nezavisnom pregledu"}</a>
         </div>
         <p class="micro auto-hero-note">{de ? "Klare Prüffragen statt falscher Versprechen. Ein Inserat allein ist kein Fahrzeugnachweis." : "Jasna pitanja i provere, bez lažnih garancija. Oglas nije dokaz o stanju vozila."}</p>
@@ -37,6 +40,8 @@ const de = locale === "de";
   </section>
 
   <div class="auto-benefits"><div class="wrap auto-benefits-inner"><span>{de ? "KLARE FRAGEN" : "JASNA PITANJA"}</span><span>{de ? "KEINE VERSTECKTEN SCHRITTE" : "BEZ SKRIVENIH KORAKA"}</span><span>{de ? "ENTSCHEIDUNG BLEIBT BEI IHNEN" : "ODLUKA JE TVOJA"}</span></div></div>
+
+  {slug === "auto-check" && <section class="section white" id="autocheck-purchase"><div class="wrap"><p class="eyebrow">AUTODANINI · AUTO-CHECK</p><h2>{de?"Individuelles Kaufdossier vor Fahrt und Anzahlung":"Lični dosije kupovine pre puta i kapare"}</h2><p>{de?"Ein konkretes Angebot aus neun Fahrzeug-, Maschinen- und Teilekategorien: fehlende Nachweise, gezielte Rückfragen auf Deutsch, bekannte Kosten und ein geschützter PDF-Bericht bei abgeschlossener Bestellung. Kein technisches Gutachten.":"Jedna konkretna ponuda iz devet kategorija vozila, mašina i delova: dokazi koji nedostaju, pitanja na nemačkom, poznati troškovi i zaštićeni PDF po završenoj narudžbini. Nije tehnički pregled."}</p><PublicProductOffer locale={locale} sku="AUTO-CHECK" href="#autocheck-sandbox"/><a class="button secondary" href={`https://autodanini.de/${locale}/#beispiel`}>{de?"Muster ansehen":"Pogledajte primer"}</a></div></section>}
 
   {slug === "auto-check" && (
     <section class="section white" id="auto-digital-products" aria-labelledby="auto-digital-title">

@@ -1,14 +1,15 @@
 ---
 import type { Locale } from '../lib/content';
+import {catalogPrice} from '../lib/public-product-offer.mjs';
 const {locale,sku,href,compact=false}=Astro.props as {
  locale:Locale, sku:'AUTO-CHECK'|'ACADEMY-STARTER'|'RFQ-10', href:string, compact?:boolean
 };
 const de=locale==='de';
 ---
 <div class:list={['public-product-offer',{'compact':compact}]} data-public-product-offer data-product-sku={sku} data-locale={locale}>
- <p data-offer-unavailable class="offer-availability" role="status">{de?'Online-Kauf derzeit nicht verfügbar. Kein Preis oder Zahlungsangebot freigegeben.':'Kupovina trenutno nije dostupna. Cena i naplata još nisu odobrene.'}</p>
+ <p class="offer-price-line"><strong data-catalog-price>{catalogPrice(locale,sku)}</strong><span>{de?'Einmalzahlung · kein Abonnement':'Jednokratno plaćanje · bez pretplate'}</span></p>
+ <p data-offer-unavailable class="offer-availability" role="status">{de?'Online-Kauf derzeit nicht verfügbar. Keine Abbuchung.':'Kupovina trenutno nije dostupna. Nema naplate.'}</p>
  <div data-offer-live hidden>
-  <p class="offer-price-line"><strong data-offer-price></strong><span>{de?'Einmalzahlung · kein Abonnement':'Jednokratno plaćanje · bez pretplate'}</span></p>
   <a class="offer-buy" href={href}>{de?'Zur Bestellung':'Naručite paket'} →</a>
   <p class="offer-note">{de?'Der angezeigte Preis gilt für dieses Paket. Vor dem Bezahlen sehen Sie alle Zahlungsdetails.':'Prikazana cena važi za ovaj paket. Pre plaćanja videćete sve podatke o narudžbini.'}</p>
  </div>
@@ -19,7 +20,7 @@ const de=locale==='de';
 @media(max-width:520px){.offer-buy{width:100%}}
 </style>
 <script>
- import {fetchPublicOffer,displayOfferPrice} from '../lib/public-product-offer.mjs';
+ import {fetchPublicOffer} from '../lib/public-product-offer.mjs';
  const loadPublicOffers=async()=>{
   if(location.origin!=='https://daninihub.com')return;
   const roots=[...document.querySelectorAll<HTMLElement>('[data-public-product-offer]')];
@@ -31,9 +32,7 @@ const de=locale==='de';
    if(!offer)return;
    const live=root.querySelector<HTMLElement>('[data-offer-live]');
    const unavailable=root.querySelector<HTMLElement>('[data-offer-unavailable]');
-   const price=root.querySelector<HTMLElement>('[data-offer-price]');
-   if(!live||!unavailable||!price)return;
-   price.textContent=displayOfferPrice(root.dataset.locale,offer);
+   if(!live||!unavailable)return;
    live.hidden=false;
    unavailable.hidden=true;
   }));

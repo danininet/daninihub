@@ -24,7 +24,7 @@
  });
  // A product is only purchasable after the canonical DANINI runtime attests
  // LIVE availability and the approved price. No payment or personal data is
- // sent by this check, and there is no request without an explicit user click.
+ // sent by this check. On the public AutoDanini origin check once at page load.
  const check=document.querySelector('[data-autocheck-config]');
  const available=document.querySelector('#autocheck-availability');
  const price=document.querySelector('#autocheck-approved-price');
@@ -32,8 +32,8 @@
  if(check&&available&&price&&pay){
   const de=document.body.dataset.locale==='de';
   const reset=()=>{price.hidden=true;price.textContent='';pay.hidden=true;pay.removeAttribute('href');};
-  const unavailable=()=>{reset();available.textContent=de?'Die Bestellung ist derzeit nicht verfügbar. Nutzen Sie die sofort verfügbaren Werkzeuge oben.':'Kupovina trenutno nije dostupna. Možete odmah koristiti alate iz ponude iznad.';};
-  check.addEventListener('click',async()=>{
+  const unavailable=()=>{reset();available.textContent=de?'Die Online-Bestellung ist derzeit nicht verfügbar. Die kostenlosen Werkzeuge können Sie sofort nutzen.':'Kupovina trenutno nije dostupna. Besplatne alate možete odmah koristiti.';};
+  const checkAvailability=async()=>{
    check.disabled=true;reset();
    available.textContent=de?'Bestellbarkeit wird geprüft …':'Proveravamo dostupnost kupovine …';
    try{
@@ -48,7 +48,9 @@
     available.textContent=de?'Bestellung über DANINI Hub. Vor der Zahlung erhalten Sie die Leistungsübersicht und den Gesamtpreis.':'Kupovina preko DANINI Hub-a. Pre plaćanja dobijate pregled usluge i ukupnu cenu.';
    }catch{unavailable();}
    finally{check.disabled=false;}
-  });
+  };
+  check.addEventListener('click',checkAvailability);
+  if(location.origin==='https://autodanini.de')void checkAvailability();
  }
  const form=document.querySelector('#interest'); if(!form)return;
  const locale=document.body.dataset.locale, de=locale==='de';

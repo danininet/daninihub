@@ -1,21 +1,22 @@
 ---
 import type { Locale } from '../lib/content';
-const {locale,sku,href,compact=false}=Astro.props as {
- locale:Locale, sku:'ACADEMY-STARTER'|'RFQ-10', href:string, compact?:boolean
+const {locale,sku,href,compact=false,summary=false}=Astro.props as {
+ locale:Locale, sku:'ACADEMY-STARTER'|'RFQ-10', href:string, compact?:boolean, summary?:boolean
 };
 const de=locale==='de';
 ---
-<div class:list={['public-product-offer',{'compact':compact}]} data-public-product-offer data-product-sku={sku} data-locale={locale}>
- <p data-offer-unavailable class="offer-availability" role="status">{de?'Online-Kauf derzeit nicht verfügbar. Sie können den kostenlosen Einstieg nutzen.':'Kupovina trenutno nije dostupna. Možete odmah koristiti besplatni alat.'}</p>
+<div class:list={['public-product-offer',{'compact':compact,'offer-summary':summary}]} data-public-product-offer data-product-sku={sku} data-locale={locale}>
+ <p data-offer-unavailable class="offer-availability" role="status">{summary?(de?'Online-Kauf derzeit nicht verfügbar':'Kupovina trenutno nije dostupna'):(de?'Online-Kauf derzeit nicht verfügbar. Sie können den kostenlosen Einstieg nutzen.':'Kupovina trenutno nije dostupna. Možete odmah koristiti besplatni alat.')}</p>
  <div data-offer-live hidden>
   <p class="offer-price-line"><strong data-offer-price></strong><span>{de?'Einmalzahlung · kein Abonnement':'Jednokratno plaćanje · bez pretplate'}</span></p>
-  <a class="offer-buy" href={href}>{de?'Zur Bestellung':'Naručite paket'} →</a>
-  <p class="offer-note">{de?'Der angezeigte Preis gilt für dieses Paket. Vor dem Bezahlen sehen Sie alle Zahlungsdetails.':'Prikazana cena važi za ovaj paket. Pre plaćanja videćete sve podatke o narudžbini.'}</p>
+  {!summary && <a class="offer-buy" href={href}>{de?'Zur Bestellung':'Naručite paket'} →</a>}
+  {!summary && <p class="offer-note">{de?'Der angezeigte Preis gilt für dieses Paket. Vor dem Bezahlen sehen Sie alle Zahlungsdetails.':'Prikazana cena važi za ovaj paket. Pre plaćanja videćete sve podatke o narudžbini.'}</p>}
  </div>
 </div>
 <style>
 .public-product-offer{color:#19394a;background:#edf6f1;border:1px solid #8db4a6;padding:14px 18px;border-radius:12px;margin:18px 0;max-width:38rem;color-scheme:light}
 .public-product-offer [hidden]{display:none!important}.public-product-offer p{margin:0;color:#19394a;line-height:1.55}.offer-availability{font-weight:650;font-size:.88rem}.offer-price-line{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.offer-price-line strong{font-size:clamp(1.7rem,3vw,2.4rem);line-height:1.2;color:#123747}.offer-price-line span{font-size:.84rem;font-weight:650}.offer-buy{display:inline-flex;align-items:center;justify-content:center;min-height:48px;color:#102d38!important;background:#f5c659;border-radius:9px;padding:10px 20px;margin-block:12px;font-weight:800;text-decoration:none}.offer-buy:focus-visible{outline:3px solid #10364b;outline-offset:3px}.offer-note{font-size:.78rem}.compact{margin:12px 0;padding:12px}
+.offer-summary{margin:0 0 8px;padding:0;border:0;background:transparent}.offer-summary .offer-availability{font-size:.83rem;color:#405769}.offer-summary .offer-price-line strong{font-size:1.15rem}
 @media(max-width:520px){.offer-buy{width:100%}}
 </style>
 <script>

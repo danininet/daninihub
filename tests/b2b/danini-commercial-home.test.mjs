@@ -2,16 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
-test('homepage presents the real Starter Pack and catalog before the humanitarian banner and preserves donation path',()=>{
+test('homepage leads with all three products and keeps the humanitarian link after the product content',()=>{
  const s=read('src/components/DaniniLanding.astro');
- const entry=s.indexOf('id="product-entry"'),banner=s.indexOf('class="d-solidarity"');
- assert.ok(entry>=0&&entry<banner,'product entry must be visible before existing humanitarian banner');
- const top=s.slice(entry,banner);
- assert.ok(top.includes('starterPack')&&top.includes('starterVisual'));
- assert.match(top,/Materijal je spreman; kupovina još nije aktivna/);
- assert.match(top,/Materialien fertig; Bestellung noch nicht möglich/);
+ const entry=s.indexOf('id="product-entry"'),end=s.indexOf('class="d-hero"',entry);
+ const top=s.slice(entry,end);
+ assert.ok(entry>=0&&end<s.indexOf('class="d-community"'));
+ assert.match(top,/<h2>AUTO-CHECK<\/h2>/);assert.match(top,/<h2>RFQ Manager · 10<\/h2>/);
+ assert.match(top,/<h2>AI Business Starter Pack<\/h2>/);
+ assert.match(top,/href=\{rfq\}/);assert.match(top,/href=\{starterPack\}/);assert.match(top,/href=\{autoShop\}/);
+ assert.match(top,/Besplatni alati · 0 €/);assert.doesNotMatch(top,/<img|buy\.stripe\.com|Jetzt kaufen|Kupi odmah/);
  assert.match(s,/pomoc-baric\//);
- assert.doesNotMatch(top,/buy\.stripe\.com|Jetzt kaufen|Kupi odmah/);
 });
 test('navigation puts products and services ahead of the segment links',()=>{
  const h=read('src/components/Header.astro');
@@ -29,7 +29,7 @@ test('Starter Pack page states concrete contents and transparent order status on
 
 test('buyer benefit precedes file formats and technical implementation; status remains truthful',()=>{
  const home=read('src/components/DaniniLanding.astro');
- const entry=home.slice(home.indexOf('id="product-entry"'),home.indexOf('class="d-solidarity"'));
+ const entry=home.slice(home.indexOf('id="product-entry"'),home.indexOf('class="d-hero"'));
  assert.match(entry,/Proverite poslovnu ideju i isplativost ponude/);
  assert.match(entry,/Geschäftsidee prüfen, Angebot kalkulieren/);
  assert.doesNotMatch(entry,/PDF, Excel/);

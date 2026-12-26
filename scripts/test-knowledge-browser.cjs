@@ -184,11 +184,10 @@ const path=require('node:path');
    await page.screenshot({path:path.join(output,'redesign-partner-'+lang+'-'+width+'.png'),fullPage:true});
    const home=await page.goto(base+'/'+lang+'/',{waitUntil:'domcontentloaded'});
    if(home?.status()!==200)throw Error('Homepage unavailable');
-   const banner=page.locator('.d-solidarity');
-   if(!await banner.isVisible()||await banner.locator('a').getAttribute('href')!=='/'+lang+'/pomoc-baric/')throw Error('Humanitarian banner link missing');
-   if(await banner.locator('.d-badge-free,.d-badge-donate').count()!==2)throw Error('Distinct free material and optional donation labels missing');
-   if(await banner.evaluate(el=>el.getBoundingClientRect().top>window.innerHeight))throw Error('Humanitarian banner below initial viewport');
-   for(const selector of ['.d-solidarity-photo','.d-visual-photo img','.d-business-photo','.d-academy-image','.d-partner-card img']){
+   const support=page.locator('.d-community');
+   if(!await support.isVisible()||await support.locator('a').getAttribute('href')!=='/'+lang+'/pomoc-baric/')throw Error('Humanitarian route missing from homepage');
+   if(!await support.evaluate(el=>Boolean(document.querySelector('#product-entry').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)))throw Error('Humanitarian link must follow product choices');
+   for(const selector of ['.d-visual-photo img','.d-business-photo','.d-academy-image','.d-partner-card img']){
     const imgs=page.locator(selector);
     for(let i=0;i<await imgs.count();i++)await imgs.nth(i).scrollIntoViewIfNeeded();
     await page.waitForFunction(sel=>Array.from(document.querySelectorAll(sel)).every(img=>img.complete&&img.naturalWidth>0),selector);

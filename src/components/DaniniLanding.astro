@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import DaniniIcon from "./DaniniIcon.astro";
+import PublicProductOffer from "./PublicProductOffer.astro";
 import { sellerQuestions, sellerMessage } from "../lib/seller-message.mjs";
 import { offerDraft } from "../lib/offer-draft.mjs";
 import type { Locale } from "../lib/content";
@@ -14,7 +15,7 @@ const academy = "/" + locale + "/akademija/";
 const checklist = "/" + locale + "/wissen/checkliste/";
 const builder = academy + "builder/";
 const starterPack = academy + "starter-pack/";
-const starterVisual = "/images/danini-editorial/starter-pack-"+locale+".webp";
+const rfq = business + "#rfq-manager";
 const catalog = "/"+locale+"/wissen/produkte/";
 const method = de ? "/de/danini-methode/" : "/sr/danini-metoda/";
 const previewQuestions = sellerQuestions.filter(q => [3,5,7].includes(q.id));
@@ -25,35 +26,39 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
   ogImage="/images/DANINI_Kartica_01_Salon_Auto_Bez_Osobe.jpg"
   title={de ? "Autokauf vorbereiten, Kundenanfragen und KI lernen" : "Kupovina auta u Nemačkoj, poslovni upiti i AI alati"}
   description={de ? "Kaufentscheidungen in Deutschland vorbereiten, Kundenanfragen beantworten und Geschäftsideen auf wirtschaftliche Tragfähigkeit prüfen. Digitale Lösungen von DANINI." : "Pripremite odluku o kupovini u Nemačkoj, odgovorite na poslovne upite i proverite isplativost poslovne ideje. Digitalna rešenja DANINI-ja."}>
-  <section id="product-entry" class="d-product-entry" aria-label={de?"Produkte und Leistungen":"Proizvodi i usluge"}>
-    <div class="wrap d-entry-grid">
-      <a class="d-entry-catalog d-entry-autodanini" href={autoShop}><DaniniIcon name="car" size={27}/><span><strong>AutoDanini ↗</strong><small>{de?"Fahrzeuge · Maschinen · Teile":"Vozila · mašine · delovi"}</small></span><span aria-hidden="true">→</span></a>
-      <a class="d-entry-catalog" href={catalog}>
-        <DaniniIcon name="business" size={27}/><span><strong>{de?"Produkte & Leistungen":"Proizvodi i usluge"}</strong><small>{de?"Fahrzeuge · Business · Akademie":"Vozila · Poslovanje · Akademija"}</small></span><span aria-hidden="true">→</span>
-      </a>
-      <a class="d-entry-starter" href={starterPack}>
-        <img src={starterVisual} alt="" width="1260" height="820" loading="eager" decoding="async"/>
-        <span><strong>AI Business Starter Pack</strong><small>{de?"Geschäftsidee prüfen, Angebot kalkulieren · DE/SR":"Proverite poslovnu ideju i isplativost ponude · SR/DE"}</small><small class="d-entry-status">{de?"Materialien fertig; Bestellung noch nicht möglich":"Materijal je spreman; kupovina još nije aktivna"}</small></span><span aria-hidden="true">→</span>
-      </a>
+  <section id="product-entry" class="d-product-entry" aria-labelledby="danini-home-title">
+    <div class="wrap">
+      <h1 id="danini-home-title">{de ? "DANINI Produkte und Werkzeuge" : "DANINI proizvodi i alati"}</h1>
+      <div class="d-entry-grid">
+        <article class="d-entry-card">
+          <h2>AUTO-CHECK</h2>
+          <p>{de ? "Kaufdossier für ein konkretes Fahrzeugangebot mit offenen Nachweisen, Fragen an den Verkäufer und bekannten Kosten." : "Dosije za konkretan oglas, sa nedostajućim dokazima, pitanjima prodavcu i poznatim troškovima."}</p>
+          <a class="d-entry-link" href={autoShop}>{de ? "Dossier bei AutoDanini ansehen" : "Dosije i dostupnost na AutoDanini"}</a>
+        </article>
+        <article class="d-entry-card">
+          <h2>RFQ Manager · 10</h2>
+          <p>{de ? "Zehn Kundenanfragen klären, kalkulieren und als prüfbare Angebote auf Deutsch vorbereiten." : "Obradite deset upita i pripremite ponude na nemačkom spremne za proveru."}</p>
+          <PublicProductOffer locale={locale} sku="RFQ-10" href={rfq} summary/>
+          <a class="d-entry-link" href={rfq}>{de ? "Paket und Angebotsbeispiel" : "Paket i primer ponude"}</a>
+        </article>
+        <article class="d-entry-card">
+          <h2>AI Business Starter Pack</h2>
+          <p>{de ? "Geschäftsidee prüfen, Angebot kalkulieren und mit einem Arbeitsplan starten." : "Proverite poslovnu ideju i isplativost ponude i napravite radni plan."}</p>
+          <PublicProductOffer locale={locale} sku="ACADEMY-STARTER" href={starterPack} summary/>
+          <a class="d-entry-link" href={starterPack}>{de ? "Paketinhalt ansehen" : "Pogledajte sadržaj paketa"}</a>
+        </article>
+      </div>
+      <nav class="d-entry-nav" aria-label={de ? "Katalog und kostenlose Werkzeuge" : "Katalog i besplatni alati"}>
+        <a href={catalog}>{de ? "Alle Produkte und Leistungen" : "Svi proizvodi i usluge"}</a>
+        <a href={catalog + "#digital-products"}>{de ? "Kostenlose Werkzeuge · 0 €" : "Besplatni alati · 0 €"}</a>
+      </nav>
     </div>
   </section>
-  <aside class="d-solidarity" aria-label={de?"Humanitäre Hilfe":"Humanitarna pomoć"}>
-  <div class="wrap d-solidarity-grid">
-    <div class="d-solidarity-copy">
-      <div class="d-solidarity-badges"><span class="d-badge-free">{de?"KOSTENLOSE MATERIALIEN":"BESPLATNI MATERIJALI"}</span><span class="d-badge-donate">{de?"FREIWILLIGE SPENDEN":"DOBROVOLJNE DONACIJE"}</span></div>
-      <h2>{de?"DANINI für Barič":"DANINI za Barič"}</h2>
-      <p>{de?"Hilfe finden. Solidarität zeigen. Kostenlose Unterlagen nutzen. Spenden ausschließlich direkt an die offizielle Organisation.":"Pronađi pomoć. Pokaži solidarnost. Preuzmi besplatne materijale. Donacije isključivo direktno zvaničnoj organizaciji."}</p>
-      <a class="d-solidarity-link" href={"/"+locale+"/pomoc-baric/"}>{de?"Hilfe, Spenden & kostenlose PDFs":"Pomoć, donacije i besplatni PDF-ovi"} <span aria-hidden="true">→</span></a>
-      <small>{de?"DANINI sammelt weder Geld noch persönliche Daten.":"DANINI ne prikuplja novac ni lične podatke."}</small>
-    </div>
-    <figure class="d-solidarity-media"><img class="d-solidarity-photo" src="/images/danini-editorial/solidarity.webp" alt="" width="1200" height="800" loading="eager" fetchpriority="high" decoding="async" /><figcaption>{de?"Symbolbild · KI-Illustration":"Simbolična slika · AI ilustracija"}</figcaption></figure>
-  </div>
-  </aside>
-  <section class="d-hero" aria-labelledby="danini-home-title">
+  <section class="d-hero" aria-labelledby="danini-tools-title">
     <div class="wrap d-hero-grid">
       <div>
         <p class="d-eyebrow">DANINI · DACH ↔ BALKAN · {de ? "LERNEN · FAHRZEUGKAUF · GESCHÄFTSANFRAGEN" : "UČENJE · KUPOVINA VOZILA · POSLOVNI UPITI"}</p>
-        <h1 id="danini-home-title">{de ? "Klarheit vor dem Kauf. Weniger Aufwand im Büro. Eine tragfähige Geschäftsidee." : "Kupujte promišljeno. Olakšajte poslovanje. Razvijte isplativu ideju."}</h1>
+        <h2 id="danini-tools-title">{de ? "Kostenlose Werkzeuge direkt nutzen" : "Pokrenite besplatne alate"}</h2>
         <p class="d-lead">{de ? "Prüfen Sie Fahrzeugangebote vor der Anzahlung, erstellen Sie deutsche Geschäftsanfragen und Angebote oder prüfen Sie Ihre eigene Geschäftsidee. Finden Sie passende Werkzeuge und digitale Arbeitsmaterialien im Produktkatalog." : "Proverite oglas za vozilo pre davanja kapare, pripremite poslovni upit ili ponudu na nemačkom i razradite sopstvenu poslovnu ideju. U katalogu pronađite odgovarajuće alate i digitalne radne materijale."}</p>
         <p class="d-small">{de ? "Frag KI — KI fragt zurück." : "Pitaj AI — AI pita tebe!"}</p>
         <a class="d-hero-catalog" href={"/"+locale+"/wissen/produkte/"}>{de?"Produkte & Leistungen entdecken":"Otvori katalog proizvoda i usluga"} <DaniniIcon name="arrow" size={20}/></a>
@@ -197,6 +202,12 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
       </div>
     </div>
   </section>
+  <aside class="d-community" aria-label={de ? "Humanitäre Hilfe" : "Humanitarna pomoć"}>
+    <div class="wrap">
+      <strong>{de ? "DANINI für Barič" : "DANINI za Barič"}</strong>
+      <a href={"/" + locale + "/pomoc-baric/"}>{de ? "Hilfsangebote und kostenlose Unterlagen" : "Pomoć i besplatni materijali"}</a>
+    </div>
+  </aside>
 </Base>
 <script>
   import { sellerMessage } from "../lib/seller-message.mjs";
@@ -267,7 +278,7 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
 .d-visual-foot{display:flex;align-items:center;gap:9px;font-size:.72rem;color:#b9ced9;margin-top:24px}.d-online-dot{height:8px;width:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 12px #4ade8080}
 .d-eyebrow{font-size:.74rem;font-weight:800;letter-spacing:.13em;color:#0b7669;margin:0 0 18px}
 .d-hero .d-eyebrow,.d-panel .d-eyebrow{color:#facc15}
-.d-hero h1{overflow-wrap:break-word;hyphens:auto;color:#fff;font-size:clamp(2.25rem,3.4vw,3.65rem);line-height:1.12;max-width:860px;margin:0 0 25px;letter-spacing:-.057em}
+.d-hero h2{overflow-wrap:break-word;hyphens:auto;color:#fff;font-size:clamp(2.25rem,3.4vw,3.65rem);line-height:1.12;max-width:860px;margin:0 0 25px;letter-spacing:-.057em}
 .d-lead{font-size:clamp(1rem,1.25vw,1.12rem);max-width:680px;line-height:1.76;color:#dce7f3}
 .d-actions{display:flex;gap:12px;flex-wrap:wrap;margin:32px 0 21px}
 .d-btn{display:inline-flex;min-height:54px;align-items:center;justify-content:center;padding:15px 23px;border-radius:11px;font-weight:800;font-size:.92rem;text-align:center}
@@ -319,37 +330,33 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
 .d-contact-actions .d-email-link{color:#e4edf7;font-weight:730;text-decoration:underline;text-underline-offset:4px}
 .d-contact-actions .d-btn.outline{border-color:#a7b8c5}
 @media(max-width:900px){.d-hero-grid,.d-trust-grid{grid-template-columns:1fr}.d-panel{max-width:720px}.d-contact-grid{grid-template-columns:1fr}}
-@media(max-width:600px){.d-hero-grid{gap:20px}.d-hero h1{margin-bottom:14px}.d-visual-service{padding:13px 12px;gap:12px}.d-cards{grid-template-columns:1fr}.d-hero{padding-top:28px}.d-btn{width:100%}.d-contact-grid .d-btn{width:100%}.d-section{padding:58px 0}.d-visual{padding:21px}.d-visual-title{margin:24px 0 18px}.d-card-media{height:170px}.d-hero-benefits span{font-size:.7rem}}
+@media(max-width:600px){.d-hero-grid{gap:20px}.d-hero h2{margin-bottom:14px}.d-visual-service{padding:13px 12px;gap:12px}.d-cards{grid-template-columns:1fr}.d-hero{padding-top:28px}.d-btn{width:100%}.d-contact-grid .d-btn{width:100%}.d-section{padding:58px 0}.d-visual{padding:21px}.d-visual-title{margin:24px 0 18px}.d-card-media{height:170px}.d-hero-benefits span{font-size:.7rem}}
 @media(prefers-reduced-motion:reduce){.d-visual-service,.d-card{transition:none}}
 .pilot-entry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:26px 0}.pilot-entry-grid article{min-width:0;background:#f8fbfc;color:#142e41;border:1px solid #c6d7df;border-radius:12px;padding:18px;overflow-wrap:anywhere}.pilot-entry-grid p{color:#38576a}.pilot-entry-grid h3{font-size:1.12rem;margin:0 0 8px}.pilot-entry-grid a{color:#075e65;text-decoration:underline;font-weight:750}.pilot-entry-grid a:focus-visible{outline:3px solid #0d7377;outline-offset:3px}@media(max-width:900px){.pilot-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.pilot-entry-grid{grid-template-columns:minmax(0,1fr)}}
 .d-example{background:#f1f6f7;border:1px solid #c6d7df;border-radius:12px;padding:16px;margin-top:12px;color:#18364d;overflow-wrap:anywhere}.d-example strong{color:#075e65;font-size:.84rem}.d-example p,.d-example li,.d-example small{color:#38576a;font-size:.84rem;line-height:1.5}.d-example p{margin:8px 0}.d-example ul{padding-left:18px;margin:8px 0}.d-example small{display:block}.d-education .d-small{color:#38576a}
 
-.d-solidarity{background:#f7f0e5;color:#143243;border-bottom:1px solid #d5dacd;padding:18px 0}
-.d-solidarity-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,.7fr);gap:clamp(20px,4vw,48px);align-items:center}
-.d-solidarity-badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.d-solidarity-badges span{font-size:.72rem;font-weight:850;letter-spacing:.035em;padding:7px 10px;border-radius:6px;line-height:1.2}
-.d-badge-free{background:#122c40;color:#fff}.d-badge-donate{background:#086b60;color:#fff}
-.d-solidarity h2{color:#122c40;font-size:clamp(1.9rem,3.8vw,3rem);line-height:1.08;letter-spacing:-.04em;margin:0 0 9px}.d-solidarity p{max-width:68ch;color:#29474a;font-size:.94rem;margin:0 0 13px}.d-solidarity-link{display:inline-flex;align-items:center;gap:14px;padding:12px 17px;border-radius:8px;min-height:44px;background:#086b60;color:white;font-weight:850;text-decoration:none}.d-solidarity-link:hover{text-decoration:underline}.d-solidarity-copy>small{display:block;color:#385754;margin-top:8px;font-size:.77rem}
-.d-solidarity-media{position:relative;margin:0;min-width:0;overflow:hidden;border-radius:12px;box-shadow:0 6px 24px #172a2520;height:clamp(165px,17vw,235px)}.d-solidarity-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:center 55%}.d-solidarity-media figcaption{position:absolute;bottom:8px;right:8px;font-size:.66rem;color:#fff;background:#142b36d9;padding:5px 8px;border-radius:5px}
 .d-visual-photo{position:relative;width:88px;height:65px;flex:none;border-radius:9px;overflow:hidden}.d-thumb-icon{position:absolute;bottom:4px;right:4px;background:#102c41;color:#fff;padding:3px;border-radius:4px;line-height:1}.d-tile-photo{display:block;width:100%;height:100%;object-fit:cover}.d-visual-service{padding:10px 12px;gap:13px}.d-business-media:after{inset:0;width:auto;height:auto;transform:none;border:0;border-radius:0;box-shadow:none;background:linear-gradient(0deg,#071623c9,transparent 70%)}.d-business-media .d-business-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}.d-business-media>span{z-index:1}.d-card-media{height:clamp(180px,23vw,300px)}.d-card .d-tag{display:inline-block;width:fit-content;background:#e8f4ef;border:1px solid #bfdcd2;color:#075e56;padding:7px 10px;border-radius:6px;font-size:.7rem;letter-spacing:.03em}
 .d-academy-photo{position:relative;margin:0;overflow:hidden;border-radius:18px;min-height:320px;box-shadow:0 20px 45px #0c273723}.d-academy-image{display:block;width:100%;height:100%;min-height:350px;object-fit:cover}.d-academy-photo figcaption{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#102938 30%);color:white;padding:45px 22px 22px;display:grid;gap:7px}.d-academy-photo figcaption span{color:#f7d682;font-size:.72rem;font-weight:850;letter-spacing:.04em}.d-academy-photo figcaption strong{font-size:clamp(1.3rem,2.4vw,2rem);line-height:1.1}.d-academy-photo figcaption small{color:#e2eeed;margin:0;font-size:.7rem}
 .d-partner-showcase{background:#edf4f3;padding:clamp(42px,6vw,78px) 0;color:#163641}.d-partner-heading{display:grid;grid-template-columns:1.2fr .8fr;gap:25px;align-items:end;margin-bottom:25px}.d-partner-heading h2{color:#153449;font-size:clamp(1.9rem,3.7vw,3.1rem);line-height:1.1;margin:0}.d-partner-heading p{margin:0;color:#385869}.d-partner-heading .d-eyebrow{margin-bottom:10px}.d-partner-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.d-partner-card{border:1px solid #c6d9d4;background:white;border-radius:15px;overflow:hidden;box-shadow:0 9px 28px #142b3610;display:flex;flex-direction:column}.d-partner-card img{width:100%;height:200px;object-fit:cover;display:block}.d-partner-card>div{padding:24px;flex:1;display:flex;flex-direction:column;align-items:flex-start}.d-partner-label{font-size:.7rem;font-weight:850;background:#e4f2ee;color:#08665d;padding:5px 8px;border-radius:5px}.d-partner-card h3{font-size:1.5rem;color:#163449;margin:13px 0 10px}.d-partner-card p{color:#385869;margin:0 0 17px}.d-partner-card a{display:inline-flex;align-items:center;min-height:44px;background:#123449;color:#fff;padding:11px 15px;border-radius:8px;font-weight:800;margin-top:auto}.d-editorial-note{font-size:.72rem;color:#435e66;margin:16px 0 0}
-@media(max-width:720px){.d-solidarity-grid{grid-template-columns:1fr;gap:13px}.d-solidarity-media{height:135px}.d-solidarity h2{font-size:2rem}.d-solidarity-link{width:100%;justify-content:space-between}.d-partner-heading,.d-partner-grid{grid-template-columns:1fr}.d-partner-card img{height:180px}.d-visual-photo{width:64px;height:56px}.d-academy-image{min-height:270px}.d-academy-photo{min-height:270px}}
+@media(max-width:720px){.d-partner-heading,.d-partner-grid{grid-template-columns:1fr}.d-partner-card img{height:180px}.d-visual-photo{width:64px;height:56px}.d-academy-image{min-height:270px}.d-academy-photo{min-height:270px}}
 
 
 .d-hero-catalog{display:inline-flex;align-items:center;gap:10px;background:#64e8ce;color:#0a0e14;border-radius:10px;padding:12px 16px;min-height:44px;font-weight:800;text-decoration:underline;text-underline-offset:3px;max-width:100%;margin:12px 0}.d-hero-catalog:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
-.d-product-entry{background:#e8f1f3;border-bottom:1px solid #aebfc8;padding:10px 0;color:#132d40;color-scheme:light}
-.d-entry-grid{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:10px;align-items:stretch}
-.d-entry-grid a{display:flex;align-items:center;gap:12px;min-height:64px;border:1px solid #91aab3;border-radius:10px;padding:10px 14px;text-decoration:none;background:#fff;color:#123449;min-width:0}
-.d-entry-grid .d-entry-catalog{background:#0b5b54;color:#fff;border-color:#0b5b54}
-.d-entry-grid strong{font-size:1.04rem;line-height:1.25;display:block;font-weight:820;overflow-wrap:anywhere}
-.d-entry-grid small{font-size:.86rem;line-height:1.35;display:block;margin-top:3px;color:#243b50}
-.d-entry-grid .d-entry-catalog small{color:#f1faf9}
-.d-entry-grid .d-entry-status{font-weight:750;color:#70420a}
-.d-entry-grid a>span:last-child{margin-left:auto;font-size:1.2rem;font-weight:800;flex:none}
-.d-entry-grid a img{width:88px;height:58px;object-fit:contain;display:block;border-radius:6px;flex:none;background:#f1f5f8}
-.d-entry-grid a:hover{text-decoration:underline}.d-entry-grid a:focus-visible{outline:3px solid #184f83;outline-offset:3px}
 .d-hero-direct{line-height:1.6;color:#edf4fa;font-size:.95rem;display:flex;align-items:center;flex-wrap:wrap;gap:7px}.d-hero-direct a{color:#eaf9f7;text-decoration:underline;text-underline-offset:3px}
-@media(max-width:700px){.d-entry-grid{grid-template-columns:1fr;gap:7px}.d-entry-grid a{padding:9px 11px;min-height:48px;gap:8px}.d-entry-grid a img{width:64px;height:45px}.d-entry-grid small{font-size:.79rem}.d-entry-grid strong{font-size:.95rem}}
-.d-auto-shop{display:inline-flex!important;margin-bottom:12px;padding:12px 16px;background:#0f3650;color:#fff!important;border-radius:9px;font-weight:790;text-decoration:none!important;align-self:flex-start}.d-entry-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}@media(max-width:850px){.d-entry-grid{grid-template-columns:1fr!important}}.d-auto-shop:focus-visible{outline:3px solid #d97706;outline-offset:3px}
+
+.d-auto-shop{display:inline-flex!important;margin-bottom:12px;padding:12px 16px;background:#0f3650;color:#fff!important;border-radius:9px;font-weight:790;text-decoration:none!important;align-self:flex-start}.d-auto-shop:focus-visible{outline:3px solid #d97706;outline-offset:3px}
+.d-product-entry{background:#edf4f5;color:#102d43;padding:clamp(20px,4vw,48px) 0}
+.d-product-entry h1{margin:0 0 16px;font-size:clamp(1.75rem,4vw,3rem);line-height:1.12;letter-spacing:-.043em;color:#102d43}
+.d-entry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.d-entry-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:16px;background:#fff;border:1px solid #b8cbd1;border-radius:12px}
+.d-entry-card h2{margin:0;color:#102d43;font-size:1.14rem;line-height:1.25}
+.d-entry-card p{margin:6px 0 11px;color:#294659;font-size:.95rem;line-height:1.45}
+.d-entry-card .d-entry-link{display:inline-flex;align-items:center;min-height:44px;margin-top:auto;padding:7px 10px;border-radius:7px;color:#fff;background:#0b5b54;font-size:.88rem;font-weight:750;text-decoration:none}
+.d-entry-link:hover{text-decoration:underline}
+.d-entry-nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:11px}
+.d-entry-nav a,.d-community a{display:inline-flex;align-items:center;min-height:44px;color:#0b554f;font-weight:750;text-underline-offset:3px}
+.d-community{padding:12px 0;background:#f3f6f7;border-top:1px solid #d5e0e3;color:#19384c}
+.d-community .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+@media(max-width:720px){.d-entry-grid{grid-template-columns:1fr;gap:8px}.d-entry-card{padding:10px 12px}.d-entry-card p{margin:4px 0 3px}.d-entry-card .d-entry-link{background:transparent;color:#0b554f;padding:0;text-decoration:underline}}
 </style>

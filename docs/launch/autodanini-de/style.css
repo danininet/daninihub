@@ -71,3 +71,21 @@ body{background:#fbfcfe}.head{padding-block:18px}.hero{padding-block:48px 28px}.
 .checkout-product [hidden]{display:none!important}
 .service-section{margin-top:2.5rem}.service-section .plans{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:850px){.commercial-products{grid-template-columns:1fr}.service-section .plans{grid-template-columns:1fr}.checkout-product .actions{width:100%;min-width:0}}
+
+.offer-hero{display:block;padding-block:clamp(25px,4vw,51px) 16px}
+.offer-hero h1{max-width:22ch;margin:0 0 7px;font-size:clamp(1.95rem,4.6vw,4rem);line-height:1.04}
+.offer-hero .lead{max-width:75ch;margin:0;color:#35485d;font-size:clamp(.96rem,1.8vw,1.12rem)}
+.offer-jumps{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
+.offer-jumps a{display:inline-flex;align-items:center;min-height:44px;font-weight:710;color:#124e57;text-underline-offset:3px}
+#pakete{padding-top:18px}
+.product-section-title,.tools-title{color:#122c41;margin:0 0 8px;line-height:1.22}
+#autocheck-purchase{margin:0 0 20px;align-items:start}
+#autocheck-purchase h3{min-height:0}
+#autocheck-availability{margin:10px 0 0;font-weight:690;font-size:.9rem}
+#autocheck-purchase .actions{margin:0}
+@media(max-width:560px){
+ .offer-hero{padding-block:20px 10px}
+ .offer-jumps{display:flex;gap:0 13px}.offer-jumps a{font-size:.9rem}
+ #pakete{padding-top:12px}
+ #autocheck-purchase{padding:15px;gap:12px}
+}

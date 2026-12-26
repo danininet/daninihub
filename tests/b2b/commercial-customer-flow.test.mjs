@@ -19,13 +19,13 @@ test('explicit self-service enrollment permits public customer accounts but neve
 test('actual Starter Pack commercial checkout only with exact live gates and canonical host',()=>{
  const s=stageStarterPackConfig(env,ctx);assert.equal(s?.config?.mode,'live');assert.equal(s?.config?.amount,2400);
  assert.equal(s?.config?.production,true);assert.equal(s?.config?.sku,'ACADEMY-STARTER');
- for(const [k,v] of Object.entries({HOSTINGER_COMMERCE_LIVE_ENABLED:'false',HOSTINGER_COMMERCE_LEGAL_APPROVED:'false',HOSTINGER_COMMERCE_PUBLIC_REGISTRATION_APPROVED:'false',HOSTINGER_STARTER_PACK_LIVE_APPROVED:'false',HOSTINGER_STARTER_PACK_LIVE_TAX_APPROVED:'false',HOSTINGER_STARTER_PACK_STRIPE_LIVE_KEY:'sk_test_fixture'})) assert.equal(stageStarterPackConfig({...env,[k]:v},ctx),null);
+ for(const [k,v] of Object.entries({HOSTINGER_STARTER_PACK_LIVE_AMOUNT_CENTS:'1234',HOSTINGER_COMMERCE_LIVE_ENABLED:'false',HOSTINGER_COMMERCE_LEGAL_APPROVED:'false',HOSTINGER_COMMERCE_PUBLIC_REGISTRATION_APPROVED:'false',HOSTINGER_STARTER_PACK_LIVE_APPROVED:'false',HOSTINGER_STARTER_PACK_LIVE_TAX_APPROVED:'false',HOSTINGER_STARTER_PACK_STRIPE_LIVE_KEY:'sk_test_fixture'})) assert.equal(stageStarterPackConfig({...env,[k]:v},ctx),null);
  assert.equal(stageStarterPackConfig(env,{...ctx,hostname:'other.example'}),null);
  assert.equal(stageStarterPackConfig(env,{...ctx,production:false}),null);
 });
 test('RFQ credits use explicit live price and never fallback to test configuration',()=>{
- const cfg=stageRfqCreditConfig({...env,HOSTINGER_RFQ10_LIVE_APPROVED:'true',HOSTINGER_RFQ10_LIVE_TAX_MODE:'none',HOSTINGER_RFQ10_LIVE_TAX_APPROVED:'true',HOSTINGER_RFQ10_LIVE_AMOUNT_CENTS:'1234',HOSTINGER_RFQ10_STRIPE_LIVE_KEY:'sk_live_fixture',HOSTINGER_RFQ10_STRIPE_LIVE_ACCOUNT:'acct_fixture',HOSTINGER_RFQ10_STRIPE_LIVE_PRICE:'price_fixture',HOSTINGER_RFQ10_STRIPE_LIVE_WEBHOOK_SECRET:'whsec_fixture'},ctx)?.config;
- assert.equal(cfg?.mode,'live');assert.equal(cfg?.sku,'RFQ-10');assert.equal(cfg?.amount,1234);
+ const cfg=stageRfqCreditConfig({...env,HOSTINGER_RFQ10_LIVE_APPROVED:'true',HOSTINGER_RFQ10_LIVE_TAX_MODE:'none',HOSTINGER_RFQ10_LIVE_TAX_APPROVED:'true',HOSTINGER_RFQ10_LIVE_AMOUNT_CENTS:'1990',HOSTINGER_RFQ10_STRIPE_LIVE_KEY:'sk_live_fixture',HOSTINGER_RFQ10_STRIPE_LIVE_ACCOUNT:'acct_fixture',HOSTINGER_RFQ10_STRIPE_LIVE_PRICE:'price_fixture',HOSTINGER_RFQ10_STRIPE_LIVE_WEBHOOK_SECRET:'whsec_fixture'},ctx)?.config;
+ assert.equal(cfg?.mode,'live');assert.equal(cfg?.sku,'RFQ-10');assert.equal(cfg?.amount,1990);
 });
 test('live ledger and customer parent rows are physically separated from sandbox',async()=>{
  const seen=[];const raw={async execute(q){seen.push(q)}};const live=academyTableScope(raw,true);

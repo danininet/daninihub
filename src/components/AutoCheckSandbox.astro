@@ -5,7 +5,7 @@ const { locale } = Astro.props as { locale: Locale };
 const de = locale === "de";
 ---
 <section id="autocheck-sandbox" data-autocheck-sandbox data-locale={locale} hidden aria-labelledby="autocheck-sandbox-title">
- <div class="wrap ac-sandbox-wrap" id="autocheck-purchase">
+ <div class="wrap ac-sandbox-wrap">
   <p class="ac-sandbox-badge" data-live-badge>STRIPE SANDBOX · {de ? "INTERNER TEST" : "INTERNI TEST"}</p>
   <h2 id="autocheck-sandbox-title" data-live-title>{de ? "AUTO-CHECK: Bestellung und Dossier testen" : "AUTO-CHECK: test narudžbine i dosijea"}</h2>
   <p data-live-description>{de ? "Nur fiktive Fahrzeugdaten verwenden. Keine echte Zahlung oder Bestellung. Der Test prüft die sichere Zahlung und PDF-Auslieferung. KI-Kandidaten nur bei gesonderter Testfreigabe." : "Koristi samo izmišljene podatke o vozilu. Nema stvarne naplate ni narudžbine usluge. Test proverava bezbedno plaćanje i PDF isporuku. AI kandidat samo uz zasebno testno odobrenje."}</p>

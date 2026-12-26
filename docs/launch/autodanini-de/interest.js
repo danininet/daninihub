@@ -31,8 +31,8 @@
  const pay=document.querySelector('#autocheck-pay');
  if(check&&available&&price&&pay){
   const de=document.body.dataset.locale==='de';
-  const reset=()=>{price.hidden=true;price.textContent='';pay.hidden=true;pay.removeAttribute('href');};
-  const unavailable=()=>{reset();available.textContent=de?'Die Bestellung ist derzeit nicht verfügbar. Nutzen Sie die sofort verfügbaren Werkzeuge oben.':'Kupovina trenutno nije dostupna. Možete odmah koristiti alate iz ponude iznad.';};
+  const reset=()=>{pay.hidden=true;pay.removeAttribute('href');};
+  const unavailable=()=>{reset();available.textContent=de?'Die Online-Bestellung ist derzeit nicht verfügbar. Es wird nichts abgebucht.':'Kupovina trenutno nije dostupna. Nema naplate.';};
   check.addEventListener('click',async()=>{
    check.disabled=true;reset();
    available.textContent=de?'Bestellbarkeit wird geprüft …':'Proveravamo dostupnost kupovine …';
@@ -41,8 +41,6 @@
     if(!response.ok)throw Error('not_ready');
     const config=await response.json();
     if(config?.enabled!==true||config.mode!=='live'||config.sku!=='AUTO-CHECK'||config.currency!=='eur'||config.amountCents!==2900||(config.amount!==undefined&&config.amount!==2900))throw Error('not_ready');
-    price.textContent=new Intl.NumberFormat(de?'de-DE':'sr-Latn-RS',{style:'currency',currency:'EUR'}).format(config.amountCents/100);
-    price.hidden=false;
     pay.href='https://daninihub.com/'+(de?'de':'sr')+'/auto-check/#autocheck-purchase';
     pay.hidden=false;
     available.textContent=de?'Bestellung über DANINI Hub. Vor der Zahlung erhalten Sie die Leistungsübersicht und den Gesamtpreis.':'Kupovina preko DANINI Hub-a. Pre plaćanja dobijate pregled usluge i ukupnu cenu.';

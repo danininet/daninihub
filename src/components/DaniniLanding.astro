@@ -1,4 +1,5 @@
 ---
+import {catalogPrice} from "../lib/public-product-offer.mjs";
 import Base from "../layouts/Base.astro";
 import DaniniIcon from "./DaniniIcon.astro";
 import { sellerQuestions, sellerMessage } from "../lib/seller-message.mjs";
@@ -27,13 +28,13 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
   description={de ? "Kaufentscheidungen in Deutschland vorbereiten, Kundenanfragen beantworten und Geschäftsideen auf wirtschaftliche Tragfähigkeit prüfen. Digitale Lösungen von DANINI." : "Pripremite odluku o kupovini u Nemačkoj, odgovorite na poslovne upite i proverite isplativost poslovne ideje. Digitalna rešenja DANINI-ja."}>
   <section id="product-entry" class="d-product-entry" aria-label={de?"Produkte und Leistungen":"Proizvodi i usluge"}>
     <div class="wrap d-entry-grid">
-      <a class="d-entry-catalog d-entry-autodanini" href={autoShop}><DaniniIcon name="car" size={27}/><span><strong>AutoDanini ↗</strong><small>{de?"Fahrzeuge · Maschinen · Teile":"Vozila · mašine · delovi"}</small></span><span aria-hidden="true">→</span></a>
-      <a class="d-entry-catalog" href={catalog}>
-        <DaniniIcon name="business" size={27}/><span><strong>{de?"Produkte & Leistungen":"Proizvodi i usluge"}</strong><small>{de?"Fahrzeuge · Business · Akademie":"Vozila · Poslovanje · Akademija"}</small></span><span aria-hidden="true">→</span>
+      <a class="d-entry-catalog d-entry-autodanini" href={autoShop}><DaniniIcon name="car" size={27}/><span><strong>AUTO-CHECK · {catalogPrice(locale,"AUTO-CHECK")} ↗</strong><small>{de?"Persönliches Kaufdossier · Fahrzeuge und Maschinen":"Lični dosije kupovine · vozila i mašine"}</small></span><span aria-hidden="true">→</span></a>
+      <a class="d-entry-catalog" href={business+"#rfq-manager"}>
+        <DaniniIcon name="business" size={27}/><span><strong>RFQ-10 · {catalogPrice(locale,"RFQ-10")}</strong><small>{de?"10 Geschäftsanfragen und Angebotsentwürfe":"10 poslovnih upita i nacrta ponuda"}</small></span><span aria-hidden="true">→</span>
       </a>
       <a class="d-entry-starter" href={starterPack}>
         <img src={starterVisual} alt="" width="1260" height="820" loading="eager" decoding="async"/>
-        <span><strong>AI Business Starter Pack</strong><small>{de?"Geschäftsidee prüfen, Angebot kalkulieren · DE/SR":"Proverite poslovnu ideju i isplativost ponude · SR/DE"}</small><small class="d-entry-status">{de?"Materialien fertig; Bestellung noch nicht möglich":"Materijal je spreman; kupovina još nije aktivna"}</small></span><span aria-hidden="true">→</span>
+        <span><strong>AI Business Starter Pack · {catalogPrice(locale,"ACADEMY-STARTER")}</strong><small>{de?"Geschäftsidee prüfen, Angebot kalkulieren · DE/SR":"Proverite poslovnu ideju i isplativost ponude · SR/DE"}</small><small class="d-entry-status">{de?"Materialien fertig; Bestellung noch nicht möglich":"Materijal je spreman; kupovina još nije aktivna"}</small></span><span aria-hidden="true">→</span>
       </a>
     </div>
   </section>

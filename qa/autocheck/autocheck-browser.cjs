@@ -41,7 +41,7 @@ async function run(browser,locale,width){
   catch{return route.fulfill({status:404})}
  });
  const panel=page.locator('[data-autocheck-sandbox]');
- await page.goto(publicHost+'/'+locale+'/auto-check/');await expect(panel).toBeHidden();await expect.poll(()=>publicApi).toBe(1);assert.deepEqual(publicApiPaths,[{path:api+'public-config',method:'GET'}]);
+ await page.goto(publicHost+'/'+locale+'/auto-check/');await expect(panel).toBeHidden();await expect(page.locator('#autocheck-purchase [data-catalog-price]')).toBeVisible();await expect(page.locator('#autocheck-purchase [data-catalog-price]')).toContainText('29,00');await expect(page.locator('#autocheck-purchase [data-offer-live]')).toBeHidden();await expect.poll(()=>publicApi).toBe(1);assert.deepEqual(publicApiPaths,[{path:api+'public-config',method:'GET'}]);
  configStatus=404;await page.goto(stage+'/'+locale+'/auto-check/');await expect(panel).toBeHidden();
  configStatus=401;await page.reload();await expect(panel).toBeVisible();await expect(panel.locator('[data-login]')).toBeVisible();await expect(panel.locator('form')).toBeHidden();
  configStatus=200;await page.reload();await expect(panel.locator('form')).toBeVisible();

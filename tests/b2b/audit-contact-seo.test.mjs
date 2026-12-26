@@ -73,11 +73,13 @@ test('short semicolon list entries do not become article headings',()=>{
  const source=read('src/components/OriginalEvergreen.astro','utf8');
  assert.match(source,/const heading=.*!s\.trim\(\)\.endsWith\(";"\)/);
 });
-test('homepage critical image is prioritized and self-hosted fonts avoid a late layout swap',()=>{
+test('homepage keeps the help image below product content and preserves self-hosted font loading',()=>{
  const home=read('src/components/DaniniLanding.astro','utf8');
  const layout=read('src/layouts/Base.astro','utf8');
  const css=read('src/styles/global.css','utf8');
- assert.match(home,/class="d-solidarity-photo"[^>]*fetchpriority="high"/);
+ assert.match(home,/class="d-solidarity-photo"[^>]*loading="lazy"/);
+ assert.ok(home.indexOf('id="kontakt"')<home.indexOf('class="d-solidarity"'));
+ assert.match(home, /href=\{autoCheckOffer\}/);
  assert.match(layout,/slug === ""[^\n]*rel="preload"/);
  assert.match(layout,/body class=\{slug === "" \? "danini-home"/);
  assert.match(css,/font-family:\s*["']Inter Home["'][\s\S]*?font-display:\s*optional/);

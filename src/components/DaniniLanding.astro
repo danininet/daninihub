@@ -10,6 +10,7 @@ const de = locale === "de";
 const business = "/" + locale + "/business/";
 const auto = "/" + locale + "/auto-check/";
 const autoShop = `https://autodanini.de/${locale}/#pakete`;
+const autoCheckOffer = `https://autodanini.de/${locale}/#autocheck-purchase`;
 const sellerTool = "/" + locale + "/wissen/checkliste/#seller-message";
 const academy = "/" + locale + "/akademija/";
 const checklist = "/" + locale + "/wissen/checkliste/";
@@ -33,7 +34,8 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
         <article class="d-entry-card">
           <h2>AUTO-CHECK</h2>
           <p>{de ? "Kaufdossier für ein konkretes Fahrzeugangebot mit offenen Nachweisen, Fragen an den Verkäufer und bekannten Kosten." : "Dosije za konkretan oglas, sa nedostajućim dokazima, pitanjima prodavcu i poznatim troškovima."}</p>
-          <a class="d-entry-link" href={autoShop}>{de ? "Dossier bei AutoDanini ansehen" : "Dosije i dostupnost na AutoDanini"}</a>
+          <PublicProductOffer locale={locale} sku="AUTO-CHECK" href={autoCheckOffer} summary/>
+          <a class="d-entry-link" href={autoCheckOffer}>{de ? "Zum Kaufdossier bei AutoDanini" : "Otvori ponudu AUTO-CHECK"}</a>
         </article>
         <article class="d-entry-card">
           <h2>RFQ Manager · 10</h2>

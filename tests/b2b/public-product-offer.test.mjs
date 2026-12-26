@@ -20,6 +20,18 @@ test('read-only public config uses explicit same-origin endpoint; no ready state
  assert.equal(await fetchPublicOffer('RFQ-10',async()=>{throw Error('offline')}),null);
  assert.equal(await fetchPublicOffer('ENTRY',()=>{throw Error('must not fetch')}),null);
 });
+test('AUTO-CHECK uses its verified public configuration for the homepage summary',async()=>{
+ const live={...ready,sku:'AUTO-CHECK',amount:2900,amountCents:2900};
+ let endpoint;
+ const result=await fetchPublicOffer('AUTO-CHECK',async(path)=>{
+  endpoint=path;
+  return {ok:true,json:async()=>live};
+ });
+ assert.equal(endpoint,'/api/academy/autocheck/public-config');
+ assert.deepEqual(result,{sku:'AUTO-CHECK',amount:2900,currency:'eur'});
+ assert.equal(publicOffer('AUTO-CHECK',{...live,amountCents:1234}),null);
+ assert.equal(publicOffer('AUTO-CHECK',{...live,mode:'sandbox'}),null);
+});
 test('DE/SR renders price only from validated live integer cents',()=>{
  for(const lang of ['de','sr'])assert.match(displayOfferPrice(lang,publicOffer('ACADEMY-STARTER',ready)),/24,00/);
  assert.equal(displayOfferPrice('de',null),'');

@@ -9,7 +9,7 @@ test('homepage leads with all three products and keeps the humanitarian link aft
  assert.ok(entry>=0&&end<s.indexOf('class="d-community"'));
  assert.match(top,/<h2>AUTO-CHECK<\/h2>/);assert.match(top,/<h2>RFQ Manager · 10<\/h2>/);
  assert.match(top,/<h2>AI Business Starter Pack<\/h2>/);
- assert.match(top,/href=\{rfq\}/);assert.match(top,/href=\{starterPack\}/);assert.match(top,/href=\{autoShop\}/);
+ assert.match(top,/href=\{rfq\}/);assert.match(top,/href=\{starterPack\}/);assert.match(top,/href=\{autoCheckOffer\}/);
  assert.match(top,/Besplatni alati · 0 €/);assert.doesNotMatch(top,/<img|buy\.stripe\.com|Jetzt kaufen|Kupi odmah/);
  assert.match(s,/pomoc-baric\//);
 });

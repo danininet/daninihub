@@ -1,5 +1,6 @@
 ---
 import type { Locale } from "../lib/content";
+import sectors from "../../docs/launch/autodanini-de/sectors.cjs";
 const { locale } = Astro.props as { locale: Locale };
 const de = locale === "de";
 ---
@@ -7,14 +8,28 @@ const de = locale === "de";
  <div class="wrap ac-sandbox-wrap">
   <p class="ac-sandbox-badge">STRIPE SANDBOX · {de ? "INTERNER TEST" : "INTERNI TEST"}</p>
   <h2 id="autocheck-sandbox-title">{de ? "AUTO-CHECK: Bestellung und Dossier testen" : "AUTO-CHECK: test narudžbine i dosijea"}</h2>
-  <p>{de ? "Nur fiktive Fahrzeugdaten verwenden. Keine echte Zahlung, keine KI-Analyse, kein Auftrag. Der Test prüft die sichere Bestellung, Zahlung und PDF-Auslieferung." : "Koristi samo izmišljene podatke o vozilu. Nema stvarne naplate, AI analize ni narudžbine usluge. Test proverava bezbedan tok narudžbine, plaćanja i PDF isporuke."}</p>
+  <p>{de ? "Nur fiktive Fahrzeugdaten verwenden. Keine echte Zahlung oder Bestellung. Der Test prüft die sichere Zahlung und PDF-Auslieferung. KI-Kandidaten nur bei gesonderter Testfreigabe." : "Koristi samo izmišljene podatke o vozilu. Nema stvarne naplate ni narudžbine usluge. Test proverava bezbedno plaćanje i PDF isporuku. AI kandidat samo uz zasebno testno odobrenje."}</p>
   <p data-status role="status" aria-live="polite"></p>
   <a data-login hidden class="button secondary" href={`/${locale}/akademija/builder/#account`}>{de ? "Mit vorhandenem Testkonto anmelden" : "Prijavi se postojećim testnim nalogom"}</a>
+  <div data-history hidden class="ac-actions">
+   <button data-history-load type="button" class="button secondary">{de?"Meine letzten Testvorgänge":"Moji poslednji testni predmeti"}</button>
+   <select data-history-select hidden aria-label={de?"Gespeicherte Testvorgänge":"Sačuvani testni predmeti"}></select>
+   <button data-history-open hidden type="button" class="button secondary">{de?"Vorgang öffnen":"Otvori predmet"}</button>
+  </div>
   <form hidden data-form autocomplete="off">
    <fieldset>
-    <legend>{de ? "Angaben zum fiktiven Fahrzeug" : "Podaci o izmišljenom vozilu"}</legend>
+    <legend>{de ? "Angaben zum fiktiven Kauf" : "Podaci o izmišljenoj kupovini"}</legend>
+    <label>{de ? "Was möchten Sie kaufen?" : "Šta želite da kupite?"}<select name="sector">{sectors.map((sector:any)=><option value={sector.id}>{sector[locale][0]}</option>)}</select></label>
+    <fieldset data-parts-fields hidden disabled>
+      <legend>{de ? "Teil oder Reifen" : "Deo ili guma"}</legend>
+      <label>{de ? "Fahrzeug/Maschine, Hersteller und Modell" : "Vozilo/mašina, proizvođač i model"}<input name="partEquipment" maxlength="100" required /></label>
+      <label>{de ? "OEM-Nummer, Abmessung oder genaue Spezifikation" : "OEM broj, dimenzija ili tačna specifikacija"}<input name="partSpecification" maxlength="120" required /></label>
+      <label>{de ? "Menge" : "Količina"}<input name="partQuantity" type="number" min="1" max="10000" value="1" required /></label>
+      <label>{de ? "Zustand" : "Stanje"}<select name="partCondition"><option value="any">{de?"Offen":"Svejedno"}</option><option value="new">{de?"Neu":"Novo"}</option><option value="used">{de?"Gebraucht":"Polovno"}</option><option value="refurbished">{de?"Instandgesetzt":"Reparirano"}</option></select></label>
+      <label>{de?"Zielland (optional)":"Zemlja isporuke (opciono)"}<input name="partDestination" maxlength="60"/></label>
+    </fieldset>
     <label>{de ? "Anzeigentext (mindestens 10 Zeichen)" : "Opis oglasa (najmanje 10 znakova)"}<input name="listing" type="text" minlength="10" maxlength="500" required /></label>
-    <label>{de ? "Anzeigenlink (optional, nur mobile.de/AutoScout24.de)" : "Link do oglasa (opciono, samo mobile.de/AutoScout24.de)"}<input name="sourceUrl" type="url" maxlength="800" /></label>
+    <label>{de ? "Anzeigenlink (optional, unterstützte Fahrzeug- und Maschinenportale)" : "Link do oglasa (opciono, podržani portali vozila i mašina)"}<input name="sourceUrl" type="url" maxlength="800" /></label>
     <div class="ac-money">
      <label>{de ? "Angebotspreis (EUR)" : "Cena oglasa (EUR)"}<input name="price" type="number" min="0.01" max="10000000" step="0.01" required /></label>
      <label>{de ? "Bekannte Reisekosten (EUR)" : "Poznati troškovi puta (EUR)"}<input name="travel" type="number" min="0" max="10000000" step="0.01" value="0" required /></label>
@@ -35,6 +50,7 @@ const de = locale === "de";
    <div class="ac-actions">
     <button data-checkout hidden class="button" type="button">{de ? "Testzahlung öffnen" : "Otvori testno plaćanje"}</button>
     <a data-download hidden class="button" >{de ? "Privates Test-PDF herunterladen" : "Preuzmi privatni testni PDF"}</a>
+    <a data-candidate-download hidden class="button">{de ? "Privaten KI-Kandidaten als Test-PDF herunterladen" : "Preuzmi privatni AI kandidat kao testni PDF"}</a>
     <button data-refresh class="button secondary" type="button">{de ? "Status aktualisieren" : "Osveži status"}</button>
     <button data-reset class="button secondary" type="button">{de ? "Neuen Testvorgang starten" : "Novi testni predmet"}</button>
    </div>
@@ -49,7 +65,7 @@ const de = locale === "de";
  fieldset,.ac-order {border:1px solid #b6c2d2;border-radius:.65rem;background:white;padding:1rem}
  legend {font-weight:700}
  label {display:block;margin:.7rem 0;font-weight:600}
- input {display:block;width:100%;margin-top:.25rem;padding:.6rem;border:1px solid #64748b;border-radius:.3rem;color:#152238;background:white}
+ input,select {display:block;width:100%;margin-top:.25rem;padding:.6rem;border:1px solid #64748b;border-radius:.3rem;color:#152238;background:white}
  .ac-money {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
  .ac-actions {display:flex;gap:.5rem;flex-wrap:wrap}
  [data-status] {font-weight:600;min-height:1.5em}

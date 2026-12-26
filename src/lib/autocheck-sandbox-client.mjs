@@ -1,8 +1,11 @@
-// Same-origin, invite-only fixture UI. No live payments, card collection or AI calls.
+// Same-origin, invite-only fixture UI. No live payments or card collection; AI candidate generation is separately gated on the server.
 const STAGE='https://gleaming-orangered-crow-58.hostingersite.com';
 const API='/api/academy/autocheck/';
+const SECTORS=new Set(['cars','trucks','trailers','tankers','construction','agriculture','industrial','parts','tyres']);
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export const isAutoCheckStage=origin=>origin===STAGE;
+// The URL is only an opt-in to a hidden config probe; the server verifies the owner.
+export const isCommerceTestPage=(origin,search='')=>isAutoCheckStage(origin)||(origin==='https://daninihub.com'&&new URLSearchParams(search).get('danini_qa')==='1');
 const money=v=>{
  if(typeof v!=='string'||!/^\d{1,8}(?:\.\d{1,2})?$/.test(v))throw Error('invalid_amount');
  const [whole,fraction='']=v.split('.'), cents=Number(whole)*100+Number(fraction.padEnd(2,'0'));
@@ -16,12 +19,26 @@ export function buildAutoCheckDraft(values,language,draftId){
  if(listing.length<10)throw Error('invalid_input');
  const priceCents=money(values.price),travelCents=money(values.travel),budgetCents=money(values.budget);
  if(!priceCents||!budgetCents)throw Error('invalid_amount');
- return {draftId,input:{language,listing,sourceUrl,priceCents,travelCents,budgetCents,answers:Object.fromEntries(['documents','seller','condition','costs'].map(k=>[k,text(k,300,true)]))}};
+ const input={language,listing,sourceUrl,priceCents,travelCents,budgetCents,answers:Object.fromEntries(['documents','seller','condition','costs'].map(k=>[k,text(k,300,true)]))};
+ if(values.sector!==undefined&&values.sector!=='cars'){const sector=values.sector;if(!SECTORS.has(sector))throw Error('invalid_input');let parts=null;
+  if(['parts','tyres'].includes(sector)){const quantity=Number(values.partQuantity);if(!Number.isInteger(quantity)||quantity<1||quantity>10000||!['any','new','used','refurbished'].includes(values.partCondition))throw Error('invalid_input');parts={equipment:text('partEquipment',100),specification:text('partSpecification',120),quantity,condition:values.partCondition,destination:text('partDestination',60)};if(!parts.equipment||!parts.specification)throw Error('invalid_input');}
+  return {draftId,input:{...input,sector,parts}};
+ }
+ return {draftId,input};
 }
 export function orderReference(search){const value=new URLSearchParams(search).get('autocheck_order');return UUID.test(value||'')?value:null}
 export function orderState(order){
  if(!UUID.test(order?.id||'')||!['pending','paid','revoked','payment_failed'].includes(order.status)||order.amount!==2900||order.currency!=='eur')throw Error('invalid_order');
  return {id:order.id,status:order.status,amount:order.amount,download:order.status==='paid',checkout:order.status==='pending'};
+}
+export function recentOrders(value){
+ const orders=value?.orders;
+ if(!Array.isArray(orders)||orders.length>20)throw Error('invalid_orders');
+ const seen=new Set();
+ return orders.map(o=>{
+  if(!o||Object.keys(o).length!==4||!UUID.test(o.id||'')||seen.has(o.id)||!['sr','de'].includes(o.language)||!['pending','paid','revoked','payment_failed'].includes(o.status)||!Number.isSafeInteger(o.createdAt)||o.createdAt<0||o.createdAt>8640000000000000)throw Error('invalid_orders');
+  seen.add(o.id);return {id:o.id,language:o.language,status:o.status,createdAt:o.createdAt};
+ });
 }
 export function checkoutDestination(value){
  const id=value?.sessionId;
@@ -30,6 +47,13 @@ export function checkoutDestination(value){
  if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com'||url.port||url.username||url.password||!['/c/pay/'+id,'/g/pay/'+id].includes(url.pathname))throw Error('invalid_checkout');
  return url.href;
 }
+export async function resolvePaidCandidate(config,raw,send){
+ const order=orderState(raw);
+ if(config?.candidateGenerationEnabled!==true||order.status!=='paid')return {state:'disabled',path:null};
+ const response=await send('orders/'+order.id+'/generate-candidate',{});
+ if(!['complete','reserved','failed'].includes(response?.state))throw Error('invalid_candidate');
+ return {state:response.state,path:response.state==='complete'?API+'orders/'+order.id+'/candidate-pdf':null};
+}
 async function request(path,body){
  const res=await fetch(API+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:body===undefined?{}:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
  if(!res.ok)throw Object.assign(Error('request_failed'),{status:res.status});
@@ -37,35 +61,61 @@ async function request(path,body){
 }
 export async function connectAutoCheckPanel(root){
  // Return before even querying the DOM or making a request on either public site.
- if(!isAutoCheckStage(window.location.origin))return;
+ if(!isCommerceTestPage(window.location.origin,window.location.search))return;
  const de=root.dataset.locale==='de',pick=(sr,ger)=>de?ger:sr,key='danini.autocheck.sandbox.order.'+(de?'de':'sr');
- const form=root.querySelector('form'),status=root.querySelector('[data-status]'),orderBox=root.querySelector('[data-order]'),orderId=root.querySelector('[data-order-id]'),orderAmount=root.querySelector('[data-order-amount]'),login=root.querySelector('[data-login]'),checkout=root.querySelector('[data-checkout]'),download=root.querySelector('[data-download]'),refresh=root.querySelector('[data-refresh]'),reset=root.querySelector('[data-reset]'),submit=root.querySelector('[type=submit]');
- let current=null,draftId=crypto.randomUUID(),draftFingerprint=null,busy=false;
+ const form=root.querySelector('form'),status=root.querySelector('[data-status]'),orderBox=root.querySelector('[data-order]'),orderId=root.querySelector('[data-order-id]'),orderAmount=root.querySelector('[data-order-amount]'),login=root.querySelector('[data-login]'),checkout=root.querySelector('[data-checkout]'),download=root.querySelector('[data-download]'),refresh=root.querySelector('[data-refresh]'),reset=root.querySelector('[data-reset]'),submit=root.querySelector('[type=submit]'),candidate=root.querySelector('[data-candidate-download]');
+ const history=root.querySelector('[data-history]'),historyButton=root.querySelector('[data-history-load]'),historySelect=root.querySelector('[data-history-select]'),historyOpen=root.querySelector('[data-history-open]');
+ const sectorField=form.querySelector('select[name=sector]'),partsFields=form.querySelector('[data-parts-fields]');
+ const syncParts=()=>{if(partsFields&&sectorField){const active=['parts','tyres'].includes(sectorField.value);partsFields.hidden=!active;partsFields.disabled=!active;}};
+ if(sectorField){sectorField.addEventListener('change',syncParts);syncParts();}
+ let current=null,draftId=crypto.randomUUID(),draftFingerprint=null,busy=false,config={};
  const say=s=>{status.textContent=s};
  const saved=()=>{try{return sessionStorage.getItem(key)}catch{return null}};
  const remember=id=>{try{id?sessionStorage.setItem(key,id):sessionStorage.removeItem(key)}catch{}};
  const showError=e=>{
-  if(e?.status===401){form.hidden=true;orderBox.hidden=true;login.hidden=false;say(pick('Prijavi se postojećim testnim nalogom, pa se vrati na ovu stranicu.','Melden Sie sich mit dem vorhandenen Testkonto an und kehren Sie hierher zurück.'));return;}
-  if(e?.status===404){current=null;remember(null);if(orderReference(window.location.search))window.history.replaceState(null,'',window.location.pathname+'#autocheck-sandbox');orderBox.hidden=true;form.hidden=false;login.hidden=true;say(pick('Predmet nije pronađen ili nije dostupan tom nalogu.','Der Vorgang ist nicht vorhanden oder für dieses Konto nicht verfügbar.'));return;}
+  if(e?.status===401){form.hidden=true;orderBox.hidden=true;login.hidden=false;history.hidden=true;say(pick('Prijavi se postojećim testnim nalogom, pa se vrati na ovu stranicu.','Melden Sie sich mit dem vorhandenen Testkonto an und kehren Sie hierher zurück.'));return;}
+  if(e?.status===404){current=null;remember(null);if(orderReference(window.location.search))window.history.replaceState(null,'',window.location.pathname+(window.location.origin==='https://daninihub.com'?'?danini_qa=1':'')+'#autocheck-sandbox');orderBox.hidden=true;form.hidden=false;login.hidden=true;say(pick('Predmet nije pronađen ili nije dostupan tom nalogu.','Der Vorgang ist nicht vorhanden oder für dieses Konto nicht verfügbar.'));return;}
   if(e?.status===409){say(pick('Predmet je u drugom stanju. Osveži status; ne kreiraj novu uplatu.','Der Vorgang hat einen anderen Status. Aktualisieren Sie den Status; erstellen Sie keine erneute Zahlung.'));return;}
   say(pick('Testni servis trenutno nije dostupan ili su podaci neispravni. Pokušaj ponovo bez duplog plaćanja.','Testdienst nicht verfügbar oder ungültige Daten. Versuchen Sie es erneut ohne doppelte Zahlung.'));
  };
- const render=raw=>{
+ const render=async raw=>{
   current=orderState(raw);remember(current.id);form.hidden=true;login.hidden=true;orderBox.hidden=false;
   orderId.textContent=current.id;orderAmount.textContent=new Intl.NumberFormat(de?'de-DE':'sr-RS',{style:'currency',currency:'EUR'}).format(current.amount/100);
-  checkout.hidden=!current.checkout;download.hidden=!current.download;
-  if(current.download)download.href=API+'orders/'+current.id+'/download';else download.removeAttribute('href');
+  checkout.hidden=!current.checkout;download.hidden=!current.download||config.candidateGenerationEnabled===true;
+  candidate.hidden=true;candidate.removeAttribute('href');
+  if(current.download&&config.candidateGenerationEnabled!==true)download.href=API+'orders/'+current.id+'/download';else download.removeAttribute('href');
   const msg={pending:pick('Čeka se potvrda testne uplate.','Warten auf die bestätigte Testzahlung.'),paid:pick('Uplata u sandboxu potvrđena. Preuzmi svoj testni dosije.','Testzahlung bestätigt. Laden Sie Ihr Testdossier herunter.'),revoked:pick('Testna refundacija je opozvala preuzimanje.','Die Testrückerstattung hat den Download widerrufen.'),payment_failed:pick('Testna uplata nije uspela.','Die Testzahlung war nicht erfolgreich.')};
   say(msg[current.status]);
+  if(config.candidateGenerationEnabled===true&&current.status==='paid'){
+   say(pick('Potvrđena testna uplata. Pripremam privatnog AI kandidata…','Testzahlung bestätigt. Privater KI-Kandidat wird erstellt…'));
+   try{
+    const out=await resolvePaidCandidate(config,raw,request);
+    if(out.state==='complete'){candidate.href=out.path;candidate.hidden=false;say(pick('Privatni AI kandidat je spreman za pregled i preuzimanje. Nije komercijalna analiza.','Privater KI-Kandidat ist zur Prüfung und zum Download bereit. Keine kommerzielle Analyse.'));}
+    else if(out.state==='reserved')say(pick('Obrada je rezervisana. Osveži status; ne plaćaj ponovo.','Erstellung reserviert. Status aktualisieren, nicht erneut zahlen.'));
+    else say(pick('AI kandidat nije napravljen. Testni dosije nije zamenjen neproverenim rezultatom. Ne plaćaj ponovo.','KI-Kandidat nicht erstellt. Kein Ersatz durch ein ungeprüftes Ergebnis. Nicht erneut zahlen.'));
+   }catch{say(pick('Privatni AI rezultat trenutno nije dostupan. Ne plaćaj ponovo; osveži status ili koristi podršku.','Privates KI-Ergebnis derzeit nicht verfügbar. Nicht erneut zahlen; Status aktualisieren oder Support nutzen.'));}
+  }
  };
- const run=async fn=>{if(busy)return;busy=true;for(const b of [submit,checkout,refresh,reset])b.disabled=true;try{await fn()}catch(e){showError(e)}finally{busy=false;for(const b of [submit,checkout,refresh,reset])b.disabled=false;}};
- const read=id=>run(async()=>{const v=await request('orders/'+id);render(v.order)});
+ const run=async fn=>{if(busy)return;busy=true;for(const b of [submit,checkout,refresh,reset,historyButton,historyOpen])b.disabled=true;try{await fn()}catch(e){showError(e)}finally{busy=false;for(const b of [submit,checkout,refresh,reset,historyButton,historyOpen])b.disabled=false;}};
+ const read=id=>run(async()=>{const v=await request('orders/'+id);await render(v.order)});
+ const recover=async()=>{
+  const data=recentOrders(await request('orders'));
+  historySelect.replaceChildren();
+  historySelect.hidden=historyOpen.hidden=data.length===0;
+  if(!data.length){say(pick('Nema sačuvanih testnih predmeta na ovom nalogu.','Keine gespeicherten Testvorgänge für dieses Konto.'));return;}
+  const labels={pending:pick('Čeka uplatu','Zahlung offen'),paid:pick('Plaćeno (test)','Bezahlt (Test)'),revoked:pick('Refundirano','Erstattet'),payment_failed:pick('Uplata nije uspela','Zahlung fehlgeschlagen')};
+  for(const entry of data){const option=document.createElement('option');option.value=entry.id;option.textContent=new Intl.DateTimeFormat(de?'de-DE':'sr-RS',{dateStyle:'short',timeStyle:'short'}).format(entry.createdAt)+' · '+entry.language.toUpperCase()+' · '+labels[entry.status]+' · '+entry.id.slice(0,8);historySelect.append(option);}
+  say(pick('Izaberi postojeći predmet. Ne moraš ponovo da platiš.','Vorhandenen Vorgang auswählen. Keine erneute Zahlung erforderlich.'));
+ };
+ historyButton.addEventListener('click',()=>run(recover));
+ historyOpen.addEventListener('click',()=>{if(UUID.test(historySelect.value||''))read(historySelect.value)});
+
  form.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
   const values=Object.fromEntries(new FormData(form)),fingerprint=JSON.stringify(values);
   if(draftFingerprint!==null&&draftFingerprint!==fingerprint)draftId=crypto.randomUUID();draftFingerprint=fingerprint;
   const draft=buildAutoCheckDraft(values,de?'de':'sr',draftId);
   say(pick('Pripremam testni predmet…','Testvorgang wird vorbereitet…'));
-  const r=await request('orders',draft);render(r.order);
+  const r=await request('orders',draft);await render(r.order);
  })});
  checkout.addEventListener('click',()=>run(async()=>{
   if(!current?.checkout)return;
@@ -73,7 +123,7 @@ export async function connectAutoCheckPanel(root){
   const r=await request('orders/'+current.id+'/checkout',{});window.location.assign(checkoutDestination(r));
  }));
  refresh.addEventListener('click',()=>{if(current?.id)read(current.id)});
- reset.addEventListener('click',()=>{current=null;remember(null);orderBox.hidden=true;form.hidden=false;login.hidden=true;draftId=crypto.randomUUID();draftFingerprint=null;form.reset();download.removeAttribute('href');say(pick('Novi testni predmet.','Neuer Testvorgang.'));window.history.replaceState(null,'',window.location.pathname+'#autocheck-sandbox')});
- try{const c=await request('config');if(c.enabled!==true||c.mode!=='sandbox'||c.fixtureOnly!==true)return;root.hidden=false;form.hidden=false;const id=orderReference(window.location.search)||saved();if(UUID.test(id||''))await read(id);else say(pick('Koristi izmišljene podatke i Stripe test karticu.','Nutzen Sie fiktive Daten und die Stripe-Testkarte.'));}
+ reset.addEventListener('click',()=>{current=null;remember(null);orderBox.hidden=true;form.hidden=false;login.hidden=true;draftId=crypto.randomUUID();draftFingerprint=null;form.reset();syncParts();download.removeAttribute('href');candidate.hidden=true;candidate.removeAttribute('href');say(pick('Novi testni predmet.','Neuer Testvorgang.'));window.history.replaceState(null,'',window.location.pathname+(window.location.origin==='https://daninihub.com'?'?danini_qa=1':'')+'#autocheck-sandbox')});
+ try{const c=await request('config');if(c.enabled!==true||c.mode!=='sandbox'||c.fixtureOnly!==true)return;config=c;root.hidden=false;form.hidden=false;history.hidden=false;const id=orderReference(window.location.search)||saved();if(UUID.test(id||''))await read(id);else say(pick('Koristi izmišljene podatke i Stripe test karticu.','Nutzen Sie fiktive Daten und die Stripe-Testkarte.'));}
  catch(e){if(e.status===401){root.hidden=false;showError(e)}}
 }

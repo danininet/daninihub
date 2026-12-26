@@ -1,0 +1,34 @@
+---
+import type { Locale } from "../lib/content";
+const {locale}=Astro.props as {locale:Locale};
+const de=locale==="de";
+---
+<section id="rfq-credit-sandbox" data-rfq-credit-sandbox data-locale={locale} hidden aria-labelledby="rfq-credit-title">
+ <p class="badge">STRIPE SANDBOX · {de?"INTERNER TEST":"INTERNI TEST"}</p>
+ <h3 id="rfq-credit-title">{de?"RFQ Manager · 10 weitere Anfragen":"RFQ Manager · 10 dodatnih upita"}</h3>
+ <p>{de?"Nur erfundene Daten verwenden. Kein echtes Geld. Nach bestätigter Testzahlung erhalten Sie zehn zusätzliche Vorgänge; Rückfragen ohne Preis verbrauchen kein Guthaben.":"Koristite samo izmišljene podatke. Bez pravog novca. Posle potvrđene testne uplate dobijate deset dodatnih upita; potpitanja bez cene ne troše kredite."}</p>
+ <p data-credit-status role="status" aria-live="polite"></p>
+ <a data-credit-login hidden href={`/${locale}/akademija/builder/#account`}>{de?"Mit dem Testkonto anmelden":"Prijavite se testnim nalogom"}</a>
+ <div data-credit-controls hidden>
+  <p>{de?"Verfügbare Vorgänge:":"Preostali upiti:"} <strong data-credit-balance>0</strong></p>
+  <label>{de?"Vorherige Bestellung":"Postojeća porudžbina"}<select data-credit-history><option value="">{de?"Neue Bestellung":"Nova porudžbina"}</option></select></label>
+  <button type="button" data-credit-prepare>{de?"Neue Testbestellung · 10 Vorgänge":"Nova testna porudžbina · 10 upita"}</button>
+  <p data-credit-order hidden>{de?"Bestellreferenz:":"Referenca porudžbine:"} <code data-credit-id></code> · <strong data-credit-amount></strong></p>
+  <button type="button" data-credit-checkout hidden>{de?"Testzahlung starten":"Pokreni testno plaćanje"}</button>
+  <button type="button" data-credit-refresh>{de?"Status aktualisieren":"Osveži status"}</button>
+  <button type="button" data-credit-run>{de?"Obige Anfrage verarbeiten":"Obradi gornji upit"}</button>
+  <label data-credit-result hidden>{de?"Privater deutscher Entwurf":"Privatni nemački nacrt"}<textarea readonly data-credit-output rows="12"></textarea></label>
+  <button type="button" data-credit-download hidden>{de?"TXT herunterladen":"Preuzmi TXT"}</button>
+ </div>
+</section>
+<style>
+#rfq-credit-sandbox[hidden],#rfq-credit-sandbox [hidden]{display:none!important}
+#rfq-credit-sandbox{margin:24px 0;padding:24px;background:#fff;border:1px solid #cad7e2;border-radius:16px}
+#rfq-credit-sandbox .badge{display:inline-block;background:#fef3c7;color:#574107;font-weight:750;padding:.4rem .8rem;border-radius:.4rem}
+#rfq-credit-sandbox code{overflow-wrap:anywhere}
+</style>
+<script>
+ import {connectRfqCreditSandbox} from "../lib/rfq-credit-sandbox-client.mjs";
+ const root=document.querySelector<HTMLElement>("[data-rfq-credit-sandbox]");
+ if(root)void connectRfqCreditSandbox(root);
+</script>

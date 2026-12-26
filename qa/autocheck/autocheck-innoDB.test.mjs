@@ -77,3 +77,112 @@ test('concurrent repeated prepare for same owner and immutable draft returns sam
  assert.equal(x.id,y.id);
  await assert.rejects(store.create(actor,{...d,report:{...d.report,listing:'Changed FIKTIVNI'} }),{code:'draft_conflict'});
 });
+
+test('AI candidate cannot run unpaid; one paid reservation persists across duplicate requests and restart; refund revokes candidate',async()=>{
+ const x=await prepare(tokenA,'sr','AI PRIVATE FIKTIVNI');let calls=0;
+ const candidateStore=()=>createSandboxOrderStore(pool,{...config,aiCandidateApproved:true},{candidateProvider:{async suggest(facts){calls++;assert.equal(facts.language,'sr');assert.equal(facts.listing,undefined);return {mode:'AI_CANDIDATE',language:'sr',questions:[{field:'documents',text:'Koja dokumenta postoje?'}],model:'test/model:free',usage:{cost:0,promptTokens:10,completionTokens:5}};}}});
+ let cs=candidateStore();await assert.rejects(cs.generateCandidate(x.actor,x.order.id),{code:'entitlement_required'});assert.equal(calls,0);
+ const f=fixture(x.order);await store.verifyPay(x.order.id,f.client,signed(f.e));await Promise.all([cs.generateCandidate(x.actor,x.order.id),cs.generateCandidate(x.actor,x.order.id)]);assert.equal(calls,1);
+ await pool.end();await setup();cs=candidateStore();const alice=await authenticate(request(tokenA),env),bob=await authenticate(request(tokenB),env);assert.equal((await cs.readCandidate(alice,x.order.id)).mode,'AI_CANDIDATE');await assert.rejects(cs.readCandidate(bob,x.order.id),{code:'not_found'});
+ await cs.generateCandidate(alice,x.order.id);assert.equal(calls,1);await store.verifyRefund(x.order.id,f.client,signed(f.refund()));await assert.rejects(cs.readCandidate(alice,x.order.id),{code:'entitlement_required'});
+});
+test('refund during pending AI response prevents candidate persistence or delivery',async()=>{
+ const x=await prepare(tokenA,'de','AI REFUND FIKTIVER');const f=fixture(x.order);await store.verifyPay(x.order.id,f.client,signed(f.e));let respond,started;const begin=new Promise(r=>started=r);
+ const cs=createSandboxOrderStore(pool,{...config,aiCandidateApproved:true},{candidateProvider:{async suggest(){started();return new Promise(r=>respond=r);}}});
+ const pending=cs.generateCandidate(x.actor,x.order.id);await begin;await store.verifyRefund(x.order.id,f.client,signed(f.refund()));respond({mode:'AI_CANDIDATE',language:'de',questions:[{field:'documents',text:'Welche Unterlagen liegen vor?'}],model:'test/model:free',usage:{cost:0,promptTokens:10,completionTokens:5}});
+ await assert.rejects(pending,{code:'entitlement_required'});await assert.rejects(cs.readCandidate(x.actor,x.order.id),{code:'entitlement_required'});
+ const [rows]=await pool.execute('SELECT result_json FROM academy_autocheck_sandbox_candidates WHERE order_id=?',[x.order.id]);assert.equal(rows[0].result_json,null);
+});
+
+test('private candidate review uses real InnoDB paid owner row and stays separate from MOCK PDF; refund revokes both',async()=>{
+ const x=await prepare(tokenA,'sr','CANDIDATE TEST GOLF'),f=fixture(x.order);await store.verifyPay(x.order.id,f.client,signed(f.e));
+ const flags={...config,aiCandidateApproved:true,aiCandidateDeliveryApproved:true};const cs=createSandboxOrderStore(pool,flags,{candidateProvider:{async suggest(){return {mode:'AI_CANDIDATE',language:'sr',questions:[{field:'documents',text:'Da li postoje originalna dokumenta?'}],model:'injected/test:free',usage:{cost:0,promptTokens:10,completionTokens:5}};}}});
+ const assets={regular:readFileSync('private/autocheck-assets/DejaVuSans.ttf'),bold:readFileSync('private/autocheck-assets/DejaVuSans-Bold.ttf'),logo:Buffer.from(daniniBrandLogo.split(',')[1],'base64')};
+ await cs.generateCandidate(x.actor,x.order.id);const r=await cs.candidateReview(x.actor,x.order.id);assert.equal(r.provenance.commercialDelivery,false);assert.equal(r.report.mode,'MOCK');
+ const mock=await store.download(x.actor,x.order.id,assets),candidate=await cs.downloadCandidate(x.actor,x.order.id,assets);assert.match(mock.disposition,/-MOCK.pdf/);assert.match(candidate.disposition,/-AI-CANDIDATE-TEST.pdf/);assert.notDeepEqual(mock.body,candidate.body);
+ await assert.rejects(cs.downloadCandidate(await authenticate(request(tokenB),env),x.order.id,assets),{code:'not_found'});
+ await cs.verifyRefund(x.order.id,f.client,signed(f.refund()));await assert.rejects(cs.candidateReview(x.actor,x.order.id),{code:'entitlement_required'});await assert.rejects(cs.downloadCandidate(x.actor,x.order.id,assets),{code:'entitlement_required'});
+});
+
+test('Starter Pack uses the same real InnoDB account/order ledger, verifies SKU and revokes after signed synthetic refund; missing private file denies delivery',async()=>{
+ const {starterPackPrepared,STARTER_PACK_SHA}=await import('../../core/academy-starter-pack.mjs');
+ const {createHash}=await import('node:crypto');
+ const alice=await authenticate(request(tokenA),env),bob=await authenticate(request(tokenB),env);
+ const packConfig={...config,sku:'ACADEMY-STARTER',amount:1234,taxApproved:true,taxMode:'none',priceId:'price_fixture_starter',privateZipPath:'/not-provisioned/fixture.zip'};
+ const pc=()=>createSandboxOrderStore(pool,packConfig);
+ const prepared=starterPackPrepared(alice,'sr');
+ assert.deepEqual(prepared.report,starterPackPrepared(alice,'de').report);
+ // The private commercial ZIP is intentionally not present in public CI.
+ // Assert normal checkout cannot even create an order without exact private file.
+ await assert.rejects(pc().create(alice,prepared),{code:'package_unavailable'});
+ // Seed a synthetic order using the exact server-generated package identity; this
+ // exercises real transaction isolation and signed payment/refund ledger only.
+ const id=randomUUID(),now=Date.now(),report=JSON.stringify(prepared.report);
+ await pool.execute('INSERT INTO academy_autocheck_sandbox_orders(id,owner_user_id,draft_id,report_hash,language,sku,account_id,price_id,amount_cents,currency,state,report_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[id,alice.userId,prepared.id,createHash('sha256').update(report).digest('hex'),'sr',packConfig.sku,packConfig.account,packConfig.priceId,packConfig.amount,'eur','pending',report,now,now]);
+ const order=await pc().bindCheckout(alice,id,'cs_test_'+id);
+ await assert.rejects(pc().result(alice,id),{code:'entitlement_required'});
+ await assert.rejects(pc().read(bob,id),{code:'not_found'});
+ await assert.rejects(store.read(alice,id),{code:'not_found'});
+ const intent='pi_fixture_'+id,charge='ch_fixture_'+id,metadata={order_id:id,owner_id:alice.userId,sku:packConfig.sku};
+ const ch={id:charge,object:'charge',livemode:false,paid:true,refunded:false,amount_refunded:0,payment_intent:intent,amount:1234,currency:'eur'};
+ const session={id:order.sessionId,livemode:false,mode:'payment',status:'complete',payment_status:'paid',currency:'eur',amount_total:1234,automatic_tax:{enabled:false},total_details:{amount_tax:0},metadata,payment_intent:{id:intent,livemode:false,status:'succeeded',amount_received:1234,currency:'eur',latest_charge:ch},line_items:{has_more:false,data:[{quantity:1,price:{id:packConfig.priceId,livemode:false,currency:'eur',unit_amount:1234,type:'one_time'}}]}};
+ const client={webhooks:stripe.webhooks,accounts:{retrieveCurrent:async()=>({id:packConfig.account})},checkout:{sessions:{retrieve:async()=>structuredClone(session)}},charges:{retrieve:async()=>structuredClone(ch)}};
+ const event={id:'evt_fixture_'+id,type:'checkout.session.completed',livemode:false,data:{object:{id:order.sessionId,object:'checkout.session',metadata,payment_intent:intent}}};
+ const outcomes=await Promise.all([pc().verifyPay(id,client,signed(event)),pc().verifyPay(id,client,signed(event))]);
+ assert.equal(outcomes.filter(x=>x.duplicate).length,1);assert.equal((await pc().read(alice,id)).deliveryCount,1);
+ await pool.end();await setup();
+ const actualActor=await authenticate(request(tokenA),env);
+ assert.equal((await pc().result(actualActor,id)).packageSha,STARTER_PACK_SHA);
+ await assert.rejects(pc().download(actualActor,id),{code:'package_unavailable'});
+ await assert.rejects(pc().download(await authenticate(request(tokenB),env),id),{code:'not_found'});
+ Object.assign(ch,{refunded:true,amount_refunded:1234});
+ await pc().verifyRefund(id,client,signed({id:'evt_refund_'+id,type:'charge.refunded',livemode:false,data:{object:ch}}));
+ await assert.rejects(pc().result(actualActor,id),{code:'entitlement_required'});
+ await assert.rejects(pc().download(actualActor,id),{code:'entitlement_required'});
+ await assert.rejects(pc().verifyPay(id,client,signed({...event,id:'evt_late_'+id})),{code:'revoked'});
+});
+
+test('same account recovers paid order after new browser login and never sees other owners or Starter Pack orders',async()=>{
+ const x=await prepare(tokenA,'sr','RECOVER EXISTING GOLF'),y=await prepare(tokenB,'de','OTHER PRIVATE MERCEDES');
+ const f=fixture(x.order);await store.verifyPay(x.order.id,f.client,signed(f.e));
+ await pool.end();await setup();
+ const alice=await authenticate(request(tokenA),env),bob=await authenticate(request(tokenB),env);
+ const aa=await store.listRecent(alice),bb=await store.listRecent(bob);
+ const recovered=aa.find(o=>o.id===x.order.id);
+ assert.equal(recovered.status,'paid');assert.equal(recovered.language,'sr');assert.deepEqual(Object.keys(recovered).sort(),['createdAt','id','language','status']);
+ assert.ok(!aa.some(o=>o.id===y.order.id));assert.ok(!bb.some(o=>o.id===x.order.id));assert.ok(bb.some(o=>o.id===y.order.id));
+ assert.ok(aa.length<=20&&bb.length<=20);
+ await store.verifyRefund(x.order.id,f.client,signed(f.refund()));
+ assert.equal((await store.listRecent(alice)).find(o=>o.id===x.order.id).status,'revoked');
+});
+test('RFQ-10 signed Stripe TEST fixture, credit grant and order share one real InnoDB transaction; replay and refund',async()=>{
+ const {rfqCreditPrepared,runSandboxRfqProduct}=await import('../../core/rfq-sandbox-product.mjs');
+ const credit=(await import('../../hostinger-sandbox-credit-ledger.cjs')).default;
+ const c={...config,sku:'RFQ-10',amount:1234,taxApproved:true,taxMode:'none',priceId:'price_fixture_rfq'};
+ await initializeSandboxOrders(pool,c);
+ const rfqStore=createSandboxOrderStore(pool,c),ownerId=randomUUID(),otherId=randomUUID(),actor={authenticated:true,userId:ownerId},other={authenticated:true,userId:otherId};
+ await pool.execute('INSERT INTO academy_users(id,created_at) VALUES (?,?)',[ownerId,1]);
+ await pool.execute('INSERT INTO academy_users(id,created_at) VALUES (?,?)',[otherId,1]);
+ const draftId=randomUUID(),prepared=rfqCreditPrepared(actor,'sr',draftId);
+ const base=await rfqStore.create(actor,prepared);assert.equal(base.id,(await rfqStore.create(actor,rfqCreditPrepared(actor,'de',draftId))).id);
+ const order=await rfqStore.bindCheckout(actor,base.id,'cs_test_'+base.id),intent='pi_fixture_'+base.id,charge='ch_fixture_'+base.id,metadata={order_id:base.id,owner_id:ownerId,sku:c.sku};
+ const ch={id:charge,object:'charge',livemode:false,paid:true,refunded:false,amount_refunded:0,payment_intent:intent,currency:'eur',amount:1234};
+ const pi={id:intent,livemode:false,status:'succeeded',amount_received:1234,currency:'eur',latest_charge:ch};
+ const sess={id:order.sessionId,livemode:false,status:'complete',payment_status:'paid',mode:'payment',currency:'eur',automatic_tax:{enabled:false},total_details:{amount_tax:0},amount_total:1234,metadata,payment_intent:pi,line_items:{has_more:false,data:[{quantity:1,price:{id:c.priceId,livemode:false,currency:'eur',unit_amount:1234,type:'one_time'}}]}};
+ const client={webhooks:stripe.webhooks,accounts:{retrieveCurrent:async()=>({id:c.account})},checkout:{sessions:{retrieve:async()=>structuredClone(sess)}},charges:{retrieve:async()=>structuredClone(ch)}};
+ const e={id:'evt_fixture_'+base.id,type:'checkout.session.completed',livemode:false,data:{object:{id:order.sessionId,object:'checkout.session',metadata,payment_intent:intent}}};
+ const l=credit.sandboxLedger(pool,{enabled:true});
+ assert.equal(await l.balance(actor),0);assert.equal(await l.balance(other),0);
+ await assert.rejects(rfqStore.verifyPay(order.id,client,{...signed(e),signature:'wrong'}),{code:'signature_invalid'});
+ const pay=await Promise.all([rfqStore.verifyPay(order.id,client,signed(e)),rfqStore.verifyPay(order.id,client,signed(e))]);assert.equal(pay.filter(x=>x.duplicate).length,1);assert.equal(await l.balance(actor),10);assert.equal(await l.balance(other),0);
+ await assert.rejects(rfqStore.read(other,order.id),{code:'not_found'});
+ const input={language:'sr',service:'CNC kućište MP-042',quantity:'120',unit:'8.40',extra:'32',destination:'Dortmund',requestedDate:'22.01.2027'};
+ const first=await runSandboxRfqProduct({pool,actor,input,enabled:true});assert.equal(first.balance,9);assert.match(first.draft.text,/Dortmund/);
+ assert.equal((await runSandboxRfqProduct({pool,actor,input:{...input,language:'de'},enabled:true})).balance,9);
+ await pool.end();await setup();
+ const reopened=createSandboxOrderStore(pool,c),balance=credit.sandboxLedger(pool,{enabled:true});assert.equal(await balance.balance(actor),9);
+ ch.refunded=true;ch.amount_refunded=1234;const refund=signed({id:'evt_refund_'+base.id,type:'charge.refunded',livemode:false,data:{object:ch}});
+ assert.equal((await reopened.verifyRefund(order.id,client,refund)).status,'revoked');assert.equal(await balance.balance(actor),0);
+ assert.equal((await reopened.verifyRefund(order.id,client,refund)).duplicate,true);await assert.rejects(reopened.verifyPay(order.id,client,signed(e)),{code:'revoked'});
+ await assert.rejects(runSandboxRfqProduct({pool,actor,input,enabled:true}),/review_required/);
+});

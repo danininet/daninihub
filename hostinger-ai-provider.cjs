@@ -25,6 +25,57 @@ function createWorkersAI({token,fetcher=globalThis.fetch,reserve,allowQuality=fa
   return data.result;
  }};
 }
+// Dormant AUTO-CHECK OpenRouter adapter: no runtime route or automatic fallback.
+// Only enum facts are eligible, never raw listings, amounts, identity or answers.
+// Even a valid real provider response remains an analysis candidate, not an order,
+// not a paid entitlement and never a MOCK report.
+const OR_ENDPOINT='https://openrouter.ai/api/v1/chat/completions';
+const OR_MODEL='openrouter/free';
+const OR_FIELDS=['documents','seller','condition','costs'];
+const OR_SECTORS=new Set(require('./docs/launch/autodanini-de/sectors.cjs').map(s=>s.id));
+const exactKeys=(v,ks)=>v&&Object.getPrototypeOf(v)===Object.prototype&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
+function createOpenRouterAutoCheck({token,approved=false,reserve,fetcher=globalThis.fetch}={}){
+ if(approved!==true||typeof token!=='string'||!token.trim()||typeof reserve!=='function'||typeof fetcher!=='function')throw Error('ai_not_configured');
+ return {async suggest(facts){
+  if((!exactKeys(facts,['language','fields','budgetOver'])&&!exactKeys(facts,['language','fields','budgetOver','sector']))||(Object.hasOwn(facts,'sector')&&!OR_SECTORS.has(facts.sector))||!['de','sr'].includes(facts.language)||typeof facts.budgetOver!=='boolean'||!exactKeys(facts.fields,OR_FIELDS)||OR_FIELDS.some(k=>!['unknown','customer_claim'].includes(facts.fields[k])))throw Error('ai_invalid_input');
+  // Copy the validated enum values; never spread caller-supplied request options.
+  const safe={language:facts.language,fields:Object.fromEntries(OR_FIELDS.map(k=>[k,facts.fields[k]])),budgetOver:facts.budgetOver,...(Object.hasOwn(facts,'sector')?{sector:facts.sector}:{})};
+  const schema={type:'object',additionalProperties:false,required:['language','questions'],properties:{
+   language:{type:'string',enum:[safe.language]},questions:{type:'array',minItems:1,maxItems:3,items:{type:'object',additionalProperties:false,required:['field','text'],properties:{field:{type:'string',enum:OR_FIELDS},text:{type:'string',maxLength:250}}}}
+  }};
+  const body=JSON.stringify({model:OR_MODEL,messages:[{role:'system',content:'Formulate up to 3 concise questions in the requested language (sr Latin or de). Prioritize over-budget costs and unknown evidence. If a sector is supplied, use relevant vocabulary for that type of purchase without inventing facts. Customer claims are unverified. Never assert a vehicle fact, invent a cost, give legal advice, or contact anyone. Return strict JSON only.'},{role:'user',content:JSON.stringify(safe)}],max_tokens:350,stream:false,temperature:0.1,response_format:{type:'json_schema',json_schema:{name:'autocheck_questions',strict:true,schema}},provider:{allow_fallbacks:false,require_parameters:true,data_collection:'deny',zdr:true,max_price:{prompt:0,completion:0}}});
+  if(!await reserve())throw Error('ai_budget_unavailable_or_exhausted');
+  const response=await fetcher(OR_ENDPOINT,{method:'POST',headers:{Authorization:'Bearer '+token,'content-type':'application/json'},body,redirect:'error',signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw Error('ai_provider_unavailable');
+  const reader=response.body?.getReader();if(!reader)throw Error('ai_invalid_response');
+  const chunks=[];let size=0;
+  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>65536){await reader.cancel();throw Error('ai_response_limit');}chunks.push(Buffer.from(value));}}finally{reader.releaseLock();}
+  const data=JSON.parse(Buffer.concat(chunks).toString('utf8')),choice=data.choices?.[0],usage=data.usage;
+  if(typeof data.model!=='string'||!data.model.endsWith(':free')||data.model.length>160||!usage||usage.cost!==0||![usage.prompt_tokens,usage.completion_tokens].every(n=>Number.isSafeInteger(n)&&n>=0)||usage.completion_tokens>350||!Array.isArray(data.choices)||data.choices.length!==1||choice?.finish_reason!=='stop'||typeof choice.message?.content!=='string'||choice.message.tool_calls?.length)throw Error('ai_invalid_response');
+  const output=JSON.parse(choice.message.content);
+  if(!exactKeys(output,['language','questions'])||output.language!==safe.language||!Array.isArray(output.questions)||output.questions.length<1||output.questions.length>3)throw Error('ai_invalid_response');
+  const seen=new Set(),questions=output.questions.map(q=>{
+   if(!exactKeys(q,['field','text'])||!OR_FIELDS.includes(q.field)||seen.has(q.field)||typeof q.text!=='string'||!q.text.trim()||q.text.length>250||/[\x00-\x1f\x7f]/.test(q.text))throw Error('ai_invalid_response');
+   seen.add(q.field);return {field:q.field,text:q.text.trim()};
+  });
+  return {mode:'AI_CANDIDATE',language:safe.language,questions,model:data.model,usage:{cost:0,promptTokens:usage.prompt_tokens,completionTokens:usage.completion_tokens}};
+ }};
+}
+// Existing InnoDB quota table, existing shared free request bucket and account
+// heavy quota. Explicitly approved only; provider max_price=0 independently
+// guards spend. No bypass to paid policies. Not attached to any runtime route.
+function createOpenRouterAutoCheckQuota(pool,{approved=false,identity,limit=8}={}){
+ if(approved!==true||!/^account:[a-f0-9]{48}$/.test(identity||'')||!Number.isInteger(limit)||limit<1||limit>8)throw Error('ai_quota_invalid');
+ return async()=>{
+  const conn=await pool.getConnection();
+  try{
+   await conn.beginTransaction();
+   const now=new Date();
+   if(!await reserveIndividual(conn,identity,true,now)||!await reserveFreeRequest(conn,TEXT,{requestLimit:limit},now)){await conn.rollback();return false;}
+   await conn.commit();return true;
+  }catch(e){try{await conn.rollback()}catch{}throw e;}finally{conn.release();}
+ };
+}
 // MySQL reservation uses a single transaction and row lock. Requests are never refunded
 // on provider errors because the inference may already have consumed provider capacity.
 async function reserveCapacity(conn,scope,model,limits,now=new Date()){
@@ -122,4 +173,4 @@ async function readFinancialBudget(pool,policy,now=new Date()){
 async function initializeAIQuota(pool){
  await pool.execute('CREATE TABLE IF NOT EXISTS danini_ai_daily_quota (bucket VARCHAR(96) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, used INT UNSIGNED NOT NULL, expires_at BIGINT NOT NULL, INDEX ai_quota_expiry(expires_at)) ENGINE=InnoDB');
 }
-module.exports={freeBucket,createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy,reserveFinancial,reserveCapacity,reserveIndividual,readFinancialBudget,TEXT,QUALITY_TEXT,VISION,BASE};
+module.exports={createOpenRouterAutoCheck,createOpenRouterAutoCheckQuota,freeBucket,createWorkersAI,createAIQuota,initializeAIQuota,financialPolicy,reserveFinancial,reserveCapacity,reserveIndividual,readFinancialBudget,TEXT,QUALITY_TEXT,VISION,BASE};

@@ -20,6 +20,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Install PDF verification tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - run: npm run check:b2b && npm run test:b2b && npm run test:regression
       - run: npm run build:platform && node scripts/test-b2b-static.cjs && node scripts/test-knowledge-conversion.cjs && node scripts/test-danini-education.cjs
       - run: npx wrangler deploy --dry-run --config wrangler.b2b.jsonc

@@ -1,0 +1,31 @@
+---
+import type { Locale } from "../lib/content";
+const {locale}=Astro.props as {locale:Locale};
+const de=locale==="de";
+---
+<section id="starter-pack-sandbox" data-starter-pack-sandbox data-locale={locale} hidden aria-labelledby="starter-pack-test-title">
+ <div class="wrap sp-test">
+  <p class="sp-test-badge">STRIPE SANDBOX · {de?"INTERNER TEST":"INTERNI TEST"}</p>
+  <h2 id="starter-pack-test-title">{de?"Testbestellung und private Lieferung":"Test porudžbine i privatne isporuke"}</h2>
+  <p>{de?"Nur für vorhandene Testkonten. Keine echte Zahlung. Nach bestätigter Testzahlung erhalten Sie das tatsächliche zweisprachige ZIP-Archiv.":"Samo za postojeće testne naloge. Bez prave naplate. Posle potvrđene testne uplate preuzmi stvarni dvojezični ZIP paket."}</p>
+  <p data-status role="status" aria-live="polite"></p>
+  <a hidden data-login class="button secondary" href={`/${locale}/akademija/builder/#account`}>{de?"Mit Testkonto anmelden":"Prijavi se testnim nalogom"}</a>
+  <button hidden data-prepare class="button" type="button">{de?"Testbestellung öffnen oder fortsetzen":"Otvori ili nastavi testnu porudžbinu"}</button>
+  <div data-order hidden>
+   <p>{de?"Bestellreferenz:":"Referenca porudžbine:"} <code data-order-id></code></p>
+   <p>{de?"Testbetrag (kein echtes Geld):":"Test iznos (bez stvarnog novca):"} <strong data-amount></strong></p>
+   <button hidden data-checkout class="button" type="button">{de?"Stripe-Testzahlung öffnen":"Otvori Stripe testno plaćanje"}</button>
+   <a hidden data-download class="button">{de?"Privates ZIP herunterladen":"Preuzmi privatni ZIP"}</a>
+   <button data-refresh class="button secondary" type="button">{de?"Status aktualisieren":"Osveži status"}</button>
+  </div>
+ </div>
+</section>
+<style>
+#starter-pack-sandbox[hidden],#starter-pack-sandbox [hidden]{display:none!important}
+#starter-pack-sandbox{padding:2rem 0;background:#e8f2f3;color:#19354b}.sp-test{max-width:860px}.sp-test-badge{display:inline-block;background:#fef3c7;color:#574107;font-weight:750;padding:.4rem .8rem;border-radius:.4rem}#starter-pack-sandbox button,#starter-pack-sandbox a{min-height:44px;margin:6px;max-width:100%}#starter-pack-sandbox code{overflow-wrap:anywhere}
+</style>
+<script>
+ import {connectStarterPackPanel} from "../lib/starter-pack-sandbox-client.mjs";
+ const root=document.querySelector<HTMLElement>("[data-starter-pack-sandbox]");
+ if(root)void connectStarterPackPanel(root);
+</script>

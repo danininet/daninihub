@@ -4,9 +4,11 @@
 const path=require('node:path');
 const fs=require('node:fs/promises');
 const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
+const {sandboxHostPolicy}=require('./hostinger-commerce-qa.cjs');
 const prefix=(s,p)=>typeof s==='string'&&s.startsWith(p)&&s.length>p.length&&s.length<=200;
 function stageStarterPackConfig(env,ctx){
- if(ctx?.production!==false||ctx.origin!==STAGING_ORIGIN||
+ const qa=sandboxHostPolicy(env,ctx,STAGING_ORIGIN);
+ if(!qa||
   env.HOSTINGER_STARTER_PACK_SANDBOX_ENABLED!=='true'||env.HOSTINGER_STARTER_PACK_SANDBOX_APPROVED!=='true'||
   env.HOSTINGER_STARTER_PACK_SANDBOX_TAX_APPROVED!=='true'||env.HOSTINGER_STARTER_PACK_SANDBOX_TAX_MODE!=='none')return null;
  const secret=env.HOSTINGER_STARTER_PACK_STRIPE_TEST_KEY,account=env.HOSTINGER_STARTER_PACK_STRIPE_ACCOUNT,
@@ -14,7 +16,7 @@ function stageStarterPackConfig(env,ctx){
  rawAmount=env.HOSTINGER_STARTER_PACK_TEST_AMOUNT_CENTS,amount=Number(rawAmount),privateZipPath=env.HOSTINGER_STARTER_PACK_PRIVATE_ZIP;
  if(!prefix(secret,'sk_test_')||!prefix(account,'acct_')||!prefix(priceId,'price_')||!prefix(signingSecret,'whsec_')||
   !/^\d{1,6}$/.test(rawAmount||'')||!Number.isSafeInteger(amount)||amount<1||amount>100000||typeof privateZipPath!=='string'||!path.isAbsolute(privateZipPath))return null;
- return {secret,config:Object.freeze({sku:'ACADEMY-STARTER',amount,mode:'sandbox',production:false,enabled:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret,privateZipPath})};
+ return {secret,config:Object.freeze({...qa,sku:'ACADEMY-STARTER',amount,mode:'sandbox',production:false,enabled:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret,privateZipPath})};
 }
 async function createStarterPackStageDependencies(pool,s){
  const {readStarterPackZip}=await import('./core/academy-starter-pack.mjs');

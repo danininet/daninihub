@@ -50,7 +50,7 @@ export async function initializeSandboxOrders(pool,config){requireSandbox(config
 async function tx(pool,fn){const c=await pool.getConnection();try{await c.beginTransaction();const value=await fn(c);await c.commit();return value;}catch(e){try{await c.rollback()}catch{}throw e;}finally{c.release();}}
 const select='SELECT * FROM '+orderTable;
 function parse(r,c){
- if(!r)fail('not_found');
+ if(!r||(c.qaActorId&&r.owner_user_id!==c.qaActorId))fail('not_found');
  const p=sandboxProductPolicy(c);
  if(r.sku!==p.sku)fail('not_found');
  if(r.account_id!==c.account||r.price_id!==c.priceId||Number(r.amount_cents)!==p.amount||r.currency!=='eur')fail('configuration_mismatch');
@@ -180,7 +180,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
   },
   async findOrderByCharge(chargeId){
    if(!key(chargeId,'ch_'))fail('event_mismatch');
-   const [rows]=await pool.execute('SELECT id FROM '+orderTable+' WHERE charge_id=? AND sku=?',[chargeId,product.sku]);
+   const [rows]=await pool.execute('SELECT id FROM '+orderTable+' WHERE charge_id=? AND sku=?'+(config.qaActorId?' AND owner_user_id=?':''),config.qaActorId?[chargeId,product.sku,config.qaActorId]:[chargeId,product.sku]);
    return rows[0]?.id??null;
   },
   async bindCheckout(actor,id,sessionId){

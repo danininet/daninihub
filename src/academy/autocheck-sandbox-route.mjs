@@ -1,4 +1,4 @@
-/** Staging-only, explicit fixture checkout. Never mount on a public host.
+/** Explicit Stripe TEST fixture checkout. Owner-only QA on the canonical public host is separately gated.
  * Reuses existing Academy auth, order ledger, existing PDF renderer and Stripe
  * verifier; no client-supplied actor, payment amount, price, redirect or report.
  * A real provider sandbox must be separately authorized; no production mode.
@@ -7,6 +7,22 @@ import {authenticate,isConfigured} from './auth.mjs';
 import {sandboxProductPolicy} from '../../core/academy-starter-pack.mjs';
 import {prepareAutoCheckMock,makeAutoCheckFixtureQuestions} from '../../core/autocheck-sandbox.mjs';
 export const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
+
+const QA_ORIGIN='https://daninihub.com';
+export function sandboxOrigin(config){
+ if(config?.sandboxOrigin===undefined&&config?.qaOwnerId===undefined&&config?.qaActorId===undefined)return STAGING_ORIGIN;
+ if(config?.sandboxOrigin===QA_ORIGIN&&uuid.test(config.qaOwnerId||'')&&uuid.test(config.qaActorId||'')&&config.qaOwnerId.toLowerCase()!==config.qaActorId.toLowerCase())return QA_ORIGIN;
+ return null;
+}
+export async function sandboxActor(req,env,config){
+ let actor;
+ try{actor=await authenticate(req,env);}
+ catch(e){if(config.qaOwnerId&&[401,403,404].includes(e.status))fail('not_found',404);throw e;}
+ if(!config.qaOwnerId)return actor;
+ if(actor.userId?.toLowerCase()!==config.qaOwnerId)fail('not_found',404);
+ return {authenticated:true,userId:config.qaActorId};
+}
+
 const P='/api/academy/autocheck/';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const headers={'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};
@@ -15,7 +31,7 @@ function error(status,code){return result({error:code},status);}
 function fail(code,status){throw Object.assign(Error(code),{code,status});}
 const plain=x=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===Object.prototype;
 const exact=(x,keys)=>plain(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-const enabled=(env,c)=>isConfigured(env)&&env.SITE_ORIGIN===STAGING_ORIGIN&&c?.mode==='sandbox'&&c.production===false&&c.enabled===true&&c.fixtureOnly===true&&c.taxApproved===true&&c.taxMode==='none';
+const enabled=(env,c)=>isConfigured(env)&&sandboxOrigin(c)!==null&&env.SITE_ORIGIN===sandboxOrigin(c)&&c?.mode==='sandbox'&&c.production===false&&c.enabled===true&&c.fixtureOnly===true&&c.taxApproved===true&&c.taxMode==='none';
 async function bytes(req,max){
  const len=req.headers.get('content-length');if(len!==null&&(!/^\d+$/.test(len)||Number(len)>max))fail('too_large',413);
  const reader=req.body?.getReader();if(!reader)return Buffer.alloc(0);let n=0;const chunks=[];
@@ -50,12 +66,12 @@ async function checkout(store,client,c,actor,id){
   if(price?.id!==c.priceId||price.active!==true||price.livemode!==false||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==o.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==o.sku||price.metadata?.environment!=='sandbox')fail('price_configuration_invalid',503);
   const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku};
   const starter=o.sku==='ACADEMY-STARTER',rfq=o.sku==='RFQ-10';
-  const page=STAGING_ORIGIN+'/'+o.language+(starter?'/akademija/starter-pack/':rfq?'/business/':'/auto-check/');
+  const page=sandboxOrigin(c)+'/'+o.language+(starter?'/akademija/starter-pack/':rfq?'/business/':'/auto-check/');
   const ref=starter?'starter_pack_order':rfq?'rfq_credit_order':'autocheck_order',anchor=starter?'#starter-pack-sandbox':rfq?'#rfq-credit-sandbox':'#autocheck-sandbox';
   session=await client.checkout.sessions.create({mode:'payment',line_items:[{price:c.priceId,quantity:1}],
    payment_method_types:['card'],automatic_tax:{enabled:false},locale:o.language==='de'?'de':'auto',
    client_reference_id:o.id,metadata,payment_intent_data:{metadata},
-   success_url:page+'?'+ref+'='+o.id+'&checkout=returned'+anchor,cancel_url:page+'?'+ref+'='+o.id+'&checkout=cancelled'+anchor},
+   success_url:page+'?'+ref+'='+o.id+'&checkout=returned'+(c.qaOwnerId?'&danini_qa=1':'')+anchor,cancel_url:page+'?'+ref+'='+o.id+'&checkout=cancelled'+(c.qaOwnerId?'&danini_qa=1':'')+anchor},
    {idempotencyKey:(starter?'starter-pack-sandbox:':rfq?'rfq-credit-sandbox:':'autocheck-sandbox:')+o.id});
  }
  const url=checkSession(session,o);await store.bindCheckout(actor,id,session.id);
@@ -69,6 +85,7 @@ async function webhook(req,store,client,c){
  if(event.livemode!==false||(event.account!=null&&event.account!==c.account))fail('event_mismatch',400);
  if(event.type==='checkout.session.completed'){
   const eventSku=event.data?.object?.metadata?.sku;
+  if(c.qaActorId&&event.data?.object?.metadata?.owner_id!==c.qaActorId)return result({received:true,ignored:true});
   if(['AUTO-CHECK','ACADEMY-STARTER','RFQ-10'].includes(eventSku)&&eventSku!==(c.sku||'AUTO-CHECK'))return result({received:true,ignored:true});
   const id=event.data?.object?.metadata?.order_id;if(!uuid.test(id||''))fail('event_mismatch',400);
   // The outer signature/account gate already passed; a late completion cannot
@@ -78,6 +95,7 @@ async function webhook(req,store,client,c){
  }
  if(event.type==='charge.refunded'){
   const eventSku=event.data?.object?.metadata?.sku;
+  if(c.qaActorId&&event.data?.object?.metadata?.owner_id!==c.qaActorId)return result({received:true,ignored:true});
   if(['AUTO-CHECK','ACADEMY-STARTER','RFQ-10'].includes(eventSku)&&eventSku!==(c.sku||'AUTO-CHECK'))return result({received:true,ignored:true});
   const id=await store.findOrderByCharge(event.data?.object?.id);
   if(!id)fail('refund_reconciliation_required',503); // provider retry, not a false acknowledgment
@@ -98,12 +116,12 @@ function errorResponse(e){
 }
 export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}={}){
  const u=new URL(req.url),path=u.pathname,method=req.method;
- if(!enabled(env,config)||u.origin!==STAGING_ORIGIN||!path.startsWith(P)||!store||!client)return error(404,'not_found');
+ if(!enabled(env,config)||u.origin!==sandboxOrigin(config)||!path.startsWith(P)||!store||!client)return error(404,'not_found');
  try{
   if(path===P+'webhook'&&method==='POST')return await webhook(req,store,client,config);
-  if(method!=='GET'&&req.headers.get('origin')!==STAGING_ORIGIN)return error(403,'invalid_origin');
-  if(method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==STAGING_ORIGIN)return error(403,'invalid_origin');
-  const actor=await authenticate(req,env);
+  if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
+  if(method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
+  const actor=await sandboxActor(req,env,config);
   if(path===P+'config'&&method==='GET')return result({enabled:true,mode:'sandbox',fixtureOnly:true,...(config.aiCandidateApproved===true&&config.aiCandidateGenerationApproved===true&&config.aiCandidateDeliveryApproved===true?{candidateGenerationEnabled:true}:{})});
   if(path===P+'orders'&&method==='GET'){
    if(u.search)return error(400,'invalid_input');

@@ -1,8 +1,8 @@
-// Stage-only Stripe purchase of the existing bilingual digital package.
+// Stripe TEST purchase of the existing bilingual digital package.
 // Reuses Academy OTP, signed checkout/refund and existing InnoDB order ledger.
-import {authenticate,isConfigured} from './auth.mjs';
+import {isConfigured} from './auth.mjs';
 import {starterPackPrepared,readStarterPackZip,STARTER_PACK_SKU} from '../../core/academy-starter-pack.mjs';
-import {STAGING_ORIGIN,verifiedSandboxCheckout,verifiedSandboxWebhook,sandboxJSON,sandboxErrorResponse} from './autocheck-sandbox-route.mjs';
+import {STAGING_ORIGIN,sandboxOrigin,sandboxActor,verifiedSandboxCheckout,verifiedSandboxWebhook,sandboxJSON,sandboxErrorResponse} from './autocheck-sandbox-route.mjs';
 export {STAGING_ORIGIN};
 const P='/api/academy/starter-pack/';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -12,12 +12,12 @@ const error=(status,code)=>result({error:code},status);
 const exact=(x,keys)=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 export async function starterPackSandboxRoute(req,env,{store,client,config}={}){
  const u=new URL(req.url),path=u.pathname,method=req.method;
- if(!isConfigured(env)||env.SITE_ORIGIN!==STAGING_ORIGIN||u.origin!==STAGING_ORIGIN||!path.startsWith(P)||!store||!client||
+ if(!isConfigured(env)||sandboxOrigin(config)===null||env.SITE_ORIGIN!==sandboxOrigin(config)||u.origin!==sandboxOrigin(config)||!path.startsWith(P)||!store||!client||
   config?.sku!==STARTER_PACK_SKU||config.mode!=='sandbox'||config.production!==false||config.enabled!==true||config.taxApproved!==true||config.taxMode!=='none')return error(404,'not_found');
  try{
   if(path===P+'webhook'&&method==='POST')return await verifiedSandboxWebhook(req,store,client,config);
-  if(method!=='GET'&&req.headers.get('origin')!==STAGING_ORIGIN||method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==STAGING_ORIGIN)return error(403,'invalid_origin');
-  const actor=await authenticate(req,env);
+  if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config)||method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
+  const actor=await sandboxActor(req,env,config);
   if(path===P+'config'&&method==='GET'){
    await readStarterPackZip(config.privateZipPath);
    return result({enabled:true,mode:'sandbox',sku:STARTER_PACK_SKU});

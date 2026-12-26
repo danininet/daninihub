@@ -4,6 +4,8 @@ const API='/api/academy/autocheck/';
 const SECTORS=new Set(['cars','trucks','trailers','tankers','construction','agriculture','industrial','parts','tyres']);
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export const isAutoCheckStage=origin=>origin===STAGE;
+// The URL is only an opt-in to a hidden config probe; the server verifies the owner.
+export const isCommerceTestPage=(origin,search='')=>isAutoCheckStage(origin)||(origin==='https://daninihub.com'&&new URLSearchParams(search).get('danini_qa')==='1');
 const money=v=>{
  if(typeof v!=='string'||!/^\d{1,8}(?:\.\d{1,2})?$/.test(v))throw Error('invalid_amount');
  const [whole,fraction='']=v.split('.'), cents=Number(whole)*100+Number(fraction.padEnd(2,'0'));
@@ -59,7 +61,7 @@ async function request(path,body){
 }
 export async function connectAutoCheckPanel(root){
  // Return before even querying the DOM or making a request on either public site.
- if(!isAutoCheckStage(window.location.origin))return;
+ if(!isCommerceTestPage(window.location.origin,window.location.search))return;
  const de=root.dataset.locale==='de',pick=(sr,ger)=>de?ger:sr,key='danini.autocheck.sandbox.order.'+(de?'de':'sr');
  const form=root.querySelector('form'),status=root.querySelector('[data-status]'),orderBox=root.querySelector('[data-order]'),orderId=root.querySelector('[data-order-id]'),orderAmount=root.querySelector('[data-order-amount]'),login=root.querySelector('[data-login]'),checkout=root.querySelector('[data-checkout]'),download=root.querySelector('[data-download]'),refresh=root.querySelector('[data-refresh]'),reset=root.querySelector('[data-reset]'),submit=root.querySelector('[type=submit]'),candidate=root.querySelector('[data-candidate-download]');
  const history=root.querySelector('[data-history]'),historyButton=root.querySelector('[data-history-load]'),historySelect=root.querySelector('[data-history-select]'),historyOpen=root.querySelector('[data-history-open]');
@@ -72,7 +74,7 @@ export async function connectAutoCheckPanel(root){
  const remember=id=>{try{id?sessionStorage.setItem(key,id):sessionStorage.removeItem(key)}catch{}};
  const showError=e=>{
   if(e?.status===401){form.hidden=true;orderBox.hidden=true;login.hidden=false;history.hidden=true;say(pick('Prijavi se postojećim testnim nalogom, pa se vrati na ovu stranicu.','Melden Sie sich mit dem vorhandenen Testkonto an und kehren Sie hierher zurück.'));return;}
-  if(e?.status===404){current=null;remember(null);if(orderReference(window.location.search))window.history.replaceState(null,'',window.location.pathname+'#autocheck-sandbox');orderBox.hidden=true;form.hidden=false;login.hidden=true;say(pick('Predmet nije pronađen ili nije dostupan tom nalogu.','Der Vorgang ist nicht vorhanden oder für dieses Konto nicht verfügbar.'));return;}
+  if(e?.status===404){current=null;remember(null);if(orderReference(window.location.search))window.history.replaceState(null,'',window.location.pathname+(window.location.origin==='https://daninihub.com'?'?danini_qa=1':'')+'#autocheck-sandbox');orderBox.hidden=true;form.hidden=false;login.hidden=true;say(pick('Predmet nije pronađen ili nije dostupan tom nalogu.','Der Vorgang ist nicht vorhanden oder für dieses Konto nicht verfügbar.'));return;}
   if(e?.status===409){say(pick('Predmet je u drugom stanju. Osveži status; ne kreiraj novu uplatu.','Der Vorgang hat einen anderen Status. Aktualisieren Sie den Status; erstellen Sie keine erneute Zahlung.'));return;}
   say(pick('Testni servis trenutno nije dostupan ili su podaci neispravni. Pokušaj ponovo bez duplog plaćanja.','Testdienst nicht verfügbar oder ungültige Daten. Versuchen Sie es erneut ohne doppelte Zahlung.'));
  };
@@ -121,7 +123,7 @@ export async function connectAutoCheckPanel(root){
   const r=await request('orders/'+current.id+'/checkout',{});window.location.assign(checkoutDestination(r));
  }));
  refresh.addEventListener('click',()=>{if(current?.id)read(current.id)});
- reset.addEventListener('click',()=>{current=null;remember(null);orderBox.hidden=true;form.hidden=false;login.hidden=true;draftId=crypto.randomUUID();draftFingerprint=null;form.reset();syncParts();download.removeAttribute('href');candidate.hidden=true;candidate.removeAttribute('href');say(pick('Novi testni predmet.','Neuer Testvorgang.'));window.history.replaceState(null,'',window.location.pathname+'#autocheck-sandbox')});
+ reset.addEventListener('click',()=>{current=null;remember(null);orderBox.hidden=true;form.hidden=false;login.hidden=true;draftId=crypto.randomUUID();draftFingerprint=null;form.reset();syncParts();download.removeAttribute('href');candidate.hidden=true;candidate.removeAttribute('href');say(pick('Novi testni predmet.','Neuer Testvorgang.'));window.history.replaceState(null,'',window.location.pathname+(window.location.origin==='https://daninihub.com'?'?danini_qa=1':'')+'#autocheck-sandbox')});
  try{const c=await request('config');if(c.enabled!==true||c.mode!=='sandbox'||c.fixtureOnly!==true)return;config=c;root.hidden=false;form.hidden=false;history.hidden=false;const id=orderReference(window.location.search)||saved();if(UUID.test(id||''))await read(id);else say(pick('Koristi izmišljene podatke i Stripe test karticu.','Nutzen Sie fiktive Daten und die Stripe-Testkarte.'));}
  catch(e){if(e.status===401){root.hidden=false;showError(e)}}
 }

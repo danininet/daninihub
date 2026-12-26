@@ -1,6 +1,6 @@
 // The existing Stripe hosted checkout URL validator is shared. Production
-// does not make any sandbox request, even with a forged return query.
-import {isAutoCheckStage,checkoutDestination,recentOrders} from './autocheck-sandbox-client.mjs';
+// makes no request unless the owner explicitly opens the private QA URL; server auth is mandatory.
+import {isCommerceTestPage,checkoutDestination,recentOrders} from './autocheck-sandbox-client.mjs';
 const API='/api/academy/starter-pack/';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function starterOrderState(o){
@@ -12,7 +12,7 @@ async function request(path,body){
  if(!r.ok)throw Object.assign(Error('request_failed'),{status:r.status});return r.json();
 }
 export async function connectStarterPackPanel(root){
- if(!isAutoCheckStage(window.location.origin))return;
+ if(!isCommerceTestPage(window.location.origin,window.location.search))return;
  const de=root.dataset.locale==='de',pick=(sr,ger)=>de?ger:sr;
  const q=s=>root.querySelector(s),status=q('[data-status]'),orderBox=q('[data-order]'),prepare=q('[data-prepare]'),login=q('[data-login]'),checkout=q('[data-checkout]'),download=q('[data-download]'),refresh=q('[data-refresh]');
  let order=null,busy=false;

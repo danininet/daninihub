@@ -1,5 +1,4 @@
-import {checkoutDestination} from './autocheck-sandbox-client.mjs';
-const origin='https://gleaming-orangered-crow-58.hostingersite.com';
+import {checkoutDestination,isCommerceTestPage} from './autocheck-sandbox-client.mjs';
 const api='/api/academy/rfq-credit/';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function rfqCreditOrderState(o){
@@ -11,7 +10,7 @@ async function request(path,body){
  const json=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(Error(json.error||'request_failed'),{status:res.status});return json;
 }
 export async function connectRfqCreditSandbox(root){
- if(window.location.origin!==origin)return;
+ if(!isCommerceTestPage(window.location.origin,window.location.search))return;
  const lang=root.dataset.locale==='de'?'de':'sr',t=(de,sr)=>lang==='de'?de:sr,$=s=>root.querySelector('[data-credit-'+s+']');
  const controls=$('controls'),login=$('login'),status=$('status'),history=$('history'),prepare=$('prepare'),checkout=$('checkout'),refresh=$('refresh'),run=$('run'),download=$('download'),result=$('result'),output=$('output');
  const fields=root.closest('#offer-draft')?.querySelector('[data-offer-tool]');

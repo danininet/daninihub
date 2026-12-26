@@ -16,6 +16,7 @@ test('mount registers actual stage path with bounded raw middleware, rejects pub
   if(name==='./importos-store.js')return {createImportOSStore:()=>({connectionOptions:{}})};
   if(name==='./hostinger-academy-db.cjs')return {initializeAcademy:()=>{throw Error('must not DB before gating')}};
   if(name==='./hostinger-assets.cjs')return {publicDomainEnabled:()=>true};
+  if(name==='./hostinger-commerce-qa.cjs')return require('../hostinger-commerce-qa.cjs');
   if(name==='./hostinger-starter-pack-stage.cjs')return {stageStarterPackConfig,createStarterPackStageDependencies:()=>{throw Error('must not stage deps before gate')}};
   if(name==='./hostinger-rfq-credit-stage.cjs')return {stageRfqCreditConfig,createRfqCreditStageDependencies:()=>{throw Error('must not RFQ stage deps before gate')}};
   if(name==='./hostinger-autocheck-stage.cjs')return {stageConfig,createStageDependencies:()=>{throw Error('must not stage deps before gate')},sendStageResponse};
@@ -50,4 +51,16 @@ test('AI generation requires independent explicit approval and server-only crede
  assert.equal(stageConfig({...approved,DANINI_TURNSTILE_SECRET:''},ctx).config.aiCandidateGenerationApproved,false);
  assert.equal(stageConfig({...approved,HOSTINGER_AUTOCHECK_OPENROUTER_KEY:''},ctx).config.aiCandidateGenerationApproved,false);
  assert.equal(stageConfig({...approved,HOSTINGER_AUTOCHECK_AI_CANDIDATE_REVIEW_APPROVED:'false'},ctx).config.aiCandidateGenerationApproved,false);
+});
+
+test('canonical public host QA is explicit, owner-only, and never enables live billing',()=>{
+ const h={production:true,hostname:'daninihub.com',origin:'https://daninihub.com'};
+ const q={HOSTINGER_COMMERCE_QA_ON_PUBLIC_HOST:'true',HOSTINGER_COMMERCE_QA_OWNER_ID:'a1111111-2222-4333-8444-555555555555',HOSTINGER_COMMERCE_QA_ACTOR_ID:'b1111111-2222-4333-8444-555555555555'};
+ assert.equal(stageConfig(env,h),null);
+ assert.equal(stageConfig({...env,...q,HOSTINGER_COMMERCE_QA_ACTOR_ID:q.HOSTINGER_COMMERCE_QA_OWNER_ID},h),null);
+ assert.equal(stageConfig({...env,...q,HOSTINGER_AUTOCHECK_STRIPE_TEST_KEY:'sk_live_fixture'},h),null);
+ assert.equal(stageConfig({...env,...q},{...h,hostname:'www.daninihub.com'}),null);
+ const c=stageConfig({...env,...q},h).config;
+ assert.equal(c.mode,'sandbox');assert.equal(c.production,false);assert.equal(c.fixtureOnly,true);
+ assert.equal(c.sandboxOrigin,h.origin);assert.equal(c.qaOwnerId,q.HOSTINGER_COMMERCE_QA_OWNER_ID);assert.equal(c.qaActorId,q.HOSTINGER_COMMERCE_QA_ACTOR_ID);
 });

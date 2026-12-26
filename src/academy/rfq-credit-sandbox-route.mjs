@@ -1,9 +1,9 @@
 // Stripe TEST-only RFQ-10 purchase + consumption. Existing Academy session,
 // Stripe verification, InnoDB order and credit tables; no new account system.
-import {authenticate,isConfigured} from './auth.mjs';
+import {isConfigured} from './auth.mjs';
 import {rfqCreditPrepared,runSandboxRfqProduct} from '../../core/rfq-sandbox-product.mjs';
 import ledger from '../../hostinger-sandbox-credit-ledger.cjs';
-import {STAGING_ORIGIN,verifiedSandboxCheckout,verifiedSandboxWebhook,sandboxJSON,sandboxErrorResponse} from './autocheck-sandbox-route.mjs';
+import {STAGING_ORIGIN,sandboxOrigin,sandboxActor,verifiedSandboxCheckout,verifiedSandboxWebhook,sandboxJSON,sandboxErrorResponse} from './autocheck-sandbox-route.mjs';
 export {STAGING_ORIGIN};
 const P='/api/academy/rfq-credit/';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -13,12 +13,12 @@ const error=(status,code)=>result({error:code},status);
 const exact=(x,keys)=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 export async function rfqCreditSandboxRoute(req,env,{store,client,config,pool}={}){
  const u=new URL(req.url),path=u.pathname,method=req.method;
- if(!isConfigured(env)||env.SITE_ORIGIN!==STAGING_ORIGIN||u.origin!==STAGING_ORIGIN||!path.startsWith(P)||!store||!client||!pool||
+ if(!isConfigured(env)||sandboxOrigin(config)===null||env.SITE_ORIGIN!==sandboxOrigin(config)||u.origin!==sandboxOrigin(config)||!path.startsWith(P)||!store||!client||!pool||
  config?.sku!=='RFQ-10'||config.amount!==1234||config.mode!=='sandbox'||config.production!==false||config.enabled!==true||config.taxApproved!==true||config.taxMode!=='none')return error(404,'not_found');
  try{
   if(path===P+'webhook'&&method==='POST')return await verifiedSandboxWebhook(req,store,client,config);
-  if(method!=='GET'&&req.headers.get('origin')!==STAGING_ORIGIN||method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==STAGING_ORIGIN)return error(403,'invalid_origin');
-  const actor=await authenticate(req,env),l=ledger.sandboxLedger(pool,{enabled:true});
+  if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config)||method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
+  const actor=await sandboxActor(req,env,config),l=ledger.sandboxLedger(pool,{enabled:true});
   if(path===P+'config'&&method==='GET')return result({enabled:true,mode:'sandbox',sku:'RFQ-10',balance:await l.balance(actor)});
   if(path===P+'orders'&&method==='GET')return result({orders:await store.listRecent(actor)});
   if(path===P+'orders'&&method==='POST'){

@@ -1,12 +1,14 @@
 'use strict';
-// Dedicated opt-in staging gate; no public host can enter this module.
+// Explicit sandbox gate: separate test origin or authenticated owner QA on canonical public host.
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {createHmac}=require('node:crypto');
 const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
+const {sandboxHostPolicy}=require('./hostinger-commerce-qa.cjs');
 const prefix=(s,p)=>typeof s==='string'&&s.startsWith(p)&&s.length>p.length&&s.length<=200;
 function stageConfig(env,ctx){
- if(ctx?.production!==false||ctx.origin!==STAGING_ORIGIN||
+ const qa=sandboxHostPolicy(env,ctx,STAGING_ORIGIN);
+ if(!qa||
   env.HOSTINGER_AUTOCHECK_SANDBOX_ENABLED!=='true'||env.HOSTINGER_AUTOCHECK_SANDBOX_APPROVED!=='true'||
   env.HOSTINGER_AUTOCHECK_FIXTURE_ONLY!=='true'||env.HOSTINGER_AUTOCHECK_SANDBOX_TAX_APPROVED!=='true'||env.HOSTINGER_AUTOCHECK_SANDBOX_TAX_MODE!=='none')return null;
  const secret=env.HOSTINGER_AUTOCHECK_STRIPE_TEST_KEY,account=env.HOSTINGER_AUTOCHECK_STRIPE_ACCOUNT,
@@ -17,7 +19,7 @@ function stageConfig(env,ctx){
   typeof env.HOSTINGER_AUTOCHECK_OPENROUTER_KEY==='string'&&env.HOSTINGER_AUTOCHECK_OPENROUTER_KEY.startsWith('sk-or-v1-')&&env.HOSTINGER_AUTOCHECK_OPENROUTER_KEY.length>9&&
   typeof env.DANINI_TURNSTILE_SECRET==='string'&&env.DANINI_TURNSTILE_SECRET.length>=32;
  const candidateCredentials=candidateGeneration?{token:env.HOSTINGER_AUTOCHECK_OPENROUTER_KEY,identitySecret:env.DANINI_TURNSTILE_SECRET}:null;
- return {secret,candidateCredentials,config:Object.freeze({aiCandidateGenerationApproved:candidateGeneration,aiCandidateApproved:candidateReview,aiCandidateDeliveryApproved:candidateReview,mode:'sandbox',production:false,enabled:true,fixtureOnly:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret})};
+ return {secret,candidateCredentials,config:Object.freeze({...qa,aiCandidateGenerationApproved:candidateGeneration,aiCandidateApproved:candidateReview,aiCandidateDeliveryApproved:candidateReview,mode:'sandbox',production:false,enabled:true,fixtureOnly:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret})};
 }
 async function createStageDependencies(pool,s){
  // Trusted server assets only; no paths supplied by user and no network font loads.

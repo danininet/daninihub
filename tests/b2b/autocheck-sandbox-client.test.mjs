@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {isAutoCheckStage,buildAutoCheckDraft,orderReference,checkoutDestination,orderState} from '../../src/lib/autocheck-sandbox-client.mjs';
+import {isAutoCheckStage,isCommerceTestPage,buildAutoCheckDraft,orderReference,checkoutDestination,orderState} from '../../src/lib/autocheck-sandbox-client.mjs';
 const stage='https://gleaming-orangered-crow-58.hostingersite.com';
 const id='b1111111-2222-4333-8444-555555555555';
 const session='cs_test_fixture_checkoutABC123';
@@ -29,4 +29,13 @@ test('paid purchase preparation includes validated category and part specificati
  const values={listing:'Fiktivni delovi za vozilo',sourceUrl:'',price:'900',travel:'20',budget:'1000',sector:'parts',partEquipment:'MAN TGX',partSpecification:'OEM 1234',partQuantity:'2',partCondition:'new',partDestination:'SR'};
  const d=buildAutoCheckDraft(values,'sr',id);assert.deepEqual(d.input.parts,{equipment:'MAN TGX',specification:'OEM 1234',quantity:2,condition:'new',destination:'SR'});assert.equal(d.input.sector,'parts');
  assert.throws(()=>buildAutoCheckDraft({...values,partQuantity:'0'},'sr',id));assert.throws(()=>buildAutoCheckDraft({...values,sector:'invalid'},'sr',id));assert.equal(buildAutoCheckDraft({...values,sector:'industrial'},'de',id).input.parts,null);
+});
+
+test('public URLs only probe sandbox on explicit owner QA URL; forged returns and other origins never mount',()=>{
+ const publicOrigin='https://daninihub.com';
+ assert.equal(isCommerceTestPage(publicOrigin,''),false);
+ assert.equal(isCommerceTestPage(publicOrigin,'?autocheck_order=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&checkout=returned'),false);
+ assert.equal(isCommerceTestPage(publicOrigin,'?danini_qa=1'),true);
+ assert.equal(isCommerceTestPage('https://autodanini.de','?danini_qa=1'),false);
+ assert.equal(isCommerceTestPage('https://www.daninihub.com','?danini_qa=1'),false);
 });

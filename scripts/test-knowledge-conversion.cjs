@@ -99,9 +99,12 @@ console.log('PASS DANINI za Barič SR/DE source links, PDF assets, isolated page
 
 for(const lang of ['de','sr']){
  const home=read(lang+'/index.html'),help=read(lang+'/pomoc-baric/index.html');
- for(const name of ['solidarity','auto','business','academy','field','creator'])
+ const entry=home.match(/<section[^>]*id="product-entry"[^>]*>[\s\S]*?<\/section>/)?.[0];
+ assert.ok(entry?.includes('AUTO-CHECK')&&entry.includes('RFQ Manager')&&entry.includes('AI Business Starter Pack'),'Missing direct product choices');
+ assert.doesNotMatch(entry,/<img\b/,'Homepage product entry must remain independent of imagery');
+ assert.ok(home.indexOf('id="product-entry"')<home.indexOf('d-community'),'Humanitarian link follows product content');
+ for(const name of ['auto','business','academy','field','creator'])
   assert.ok(home.includes('/images/danini-editorial/'+name+'.webp'),'Missing home photo '+name);
- assert.ok(home.includes('d-badge-free')&&home.includes('d-badge-donate'));
  assert.ok(help.includes('hero-badges')&&help.includes('/images/danini-editorial/solidarity.webp'));
  for(const kind of ['fachpartner','affiliate'])assert.ok(home.includes('/'+lang+'/wissen/partner/#'+kind));
  for(const [route,name] of [['auto-check','auto'],['business','business'],['akademija','academy']]){

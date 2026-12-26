@@ -9,8 +9,16 @@ function sandboxHostPolicy(env,ctx,stagingOrigin){
  if(ctx?.production!==true||ctx.hostname!=='daninihub.com'||ctx.origin!==PUBLIC||env.HOSTINGER_COMMERCE_QA_ON_PUBLIC_HOST!=='true'||!UUID.test(owner||'')||!UUID.test(actor||'')||owner.toLowerCase()===actor.toLowerCase())return null;
  return {sandboxOrigin:PUBLIC,qaOwnerId:owner.toLowerCase(),qaActorId:actor.toLowerCase()};
 }
+function liveProductConfig(env,ctx,prefix,sku){
+ if(ctx?.production!==true||ctx.hostname!=='daninihub.com'||ctx.origin!==PUBLIC||env.HOSTINGER_COMMERCE_LIVE_ENABLED!=='true'||env.HOSTINGER_COMMERCE_PUBLIC_REGISTRATION_APPROVED!=='true'||env.HOSTINGER_COMMERCE_LEGAL_APPROVED!=='true'||env[prefix+'_LIVE_APPROVED']!=='true'||env[prefix+'_LIVE_TAX_APPROVED']!=='true'||env[prefix+'_LIVE_TAX_MODE']!=='none'||!['ACADEMY-STARTER','RFQ-10','AUTO-CHECK'].includes(sku))return null;
+ const secret=env[prefix+'_STRIPE_LIVE_KEY'],account=env[prefix+'_STRIPE_LIVE_ACCOUNT'],priceId=env[prefix+'_STRIPE_LIVE_PRICE'],signingSecret=env[prefix+'_STRIPE_LIVE_WEBHOOK_SECRET'],raw=env[prefix+'_LIVE_AMOUNT_CENTS'],amount=Number(raw);
+ const key=(value,start)=>typeof value==='string'&&value.startsWith(start)&&value.length>start.length&&value.length<=200;
+ if(!key(secret,'sk_live_')||!key(account,'acct_')||!key(priceId,'price_')||!key(signingSecret,'whsec_')||!/^\d{1,6}$/.test(raw||'')||amount<1||amount>100000)return null;
+ return {secret,config:Object.freeze({sku,amount,mode:'live',production:true,enabled:true,liveApproved:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret,publicOrigin:PUBLIC})};
+}
 function denial(){return Object.assign(Error('commerce_qa_not_found'),{code:'commerce_qa_not_found'});}
 async function sandboxConnection(ctx,config,req,getConnection){
+ if(config.mode==='live')return getConnection(true);
  if(!config.qaOwnerId)return getConnection(false);
  // A Stripe webhook is authorized by its TEST provider signature in the
  // product route. It never authenticates against the public customer DB.
@@ -31,4 +39,4 @@ async function sandboxConnection(ctx,config,req,getConnection){
  if(rows.length!==1||rows[0].email_hash!==null)throw denial();
  return {db,pool:isolated.pool};
 }
-module.exports={sandboxHostPolicy,sandboxConnection};
+module.exports={sandboxHostPolicy,sandboxConnection,liveProductConfig};

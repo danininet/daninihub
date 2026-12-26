@@ -29,7 +29,7 @@ export function isConfigured(env){
  const ready=env.ACADEMY_AUTH_ENABLED==='true' && typeof env.ACADEMY_AUTH_SECRET==='string' && env.ACADEMY_AUTH_SECRET.length>=48 && !!env.DANINI_DB && !!env.SITE_ORIGIN && !!env.DANINI_TURNSTILE_SITEKEY && !!env.DANINI_TURNSTILE_SECRET && !!env.BREVO_API_KEY && !!env.DANINI_BREVO_SENDER;
  // Explicit invitation-only pilot applies to production AND staging. Never infer
  // permission to register the public from being on the production hostname.
- return !!ready && env.ACADEMY_INVITE_ONLY==='true' && testRecipients(env).length>0;
+ return !!ready && (env.ACADEMY_INVITE_ONLY==='true' && testRecipients(env).length>0 || env.ACADEMY_INVITE_ONLY==='false' && env.ACADEMY_PUBLIC_REGISTRATION_APPROVED==='true' && env.SITE_ORIGIN==='https://daninihub.com');
 }
 function parseCookie(request){const all=request.headers.get('cookie')||'';const pair=all.split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE+'='));const token=pair?.slice(COOKIE.length+1)||'';return HEX.test(token)?token.toLowerCase():null;}
 async function bumpRate(db,keyHash,limit,windowSeconds,now){
@@ -66,7 +66,7 @@ export async function requestLogin(request,env,input){
  const language=input?.language;
  if(email.length>254||!EMAIL.test(email)||!['sr','de'].includes(language))throw err(400,'invalid_input');
  const allowlist=testRecipients(env);
- if(!allowlist.includes(email)){
+ if(env.ACADEMY_INVITE_ONLY==='true'&&!allowlist.includes(email)){
   reportInviteMismatch(env,allowlist,email);
   throw err(403,'test_recipient_only');
  }
@@ -76,6 +76,7 @@ export async function requestLogin(request,env,input){
  await bumpRate(env.DANINI_DB,'academy-login-ip:'+ipHash,5,600,now);
  await bumpRate(env.DANINI_DB,'academy-login-email:'+emailHash,3,900,now);
  await verifyTurnstile(request,env,input?.turnstileToken);
+ if(env.ACADEMY_INVITE_ONLY==='false')await bumpRate(env.DANINI_DB,'academy-public-login-global',90,86400,now);
  const challengeId=crypto.randomUUID();
  // 8 decimal digits, cryptographically random; max 5 verify attempts.
  const random=crypto.getRandomValues(new Uint32Array(1))[0];

@@ -470,7 +470,16 @@ if(root){
   ready:'Prijava je spremna. Samo pozvane e-mail adrese mogu primiti jednokratni kod.',
   pending:'Sačekaj da se učita bezbednosna provera.'
  };
- let pilotLoading=false,pilotReady=false;
+ let pilotLoading=false,pilotReady=false,publicRegistration=false;
+ const purchaseReturn=()=>{const key=new URLSearchParams(location.search).get('purchase'),paths={academy:'akademija/starter-pack/#starter-pack-sandbox',rfq:'business/#rfq-credit-sandbox',autocheck:'auto-check/#autocheck-sandbox'};if(publicRegistration&&Object.hasOwn(paths,key)){location.assign('/'+(de?'de':'sr')+'/'+paths[key]);return true;}return false;};
+ function customerCopy(){
+  if(!publicRegistration)return;
+  $('pilot-login-heading').textContent=de?'Ihr DANINI-Konto':'Vaš DANINI nalog';
+  $('signin').querySelector('.bb-demo-label').textContent=de?'KUNDENKONTO':'KORISNIČKI NALOG';
+  const about=$('signin').querySelector('[data-pilot-access]');if(about)about.textContent=de?'Melden Sie sich mit Ihrer E-Mail-Adresse an.':'Prijavite se svojom e-mail adresom.';
+  pilotCopy.ready=de?'Anmeldung bereit. Sie erhalten einen Einmalcode per E-Mail.':'Prijava je spremna. Dobićete jednokratni kod putem e-maila.';
+ }
+
  function pilotState(text,ready,retry){
   pilotStatus.textContent=text;pilotReady=ready;pilotSubmit.disabled=!ready;pilotRetry.hidden=!retry;
  }
@@ -490,10 +499,10 @@ if(root){
    if(config.enabled!==true||typeof config.siteKey!=='string'||!config.siteKey){
     pilotState(pilotCopy.unavailable,false,true);notice(i18n.unavailable);return;
    }
-   siteKey=config.siteKey;
+   siteKey=config.siteKey;publicRegistration=config.publicRegistration===true;customerCopy();
    const session=await api('session');
    if(session.authenticated){
-    show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);await resumeProjectHandoff();return;
+    if(purchaseReturn())return;show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);await resumeProjectHandoff();return;
    }
    show('signin',true);
    try{await loadTurnstile()}
@@ -622,7 +631,7 @@ if(root){
   event.preventDefault();if(loginBusy)return;
   loginBusy=true;const button=$('verify-form').querySelector('button[type="submit"]');button.disabled=true;
   try{
-   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);await resumeProjectHandoff();
+   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});if(purchaseReturn())return;show('signin',false);show('dashboard',true);await refresh();notice(i18n.ready);await resumeProjectHandoff();
   }catch(error){loginFeedback(error);$('verify-feedback').textContent=$('login-feedback').textContent}
   finally{loginBusy=false;button.disabled=false}
  });

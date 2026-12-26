@@ -4,9 +4,14 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {createHmac}=require('node:crypto');
 const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
-const {sandboxHostPolicy}=require('./hostinger-commerce-qa.cjs');
+const {sandboxHostPolicy,liveProductConfig}=require('./hostinger-commerce-qa.cjs');
 const prefix=(s,p)=>typeof s==='string'&&s.startsWith(p)&&s.length>p.length&&s.length<=200;
 function stageConfig(env,ctx){
+ if(ctx?.production&&env.HOSTINGER_COMMERCE_LIVE_ENABLED==='true'){
+  const live=liveProductConfig(env,ctx,'HOSTINGER_AUTOCHECK','AUTO-CHECK'),token=env.HOSTINGER_AUTOCHECK_OPENROUTER_KEY,identitySecret=env.DANINI_TURNSTILE_SECRET;
+  if(!live||live.config.amount!==2900||env.HOSTINGER_AUTOCHECK_AI_LIVE_APPROVED!=='true'||typeof token!=='string'||!token.startsWith('sk-or-v1-')||token.length<=9||typeof identitySecret!=='string'||identitySecret.length<32)return null;
+  return {...live,candidateCredentials:{token,identitySecret},config:Object.freeze({...live.config,fixtureOnly:false,aiCandidateApproved:true,aiCandidateDeliveryApproved:true,aiCandidateGenerationApproved:true})};
+ }
  const qa=sandboxHostPolicy(env,ctx,STAGING_ORIGIN);
  if(!qa||
   env.HOSTINGER_AUTOCHECK_SANDBOX_ENABLED!=='true'||env.HOSTINGER_AUTOCHECK_SANDBOX_APPROVED!=='true'||

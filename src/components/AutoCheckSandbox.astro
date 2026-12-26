@@ -5,10 +5,10 @@ const { locale } = Astro.props as { locale: Locale };
 const de = locale === "de";
 ---
 <section id="autocheck-sandbox" data-autocheck-sandbox data-locale={locale} hidden aria-labelledby="autocheck-sandbox-title">
- <div class="wrap ac-sandbox-wrap">
-  <p class="ac-sandbox-badge">STRIPE SANDBOX · {de ? "INTERNER TEST" : "INTERNI TEST"}</p>
-  <h2 id="autocheck-sandbox-title">{de ? "AUTO-CHECK: Bestellung und Dossier testen" : "AUTO-CHECK: test narudžbine i dosijea"}</h2>
-  <p>{de ? "Nur fiktive Fahrzeugdaten verwenden. Keine echte Zahlung oder Bestellung. Der Test prüft die sichere Zahlung und PDF-Auslieferung. KI-Kandidaten nur bei gesonderter Testfreigabe." : "Koristi samo izmišljene podatke o vozilu. Nema stvarne naplate ni narudžbine usluge. Test proverava bezbedno plaćanje i PDF isporuku. AI kandidat samo uz zasebno testno odobrenje."}</p>
+ <div class="wrap ac-sandbox-wrap" id="autocheck-purchase">
+  <p class="ac-sandbox-badge" data-live-badge>STRIPE SANDBOX · {de ? "INTERNER TEST" : "INTERNI TEST"}</p>
+  <h2 id="autocheck-sandbox-title" data-live-title>{de ? "AUTO-CHECK: Bestellung und Dossier testen" : "AUTO-CHECK: test narudžbine i dosijea"}</h2>
+  <p data-live-description>{de ? "Nur fiktive Fahrzeugdaten verwenden. Keine echte Zahlung oder Bestellung. Der Test prüft die sichere Zahlung und PDF-Auslieferung. KI-Kandidaten nur bei gesonderter Testfreigabe." : "Koristi samo izmišljene podatke o vozilu. Nema stvarne naplate ni narudžbine usluge. Test proverava bezbedno plaćanje i PDF isporuku. AI kandidat samo uz zasebno testno odobrenje."}</p>
   <p data-status role="status" aria-live="polite"></p>
   <a data-login hidden class="button secondary" href={`/${locale}/akademija/builder/#account`}>{de ? "Mit vorhandenem Testkonto anmelden" : "Prijavi se postojećim testnim nalogom"}</a>
   <div data-history hidden class="ac-actions">
@@ -18,7 +18,7 @@ const de = locale === "de";
   </div>
   <form hidden data-form autocomplete="off">
    <fieldset>
-    <legend>{de ? "Angaben zum fiktiven Kauf" : "Podaci o izmišljenoj kupovini"}</legend>
+    <legend data-live-legend>{de ? "Angaben zum fiktiven Kauf" : "Podaci o izmišljenoj kupovini"}</legend>
     <label>{de ? "Was möchten Sie kaufen?" : "Šta želite da kupite?"}<select name="sector">{sectors.map((sector:any)=><option value={sector.id}>{sector[locale][0]}</option>)}</select></label>
     <fieldset data-parts-fields hidden disabled>
       <legend>{de ? "Teil oder Reifen" : "Deo ili guma"}</legend>
@@ -44,10 +44,11 @@ const de = locale === "de";
    </fieldset>
   </form>
   <div data-order hidden class="ac-order">
-   <h3>{de ? "Mein Testvorgang" : "Moj testni predmet"}</h3>
+   <h3 data-live-order-title>{de ? "Mein Testvorgang" : "Moj testni predmet"}</h3>
    <p>{de ? "Bestellreferenz:" : "Referenca narudžbine:"} <code data-order-id></code></p>
-   <p>{de ? "Testbetrag (kein echtes Geld):" : "Testni iznos (bez stvarnog novca):"} <strong data-order-amount></strong></p>
+   <p><span data-live-price-label>{de ? "Testbetrag (kein echtes Geld):" : "Testni iznos (bez stvarnog novca):"}</span> <strong data-order-amount></strong></p>
    <div class="ac-actions">
+    <label data-live-consent hidden><input type="checkbox" data-consent/> {de?"Ich verlange die sofortige Bereitstellung des digitalen Produkts und bestätige, dass mein Widerrufsrecht bei Beginn der Vertragserfüllung erlischt.":"Zahtevam odmah isporuku digitalnog proizvoda i potvrđujem da pravo na odustanak prestaje početkom izvršenja ugovora."}</label>
     <button data-checkout hidden class="button" type="button">{de ? "Testzahlung öffnen" : "Otvori testno plaćanje"}</button>
     <a data-download hidden class="button" >{de ? "Privates Test-PDF herunterladen" : "Preuzmi privatni testni PDF"}</a>
     <a data-candidate-download hidden class="button">{de ? "Privaten KI-Kandidaten als Test-PDF herunterladen" : "Preuzmi privatni AI kandidat kao testni PDF"}</a>

@@ -1,7 +1,7 @@
 'use strict';
 
 const { createImportOSStore } = require('./importos-store.js');
-const { initializeAcademy } = require('./hostinger-academy-db.cjs');
+const { initializeAcademy, academyTableScope } = require('./hostinger-academy-db.cjs');
 const { stageConfig, createStageDependencies, sendStageResponse } = require('./hostinger-autocheck-stage.cjs');
 const { stageRfqCreditConfig, createRfqCreditStageDependencies } = require('./hostinger-rfq-credit-stage.cjs');
 const { stageStarterPackConfig, createStarterPackStageDependencies } = require('./hostinger-starter-pack-stage.cjs');
@@ -18,15 +18,17 @@ function academyContext(env, hostname) {
   const origin = staging ? ORIGIN : 'https://daninihub.com';
   const recipients = String(staging ? env.MAIL_TEST_RECIPIENT || '' : env.HOSTINGER_ACADEMY_PUBLIC_INVITES || '').split(',').map(v=>v.trim().toLowerCase()).filter(validEmail);
   const secret = staging ? env.ACADEMY_AUTH_SECRET : env.HOSTINGER_ACADEMY_PUBLIC_SECRET;
+  const publicRegistration=!staging && hostname==='daninihub.com' && env.HOSTINGER_COMMERCE_LIVE_ENABLED==='true' && env.HOSTINGER_COMMERCE_PUBLIC_REGISTRATION_APPROVED==='true' && env.HOSTINGER_COMMERCE_LEGAL_APPROVED==='true';
   const enabled = (staging ? env.HOSTINGER_ACADEMY_TEST_ENABLED : env.HOSTINGER_ACADEMY_PUBLIC_ENABLED) === 'true' &&
-    recipients.length > 0 && typeof secret === 'string' && secret.length >= 48 &&
+    (publicRegistration || recipients.length > 0) && typeof secret === 'string' && secret.length >= 48 &&
     (staging || secret !== env.ACADEMY_AUTH_SECRET);
   return {production: !staging, hostname, origin, env: {
     ACADEMY_AUTH_ENABLED: enabled ? 'true' : 'false',
     // RFQ remains off unless separately approved; staging and live are independent.
     ACADEMY_RFQ_ENABLED: (staging ? env.HOSTINGER_RFQ_TEST_ENABLED : env.HOSTINGER_RFQ_PUBLIC_ENABLED) === 'true' ? 'true' : 'false',
     ACADEMY_BUSINESS_PRO_ENABLED: staging && env.HOSTINGER_RFQ_TEST_ENABLED === 'true' && env.HOSTINGER_BUSINESS_PRO_TEST_ENABLED === 'true' ? 'true' : 'false',
-    ACADEMY_INVITE_ONLY: 'true',
+    ACADEMY_INVITE_ONLY: publicRegistration ? 'false' : 'true',
+    ACADEMY_PUBLIC_REGISTRATION_APPROVED: publicRegistration ? 'true':'false',
     ACADEMY_AUTH_SECRET: secret,
     MAIL_TEST_RECIPIENTS: recipients.join(','),
     SITE_ORIGIN: origin,
@@ -45,7 +47,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       ...connectionOptions, connectTimeout: 5000, connectionLimit: 5, queueLimit: 20
     });
     try {
-      return { db: await initializeAcademy(pool, production), pool };
+      return { db: await initializeAcademy(pool, production), pool: academyTableScope(pool,production) };
     } catch (error) {
       await pool.end().catch(() => {});
       throw error;
@@ -72,6 +74,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
         const value = req.get(name);
         if (value) headers.set(name, value);
       }
+      if(typeof req.ip==='string')headers.set('cf-connecting-ip',req.ip);
       const method = req.method === 'HEAD' ? 'GET' : req.method;
       const request = new Request(ctx.origin + req.path, { method, headers, ...(['GET','HEAD'].includes(method) ? {} : {body: req.body}) });
       const { db } = await getConnection(ctx.production);
@@ -107,7 +110,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       return sendStageResponse(res,response);
     } catch(e){if(e.code==='commerce_qa_not_found')return res.sendStatus(404);return res.status(503).json({error:'autocheck_service_unavailable'});}
   };
-  app.all(/^\/api\/academy\/autocheck\/(?:config|orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download|candidate|candidate-pdf|generate-candidate))?)?|webhook)$/, (req,res,next)=>{
+  app.all(/^\/api\/academy\/autocheck\/(?:public-config|config|orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download|candidate|candidate-pdf|generate-candidate))?)?|webhook)$/, (req,res,next)=>{
     const ctx=academyContext(env,req.hostname);
     if(!stageConfig(env,ctx))return res.sendStatus(404);
     const hook=req.path===autoCheckWebhook;
@@ -138,7 +141,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       return sendStageResponse(res,response);
     }catch(e){if(e.code==='commerce_qa_not_found')return res.sendStatus(404);return res.status(503).json({error:'starter_pack_unavailable'});}
   };
-  app.all(/^\/api\/academy\/starter-pack\/(?:config|orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download))?)?|webhook)$/, (req,res,next)=>{
+  app.all(/^\/api\/academy\/starter-pack\/(?:public-config|config|orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download))?)?|webhook)$/, (req,res,next)=>{
     const ctx=academyContext(env,req.hostname);
     if(!stageStarterPackConfig(env,ctx))return res.sendStatus(404);
     const hook=req.path===starterPackWebhook;
@@ -166,7 +169,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       return sendStageResponse(res,await rfqCreditSandboxRoute(request,{...ctx.env,DANINI_DB:db},productDependencies));
     }catch(e){if(e.code==='commerce_qa_not_found')return res.sendStatus(404);return res.status(503).json({error:'rfq_credit_unavailable'});}
   };
-  app.all(/^\/api\/academy\/rfq-credit\/(?:config|run|orders(?:\/[0-9a-f-]{36}(?:\/checkout)?)?|webhook)$/, (req,res,next)=>{
+  app.all(/^\/api\/academy\/rfq-credit\/(?:public-config|config|run|orders(?:\/[0-9a-f-]{36}(?:\/checkout)?)?|webhook)$/, (req,res,next)=>{
     const ctx=academyContext(env,req.hostname);
     if(!stageRfqCreditConfig(env,ctx))return res.sendStatus(404);
     const hook=req.path==='/api/academy/rfq-credit/webhook';

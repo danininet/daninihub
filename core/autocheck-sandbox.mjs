@@ -99,6 +99,14 @@ export function prepareAutoCheckMock(actor,input,ai){
  report.purchasePlan=buyerPurchasePlan(report);
  return {id:randomUUID(),ownerId,mode:'MOCK',status:'prepared',report,coreReference:work.reference};
 }
+// Real personalized preparation: exact buyer inputs, no independent inspection
+// or model claim. The actual validated model questions are reserved/generated
+// separately before any live checkout; no MOCK result is sold.
+export function prepareAutoCheckCommercial(actor,input){
+ const d=prepareAutoCheckMock(actor,input,makeAutoCheckFixtureQuestions(input)),r=d.report;
+ const notice=r.language==='de'?'Mit KI erstellt, Angaben des Kunden nicht unabhängig verifiziert. Kein Gutachten, Rechtsrat oder FIN-Zertifikat.':'Kreirano uz AI, podaci kupca nisu nezavisno provereni. Nije stručni pregled, pravni savet ni VIN sertifikat.';
+ return {...d,mode:'LIVE_DOSSIER',report:{...r,mode:'LIVE_DOSSIER',schema:'autodanini.autocheck.dossier.v1',questions:[],notice}};
+}
 export function prepareMockOrder(actor,draft,config){
  owns(actor,draft);if(draft.mode!=='MOCK'||draft.status!=='prepared'||config?.mode!=='MOCK'||typeof config.account!=='string'||!config.account.startsWith('acct_fixture_')||typeof config.priceId!=='string'||!config.priceId.startsWith('price_fixture_'))fail('mock_only');
  return {...structuredClone(draft),orderId:randomUUID(),sku:'AUTO-CHECK',priceId:config.priceId,account:config.account,amount:2900,currency:'eur',status:'pending',intent:null,eventIds:[],deliveryCount:0};

@@ -5,11 +5,12 @@
  */
 import {authenticate,isConfigured} from './auth.mjs';
 import {sandboxProductPolicy} from '../../core/academy-starter-pack.mjs';
-import {prepareAutoCheckMock,makeAutoCheckFixtureQuestions} from '../../core/autocheck-sandbox.mjs';
+import {prepareAutoCheckMock,makeAutoCheckFixtureQuestions,prepareAutoCheckCommercial} from '../../core/autocheck-sandbox.mjs';
 export const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
 
 const QA_ORIGIN='https://daninihub.com';
 export function sandboxOrigin(config){
+ if(config?.mode==='live'&&config.production===true&&config.liveApproved===true&&config.publicOrigin===QA_ORIGIN&&['ACADEMY-STARTER','RFQ-10','AUTO-CHECK'].includes(config.sku)&&!config.qaOwnerId&&!config.qaActorId)return QA_ORIGIN;
  if(config?.sandboxOrigin===undefined&&config?.qaOwnerId===undefined&&config?.qaActorId===undefined)return STAGING_ORIGIN;
  if(config?.sandboxOrigin===QA_ORIGIN&&uuid.test(config.qaOwnerId||'')&&uuid.test(config.qaActorId||'')&&config.qaOwnerId.toLowerCase()!==config.qaActorId.toLowerCase())return QA_ORIGIN;
  return null;
@@ -31,7 +32,7 @@ function error(status,code){return result({error:code},status);}
 function fail(code,status){throw Object.assign(Error(code),{code,status});}
 const plain=x=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===Object.prototype;
 const exact=(x,keys)=>plain(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-const enabled=(env,c)=>isConfigured(env)&&sandboxOrigin(c)!==null&&env.SITE_ORIGIN===sandboxOrigin(c)&&c?.mode==='sandbox'&&c.production===false&&c.enabled===true&&c.fixtureOnly===true&&c.taxApproved===true&&c.taxMode==='none';
+const enabled=(env,c)=>isConfigured(env)&&sandboxOrigin(c)!==null&&env.SITE_ORIGIN===sandboxOrigin(c)&&((c?.mode==='sandbox'&&c.production===false&&c.fixtureOnly===true)||(c?.mode==='live'&&c.production===true&&c.fixtureOnly===false&&c.aiCandidateGenerationApproved===true))&&c.enabled===true&&c.taxApproved===true&&c.taxMode==='none';
 async function bytes(req,max){
  const len=req.headers.get('content-length');if(len!==null&&(!/^\d+$/.test(len)||Number(len)>max))fail('too_large',413);
  const reader=req.body?.getReader();if(!reader)return Buffer.alloc(0);let n=0;const chunks=[];
@@ -44,33 +45,35 @@ async function json(req,max=15000){
  try{return JSON.parse((await bytes(req,max)).toString('utf8'));}catch(e){if(e.status)throw e;fail('invalid_json',400);}
 }
 function checkSession(session,o){
- if(!session||session.livemode!==false||session.mode!=='payment'||session.status!=='open'||session.payment_status!=='unpaid'||session.currency!=='eur'||session.amount_total!==o.amount||session.automatic_tax?.enabled!==false||session.total_details?.amount_tax!==0||typeof session.id!=='string'||!session.id.startsWith('cs_test_')||session.id.length>200||session.metadata?.order_id!==o.id||session.metadata?.owner_id!==o.ownerId||session.metadata?.sku!==o.sku||(o.sessionId&&session.id!==o.sessionId))fail('checkout_response_invalid',503);
+ const live=o.mode==='live';
+ if(!session||session.livemode!==live||session.mode!=='payment'||session.status!=='open'||session.payment_status!=='unpaid'||session.currency!=='eur'||session.amount_total!==o.amount||session.automatic_tax?.enabled!==false||session.total_details?.amount_tax!==0||typeof session.id!=='string'||!session.id.startsWith(live?'cs_live_':'cs_test_')||session.id.length>200||session.metadata?.order_id!==o.id||session.metadata?.owner_id!==o.ownerId||session.metadata?.sku!==o.sku||(live&&session.metadata?.digital_delivery_consent!=='yes')||(o.sessionId&&session.id!==o.sessionId))fail('checkout_response_invalid',503);
  let url;try{url=new URL(session.url)}catch{fail('checkout_response_invalid',503)}
  // Stripe hosted Checkout serves both /c/pay/ and /g/pay/ (observed
  // provider sandbox). Bind either exact path to the server-verified test
  // session; never allow a redirect to a different Checkout session.
  if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com'||url.port||url.username||url.password||
-   !/^cs_test_[A-Za-z0-9_-]+$/.test(session.id)||
+   !(live?/^cs_live_[A-Za-z0-9_-]+$/:/^cs_test_[A-Za-z0-9_-]+$/).test(session.id)||
    !['/c/pay/'+session.id,'/g/pay/'+session.id].includes(url.pathname))fail('checkout_response_invalid',503);
  return url.href;
 }
 async function checkout(store,client,c,actor,id){
  const o=await store.reserveCheckout(actor,id);
- const p=sandboxProductPolicy(c);if(o.sku!==p.sku||o.amount!==p.amount||o.currency!=='eur')fail('checkout_response_invalid',503);
+ const live=c.mode==='live';const p=sandboxProductPolicy(c);if(o.mode!==c.mode||o.sku!==p.sku||o.amount!==p.amount||o.currency!=='eur')fail('checkout_response_invalid',503);
  const acct=await client.accounts.retrieveCurrent();
- if(acct?.id!==c.account)fail('account_mismatch',503);
+ if(acct?.id!==c.account||(live&&acct.charges_enabled!==true))fail('account_mismatch',503);
  let session;
  if(o.sessionId){session=await client.checkout.sessions.retrieve(o.sessionId);}
  else {
   const price=await client.prices.retrieve(c.priceId);
-  if(price?.id!==c.priceId||price.active!==true||price.livemode!==false||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==o.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==o.sku||price.metadata?.environment!=='sandbox')fail('price_configuration_invalid',503);
-  const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku};
+  if(price?.id!==c.priceId||price.active!==true||price.livemode!==live||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==o.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==o.sku||price.metadata?.environment!==c.mode)fail('price_configuration_invalid',503);
+  const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku,...(live?{digital_delivery_consent:'yes'}:{})};
   const starter=o.sku==='ACADEMY-STARTER',rfq=o.sku==='RFQ-10';
   const page=sandboxOrigin(c)+'/'+o.language+(starter?'/akademija/starter-pack/':rfq?'/business/':'/auto-check/');
   const ref=starter?'starter_pack_order':rfq?'rfq_credit_order':'autocheck_order',anchor=starter?'#starter-pack-sandbox':rfq?'#rfq-credit-sandbox':'#autocheck-sandbox';
   session=await client.checkout.sessions.create({mode:'payment',line_items:[{price:c.priceId,quantity:1}],
    payment_method_types:['card'],automatic_tax:{enabled:false},locale:o.language==='de'?'de':'auto',
    client_reference_id:o.id,metadata,payment_intent_data:{metadata},
+   ...(live?{consent_collection:{terms_of_service:'required'}}:{}),
    success_url:page+'?'+ref+'='+o.id+'&checkout=returned'+(c.qaOwnerId?'&danini_qa=1':'')+anchor,cancel_url:page+'?'+ref+'='+o.id+'&checkout=cancelled'+(c.qaOwnerId?'&danini_qa=1':'')+anchor},
    {idempotencyKey:(starter?'starter-pack-sandbox:':rfq?'rfq-credit-sandbox:':'autocheck-sandbox:')+o.id});
  }
@@ -82,7 +85,7 @@ async function webhook(req,store,client,c){
  const rawBody=await bytes(req,100000),signature=req.headers.get('stripe-signature')||'';
  if(!signature||signature.length>2048)fail('signature_invalid',400);
  let event;try{event=client.webhooks.constructEvent(rawBody,signature,c.signingSecret,300)}catch{fail('signature_invalid',400)}
- if(event.livemode!==false||(event.account!=null&&event.account!==c.account))fail('event_mismatch',400);
+ if(event.livemode!==(c.mode==='live')||(event.account!=null&&event.account!==c.account))fail('event_mismatch',400);
  if(event.type==='checkout.session.completed'){
   const eventSku=event.data?.object?.metadata?.sku;
   if(c.qaActorId&&event.data?.object?.metadata?.owner_id!==c.qaActorId)return result({received:true,ignored:true});
@@ -119,10 +122,16 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
  if(!enabled(env,config)||u.origin!==sandboxOrigin(config)||!path.startsWith(P)||!store||!client)return error(404,'not_found');
  try{
   if(path===P+'webhook'&&method==='POST')return await webhook(req,store,client,config);
+  if(path===P+'public-config'&&method==='GET'){
+   if(config.mode!=='live')return error(404,'not_found');
+   const origin=req.headers.get('origin');if(origin&&origin!==QA_ORIGIN&&origin!=='https://autodanini.de')return error(403,'invalid_origin');
+   const body=await commercialPublicConfig(client,config);
+   return new Response(JSON.stringify(body),{headers:{...headers,...(origin==='https://autodanini.de'?{'access-control-allow-origin':origin,vary:'Origin'}:{})}});
+  }
   if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
   if(method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
   const actor=await sandboxActor(req,env,config);
-  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:'sandbox',fixtureOnly:true,...(config.aiCandidateApproved===true&&config.aiCandidateGenerationApproved===true&&config.aiCandidateDeliveryApproved===true?{candidateGenerationEnabled:true}:{})});
+  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:config.mode,fixtureOnly:config.fixtureOnly,...(config.mode==='live'?{sku:'AUTO-CHECK',amount:config.amount,currency:'eur'}:{}),...(config.aiCandidateApproved===true&&config.aiCandidateGenerationApproved===true&&config.aiCandidateDeliveryApproved===true?{candidateGenerationEnabled:true}:{})});
   if(path===P+'orders'&&method==='GET'){
    if(u.search)return error(400,'invalid_input');
    return result({orders:await store.listRecent(actor)});
@@ -131,7 +140,7 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
    const data=await json(req);
    if(!exact(data,['draftId','input'])||typeof data.draftId!=='string'||!uuid.test(data.draftId)||(!exact(data.input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers'])&&!exact(data.input,['language','listing','sourceUrl','priceCents','travelCents','budgetCents','answers','sector','parts'])))return error(400,'invalid_input');
    const language=data.input.language;
-   let prepared;try{prepared=prepareAutoCheckMock(actor,data.input,makeAutoCheckFixtureQuestions(data.input))}catch{return error(400,'invalid_input');}
+   let prepared;try{prepared=config.mode==='live'?prepareAutoCheckCommercial(actor,data.input):prepareAutoCheckMock(actor,data.input,makeAutoCheckFixtureQuestions(data.input))}catch{return error(400,'invalid_input');}
    const order=await store.create(actor,{...prepared,id:data.draftId,language});return result({order},201);
   }
   const m=path.match(/^\/api\/academy\/autocheck\/orders\/([0-9a-f-]{36})(?:\/(checkout|download|candidate|candidate-pdf|generate-candidate))?$/i);
@@ -139,7 +148,7 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
   const [,id,action]=m;
   if(!action&&method==='GET')return result({order:await store.read(actor,id)});
   if(action==='checkout'&&method==='POST'){
-   if(!exact(await json(req,1000),[]))return error(400,'invalid_input');
+   const consent=await json(req,1000);if(config.mode==='live'?(!exact(consent,['immediateDeliveryConsent'])||consent.immediateDeliveryConsent!==true):!exact(consent,[]))return error(400,'invalid_input');
    return result(await checkout(store,client,config,actor,id));
   }
   if(action==='generate-candidate'&&method==='POST'){
@@ -148,7 +157,7 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
    return result(await store.generateCandidate(actor,id));
   }
   if((action==='candidate'||action==='candidate-pdf')&&method==='GET'){
-   if(config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)return error(404,'not_found');
+   if(config.mode==='live'||config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)return error(404,'not_found');
    if(action==='candidate')return result({result:await store.candidateReview(actor,id)});
    const out=await store.downloadCandidate(actor,id,assets);
    return new Response(out.body,{headers:{...headers,'content-type':out.contentType,'cache-control':out.cacheControl,'content-disposition':out.disposition}});
@@ -161,5 +170,18 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
  }catch(e){return errorResponse(e);}
 }
 
+const publicReady=new WeakMap();
+export async function commercialPublicConfig(client,c){
+ if(c?.mode!=='live'||sandboxOrigin(c)!==QA_ORIGIN||c.enabled!==true)fail('not_found',404);
+ const p=sandboxProductPolicy(c),cached=publicReady.get(client);
+ if(cached&&cached.key===c.priceId&&cached.until>Date.now())return cached.promise;
+ const promise=(async()=>{
+  const [account,price]=await Promise.all([client.accounts.retrieveCurrent(),client.prices.retrieve(c.priceId)]);
+  if(account?.id!==c.account||account.charges_enabled!==true||price?.id!==c.priceId||price.active!==true||price.livemode!==true||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==p.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==p.sku||price.metadata?.environment!=='live')fail('not_found',404);
+  return {enabled:true,mode:'live',sku:p.sku,amount:p.amount,amountCents:p.amount,currency:'eur'};
+ })();
+ publicReady.set(client,{key:c.priceId,until:Date.now()+30000,promise});
+ return promise;
+}
 // Shared signed Stripe checkout primitives; the caller must enforce stage, origin and auth.
 export {checkout as verifiedSandboxCheckout, webhook as verifiedSandboxWebhook, json as sandboxJSON, errorResponse as sandboxErrorResponse};

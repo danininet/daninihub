@@ -12,6 +12,10 @@ const versionId='75b48d2f-6e6e-5a7f-8399-ed1a1789ba47';
 const id=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const fail=code=>{throw Object.assign(Error(code),{code});};
 export function sandboxProductPolicy(config){
+ if(config?.mode==='live'){
+  if(config.production!==true||config.liveApproved!==true||config.taxMode!=='none'||config.taxApproved!==true||!['RFQ-10',STARTER_PACK_SKU,'AUTO-CHECK'].includes(config.sku)||(config.sku==='AUTO-CHECK'&&config.amount!==2900)||!Number.isSafeInteger(config.amount)||config.amount<1||config.amount>100000)fail('sandbox_required');
+  return {sku:config.sku,amount:config.amount};
+ }
  if(config?.sku===undefined||config.sku==='AUTO-CHECK'){
   if(config?.amount!==undefined&&config.amount!==2900)fail('sandbox_required');
   return {sku:'AUTO-CHECK',amount:2900};

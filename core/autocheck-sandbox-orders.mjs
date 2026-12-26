@@ -15,7 +15,7 @@ const nonempty=x=>typeof x==='string'&&x.length>0&&x.length<=200;
 const key=(x,prefix)=>nonempty(x)&&x.startsWith(prefix);
 function requireSandbox(c){
  sandboxProductPolicy(c);
- if(c?.mode!=='sandbox'||c.enabled!==true||c.production!==false||!key(c.account,'acct_')||!key(c.priceId,'price_')||!key(c.signingSecret,'whsec_'))fail('sandbox_required');
+ if(!['sandbox','live'].includes(c?.mode)||c.enabled!==true||c.production!==(c.mode==='live')||!key(c.account,'acct_')||!key(c.priceId,'price_')||!key(c.signingSecret,'whsec_'))fail('sandbox_required');
 }
 const orderTable='academy_autocheck_sandbox_orders', eventTable='academy_autocheck_sandbox_events', candidateTable='academy_autocheck_sandbox_candidates';
 const schema=[
@@ -54,7 +54,7 @@ function parse(r,c){
  const p=sandboxProductPolicy(c);
  if(r.sku!==p.sku)fail('not_found');
  if(r.account_id!==c.account||r.price_id!==c.priceId||Number(r.amount_cents)!==p.amount||r.currency!=='eur')fail('configuration_mismatch');
- return {id:r.id,ownerId:r.owner_user_id,mode:'sandbox',language:r.language,sku:r.sku,account:r.account_id,priceId:r.price_id,amount:Number(r.amount_cents),currency:r.currency,status:r.state,checkoutStartedAt:r.checkout_started_at===null?null:Number(r.checkout_started_at),sessionId:r.session_id,intent:r.intent_id,charge:r.charge_id,deliveryCount:Number(r.delivery_count),report:JSON.parse(r.report_json)};
+ return {id:r.id,ownerId:r.owner_user_id,mode:c.mode,language:r.language,sku:r.sku,account:r.account_id,priceId:r.price_id,amount:Number(r.amount_cents),currency:r.currency,status:r.state,checkoutStartedAt:r.checkout_started_at===null?null:Number(r.checkout_started_at),sessionId:r.session_id,intent:r.intent_id,charge:r.charge_id,deliveryCount:Number(r.delivery_count),report:JSON.parse(r.report_json)};
 }
 async function load(c,id,config,owner,lock=false){
  if(!isId(id))fail('not_found');const sql=select+' WHERE id=?'+(owner?' AND owner_user_id=?':'')+(lock?' FOR UPDATE':'');
@@ -73,18 +73,18 @@ async function verifyRefundProof(client,config,order,{rawBody,signature}){
  if(!Buffer.isBuffer(rawBody)||rawBody.length===0||rawBody.length>100000||typeof signature!=='string'||signature.length===0||signature.length>2048)fail('signature_invalid');
  let event;try{event=client.webhooks.constructEvent(rawBody,signature,config.signingSecret,300)}catch{fail('signature_invalid')}
  const e=event.data?.object;
- if(event.livemode!==false||event.type!=='charge.refunded'||!nonempty(event.id)||(event.account!=null&&event.account!==config.account)||e?.object!=='charge'||e.id!==order.charge||e.payment_intent!==order.intent||e.livemode!==false||e.currency!==order.currency||e.amount!==order.amount||!Number.isSafeInteger(e.amount_refunded)||e.amount_refunded<=0||e.amount_refunded>order.amount)fail('event_mismatch');
+ if(event.livemode!==(config.mode==='live')||event.type!=='charge.refunded'||!nonempty(event.id)||(event.account!=null&&event.account!==config.account)||e?.object!=='charge'||e.id!==order.charge||e.payment_intent!==order.intent||e.livemode!==(config.mode==='live')||e.currency!==order.currency||e.amount!==order.amount||!Number.isSafeInteger(e.amount_refunded)||e.amount_refunded<=0||e.amount_refunded>order.amount)fail('event_mismatch');
  const account=await client.accounts.retrieveCurrent();
  if(account?.id!==config.account)fail('account_mismatch');
  const charge=await client.charges.retrieve(order.charge);
- if(charge?.id!==order.charge||charge.livemode!==false||charge.payment_intent!==order.intent||charge.currency!==order.currency||charge.amount!==order.amount||charge.paid!==true||!Number.isSafeInteger(charge.amount_refunded)||charge.amount_refunded<e.amount_refunded||charge.amount_refunded>order.amount)fail('refund_mismatch');
+ if(charge?.id!==order.charge||charge.livemode!==(config.mode==='live')||charge.payment_intent!==order.intent||charge.currency!==order.currency||charge.amount!==order.amount||charge.paid!==true||!Number.isSafeInteger(charge.amount_refunded)||charge.amount_refunded<e.amount_refunded||charge.amount_refunded>order.amount)fail('refund_mismatch');
  return {id:event.id}; // any proven partial refund revokes conservatively; owner decides policy before live
 }
 const publicStatus=o=>({id:o.id,ownerId:o.ownerId,mode:o.mode,language:o.language,sku:o.sku,amount:o.amount,currency:o.currency,status:o.status,deliveryCount:o.deliveryCount});
 // The candidate is never mixed into report_json or delivered by the fixture PDF.
 const candidateFields=['documents','seller','condition','costs'];
 function candidateFacts(o){
- const r=o.report;if(r.mode!=='MOCK'||r.language!==o.language||!Array.isArray(r.documentation)||r.documentation.length!==4||!Number.isSafeInteger(r.costs?.budgetRemainderCents))fail('invalid_report');
+ const r=o.report;if(!['MOCK','LIVE_DOSSIER'].includes(r.mode)||r.language!==o.language||!Array.isArray(r.documentation)||r.documentation.length!==4||!Number.isSafeInteger(r.costs?.budgetRemainderCents))fail('invalid_report');
  const fields=Object.fromEntries(r.documentation.map(d=>[d.field,d.status]));
  if(Object.keys(fields).length!==4||candidateFields.some(k=>!['unknown','customer_claim'].includes(fields[k])))fail('invalid_report');
  return {language:o.language,fields,budgetOver:r.costs.budgetRemainderCents<0,...(r.category?.id&&r.category.id!=='cars'?{sector:r.category.id}:{})};
@@ -106,7 +106,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    if(product.sku!=='AUTO-CHECK'||config.aiCandidateApproved!==true||typeof candidateProvider?.suggest!=='function')fail('ai_not_configured');
    const owner=principal(actor);
    const reservation=await tx(pool,async c=>{
-    const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');
+    const o=await load(c,id,config,owner,true);if(config.mode==='live'?o.status!=='pending':o.status!=='paid')fail('entitlement_required');
     const existing=await loadCandidate(c,id);if(existing)return {state:existing.state};
     const facts=candidateFacts(o);
     await c.execute('INSERT INTO '+candidateTable+'(order_id,state,updated_at) VALUES (?,?,?)',[id,'reserved',Date.now()]);
@@ -116,7 +116,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    let value;try{value=candidateResult(await candidateProvider.suggest(reservation.facts,owner),reservation.facts.language);}
    catch(e){await tx(pool,async c=>{await load(c,id,config,owner,true);await c.execute('UPDATE '+candidateTable+' SET state=?,result_json=?,updated_at=? WHERE order_id=?',['failed',null,Date.now(),id]);});throw e;}
    return tx(pool,async c=>{
-    const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');
+    const o=await load(c,id,config,owner,true);if(config.mode==='live'?o.status!=='pending':o.status!=='paid')fail('entitlement_required');
     const candidate=await loadCandidate(c,id);if(candidate?.state!=='reserved')fail('candidate_unavailable');
     await c.execute('UPDATE '+candidateTable+' SET state=?,result_json=?,updated_at=? WHERE order_id=?',['complete',JSON.stringify(value),Date.now(),id]);
     return {state:'complete'};
@@ -129,7 +129,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
   },
   // Separate operator sandbox review; never falls back to MOCK or implies real inference.
   async candidateReview(actor,id){
-   if(product.sku!=='AUTO-CHECK'||config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)fail('ai_not_configured');
+   if(config.mode==='live'||product.sku!=='AUTO-CHECK'||config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)fail('ai_not_configured');
    const owner=principal(actor);
    return tx(pool,async c=>{
     const o=await load(c,id,config,owner,true);if(o.status!=='paid')fail('entitlement_required');
@@ -139,7 +139,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    });
   },
   async downloadCandidate(actor,id,assets){
-   if(product.sku!=='AUTO-CHECK'||config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)fail('ai_not_configured');
+   if(config.mode==='live'||product.sku!=='AUTO-CHECK'||config.aiCandidateApproved!==true||config.aiCandidateDeliveryApproved!==true)fail('ai_not_configured');
    const owner=principal(actor);
    // Lock the order through PDF rendering: a previously committed refund denies
    // access, and concurrent refund/render is serialized at the same row.
@@ -155,7 +155,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    const owner=principal(actor);if(prepared?.ownerId!==owner)fail('not_found');
    if(product.sku===STARTER_PACK_SKU){validateStarterPackPrepared(actor,prepared);await readStarterPackZip(config.privateZipPath);}
    else if(product.sku==='RFQ-10')validateRfqCreditPrepared(actor,prepared);
-   else if(prepared.mode!=='MOCK'||prepared.status!=='prepared'||!isId(prepared.id)||!['sr','de'].includes(prepared.language)||prepared.report?.mode!=='MOCK'||prepared.report.schema!=='autodanini.autocheck.mock.v1'||prepared.report.language!==prepared.language||!Array.isArray(prepared.report.documentation)||prepared.report.documentation.length!==4||!Array.isArray(prepared.report.questions))fail('fixture_only');
+   else if(prepared.mode!==(config.mode==='live'?'LIVE_DOSSIER':'MOCK')||prepared.status!=='prepared'||!isId(prepared.id)||!['sr','de'].includes(prepared.language)||prepared.report?.mode!==prepared.mode||prepared.report.schema!==(config.mode==='live'?'autodanini.autocheck.dossier.v1':'autodanini.autocheck.mock.v1')||prepared.report.language!==prepared.language||!Array.isArray(prepared.report.documentation)||prepared.report.documentation.length!==4||!Array.isArray(prepared.report.questions))fail('fixture_only');
    const json=JSON.stringify(prepared.report);if(!json||Buffer.byteLength(json)>120000)fail('invalid_report');
    const id=randomUUID(),now=Date.now(),reportHash=hash(Buffer.from(json,'utf8'));
    // One order per owner + prepared draft, including concurrent button retries.
@@ -171,6 +171,11 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    const owner=principal(actor);
    return tx(pool,async c=>{const o=await load(c,id,config,owner,true);
     if(o.status!=='pending')fail('checkout_unavailable');
+    if(config.mode==='live'&&product.sku==='AUTO-CHECK'){
+     const candidate=await loadCandidate(c,id);
+     if(candidate?.state!=='complete'||!candidate.result_json)fail('candidate_unavailable');
+     candidateResult(JSON.parse(candidate.result_json),o.language);
+    }
     if(o.sessionId)return o;
     const now=Date.now();
     if(o.checkoutStartedAt!==null&&(!Number.isSafeInteger(o.checkoutStartedAt)||now-o.checkoutStartedAt>=23*3600000||o.checkoutStartedAt>now))fail('checkout_reconciliation_required');
@@ -184,7 +189,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    return rows[0]?.id??null;
   },
   async bindCheckout(actor,id,sessionId){
-   const owner=principal(actor);if(!key(sessionId,'cs_test_'))fail('invalid_session');
+   const owner=principal(actor);if(!key(sessionId,config.mode==='live'?'cs_live_':'cs_test_'))fail('invalid_session');
    return tx(pool,async c=>{const o=await load(c,id,config,owner,true);
     if(o.sessionId===sessionId)return {...publicStatus(o),sessionId:o.sessionId};
     if(o.sessionId||o.status!=='pending')fail('session_already_bound');
@@ -208,6 +213,11 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
     if(product.sku===STARTER_PACK_SKU){
      if(o.report?.packageSha!==STARTER_PACK_SHA||o.report?.packageBytes!==STARTER_PACK_BYTES||o.report?.mode!=='STATIC_PACKAGE')fail('package_unavailable');
      return {body:await readStarterPackZip(config.privateZipPath),contentType:'application/zip',cacheControl:'private, no-store',disposition:'attachment; filename="'+STARTER_PACK_FILENAME+'"'};
+    }
+    if(config.mode==='live'){
+     const candidate=await loadCandidate(c,id);if(candidate?.state!=='complete'||!candidate.result_json)fail('candidate_unavailable');
+     const {privateCommercialPdf}=await import('./autocheck-private-pdf.mjs');
+     return privateCommercialPdf(actor,{mode:'LIVE_DOSSIER',orderId:o.id,ownerId:o.ownerId,status:'paid',report:o.report},assets,candidateResult(JSON.parse(candidate.result_json),o.language));
     }
     const {privateMockPdf}=await import('./autocheck-private-pdf.mjs');
     return privateMockPdf(actor,{mode:'MOCK',orderId:o.id,ownerId:o.ownerId,status:'paid',report:o.report},assets);

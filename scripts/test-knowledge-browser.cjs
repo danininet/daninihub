@@ -187,7 +187,9 @@ const path=require('node:path');
    const banner=page.locator('.d-solidarity');
    if(!await banner.isVisible()||await banner.locator('a').getAttribute('href')!=='/'+lang+'/pomoc-baric/')throw Error('Humanitarian banner link missing');
    if(await banner.locator('.d-badge-free,.d-badge-donate').count()!==2)throw Error('Distinct free material and optional donation labels missing');
-   if(await banner.evaluate(el=>el.getBoundingClientRect().top>window.innerHeight))throw Error('Humanitarian banner below initial viewport');
+   const front=page.locator('#product-entry');
+   if(!await front.locator('a[href$="#autocheck-purchase"]').isVisible())throw Error('Direct AUTO-CHECK offer absent from homepage');
+   if(!await banner.evaluate(el=>Boolean(document.querySelector('#product-entry').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)))throw Error('Humanitarian link must follow product choices');
    for(const selector of ['.d-solidarity-photo','.d-visual-photo img','.d-business-photo','.d-academy-image','.d-partner-card img']){
     const imgs=page.locator(selector);
     for(let i=0;i<await imgs.count();i++)await imgs.nth(i).scrollIntoViewIfNeeded();

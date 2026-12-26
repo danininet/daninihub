@@ -10,6 +10,7 @@ const de = locale === "de";
 const business = "/" + locale + "/business/";
 const auto = "/" + locale + "/auto-check/";
 const autoShop = `https://autodanini.de/${locale}/#pakete`;
+const autoCheckOffer = `https://autodanini.de/${locale}/#autocheck-purchase`;
 const sellerTool = "/" + locale + "/wissen/checkliste/#seller-message";
 const academy = "/" + locale + "/akademija/";
 const checklist = "/" + locale + "/wissen/checkliste/";
@@ -28,7 +29,7 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
   description={de ? "Kaufentscheidungen in Deutschland vorbereiten, Kundenanfragen beantworten und Geschäftsideen auf wirtschaftliche Tragfähigkeit prüfen. Digitale Lösungen von DANINI." : "Pripremite odluku o kupovini u Nemačkoj, odgovorite na poslovne upite i proverite isplativost poslovne ideje. Digitalna rešenja DANINI-ja."}>
   <section id="product-entry" class="d-product-entry" aria-label={de?"Produkte und Leistungen":"Proizvodi i usluge"}>
     <div class="wrap d-entry-grid">
-      <a class="d-entry-catalog d-entry-autodanini" href={autoShop}><DaniniIcon name="car" size={27}/><span><strong>AUTO-CHECK · {catalogPrice(locale,"AUTO-CHECK")} ↗</strong><small>{de?"Persönliches Kaufdossier · Fahrzeuge und Maschinen":"Lični dosije kupovine · vozila i mašine"}</small></span><span aria-hidden="true">→</span></a>
+      <a class="d-entry-catalog d-entry-autodanini" href={autoCheckOffer}><DaniniIcon name="car" size={27}/><span><strong>AUTO-CHECK · {catalogPrice(locale,"AUTO-CHECK")} ↗</strong><small>{de?"Persönliches Kaufdossier · Fahrzeuge und Maschinen":"Lični dosije kupovine · vozila i mašine"}</small></span><span aria-hidden="true">→</span></a>
       <a class="d-entry-catalog" href={business+"#rfq-manager"}>
         <DaniniIcon name="business" size={27}/><span><strong>RFQ-10 · {catalogPrice(locale,"RFQ-10")}</strong><small>{de?"10 Geschäftsanfragen und Angebotsentwürfe":"10 poslovnih upita i nacrta ponuda"}</small></span><span aria-hidden="true">→</span>
       </a>
@@ -38,18 +39,6 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
       </a>
     </div>
   </section>
-  <aside class="d-solidarity" aria-label={de?"Humanitäre Hilfe":"Humanitarna pomoć"}>
-  <div class="wrap d-solidarity-grid">
-    <div class="d-solidarity-copy">
-      <div class="d-solidarity-badges"><span class="d-badge-free">{de?"KOSTENLOSE MATERIALIEN":"BESPLATNI MATERIJALI"}</span><span class="d-badge-donate">{de?"FREIWILLIGE SPENDEN":"DOBROVOLJNE DONACIJE"}</span></div>
-      <h2>{de?"DANINI für Barič":"DANINI za Barič"}</h2>
-      <p>{de?"Hilfe finden. Solidarität zeigen. Kostenlose Unterlagen nutzen. Spenden ausschließlich direkt an die offizielle Organisation.":"Pronađi pomoć. Pokaži solidarnost. Preuzmi besplatne materijale. Donacije isključivo direktno zvaničnoj organizaciji."}</p>
-      <a class="d-solidarity-link" href={"/"+locale+"/pomoc-baric/"}>{de?"Hilfe, Spenden & kostenlose PDFs":"Pomoć, donacije i besplatni PDF-ovi"} <span aria-hidden="true">→</span></a>
-      <small>{de?"DANINI sammelt weder Geld noch persönliche Daten.":"DANINI ne prikuplja novac ni lične podatke."}</small>
-    </div>
-    <figure class="d-solidarity-media"><img class="d-solidarity-photo" src="/images/danini-editorial/solidarity.webp" alt="" width="1200" height="800" loading="eager" fetchpriority="high" decoding="async" /><figcaption>{de?"Symbolbild · KI-Illustration":"Simbolična slika · AI ilustracija"}</figcaption></figure>
-  </div>
-  </aside>
   <section class="d-hero" aria-labelledby="danini-home-title">
     <div class="wrap d-hero-grid">
       <div>
@@ -198,6 +187,18 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
       </div>
     </div>
   </section>
+  <aside class="d-solidarity" aria-label={de?"Humanitäre Hilfe":"Humanitarna pomoć"}>
+  <div class="wrap d-solidarity-grid">
+    <div class="d-solidarity-copy">
+      <div class="d-solidarity-badges"><span class="d-badge-free">{de?"KOSTENLOSE MATERIALIEN":"BESPLATNI MATERIJALI"}</span><span class="d-badge-donate">{de?"FREIWILLIGE SPENDEN":"DOBROVOLJNE DONACIJE"}</span></div>
+      <h2>{de?"DANINI für Barič":"DANINI za Barič"}</h2>
+      <p>{de?"Hilfe finden. Solidarität zeigen. Kostenlose Unterlagen nutzen. Spenden ausschließlich direkt an die offizielle Organisation.":"Pronađi pomoć. Pokaži solidarnost. Preuzmi besplatne materijale. Donacije isključivo direktno zvaničnoj organizaciji."}</p>
+      <a class="d-solidarity-link" href={"/"+locale+"/pomoc-baric/"}>{de?"Hilfe, Spenden & kostenlose PDFs":"Pomoć, donacije i besplatni PDF-ovi"} <span aria-hidden="true">→</span></a>
+      <small>{de?"DANINI sammelt weder Geld noch persönliche Daten.":"DANINI ne prikuplja novac ni lične podatke."}</small>
+    </div>
+    <figure class="d-solidarity-media"><img class="d-solidarity-photo" src="/images/danini-editorial/solidarity.webp" alt="" width="1200" height="800" loading="lazy" decoding="async" /><figcaption>{de?"Symbolbild · KI-Illustration":"Simbolična slika · AI ilustracija"}</figcaption></figure>
+  </div>
+  </aside>
 </Base>
 <script>
   import { sellerMessage } from "../lib/seller-message.mjs";

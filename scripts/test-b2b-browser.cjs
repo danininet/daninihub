@@ -77,7 +77,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         const productEntry=page.locator('#product-entry');
         const productLinks=productEntry.locator('a');
         assert.equal(await productLinks.count(),3,locale+' AutoDanini, visible catalog and existing product');
-        assert.equal(await productLinks.nth(0).getAttribute('href'),'https://autodanini.de/'+locale+'/#pakete');
+        assert.equal(await productLinks.nth(0).getAttribute('href'),'https://autodanini.de/'+locale+'/#autocheck-purchase');
         assert.equal(await productLinks.nth(1).getAttribute('href'),'/'+locale+'/business/#rfq-manager');
         assert.ok(await page.locator('.d-hero-catalog[href="/'+locale+'/wissen/produkte/"]').isVisible(),locale+' complete catalogue remains accessible');
         for(const [index,price] of [[0,'29,00'],[1,'19,90'],[2,'24,00']])assert.ok((await productLinks.nth(index).innerText()).includes(price),locale+' approved price visible '+price);

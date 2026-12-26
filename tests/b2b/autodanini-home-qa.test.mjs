@@ -85,8 +85,8 @@ test('DANINI navigation keeps both commercial lines and languages',()=>{
 
 test('DANINI homepage opens one existing tool per visitor goal in DE and SR',()=>{
  const landing=readFileSync('src/components/DaniniLanding.astro','utf8');
- assert.match(landing,/Klarheit vor dem Kauf\. Weniger Aufwand im Büro\. Eine tragfähige Geschäftsidee\./);
- assert.match(landing,/Kupujte promišljeno\. Olakšajte poslovanje\. Razvijte isplativu ideju\./);
+ assert.match(landing,/DANINI Produkte und Werkzeuge/);
+ assert.match(landing,/DANINI proizvodi i alati/);
  assert.match(landing,/const sellerTool = "\/" \+ locale \+ "\/wissen\/checkliste\/#seller-message";/);
  assert.match(landing,/<a href=\{sellerTool\}>/);
   assert.match(landing,/id="pilot-auto-beispiel"/);

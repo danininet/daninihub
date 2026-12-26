@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+const read=p=>readFileSync(p,'utf8');
+test('DANINI Hub links to the independent AutoDanini offering and retains local free tools',()=>{
+ const h=read('src/components/Header.astro'),home=read('src/components/DaniniLanding.astro'),catalog=read('src/pages/[locale]/wissen/produkte/index.astro');
+ assert.match(h,/https:\/\/autodanini\.de\/\$\{locale\}\/\#pakete/);
+ assert.match(h,/home \+ "auto-check\/"/);
+ assert.match(home,/https:\/\/autodanini\.de\/\$\{locale\}\/\#pakete/);
+ assert.match(catalog,/https:\/\/autodanini\.de\/\$\{locale\}\/\#pakete/);
+ assert.ok(catalog.indexOf('id="commercial-overview"')<catalog.indexOf('id="digital-products"'),'priority product lines before free tools');
+ assert.match(catalog,/class="pd-plan-cover"/);
+});
+test('AutoDanini build shows same-language DANINI Hub, Business, Academy and meaningful illustrated cards without live prices',()=>{
+ const temp=mkdtempSync(join(tmpdir(),'brand-bridge-')),out=join(temp,'release');
+ try{
+  execFileSync(process.execPath,['docs/launch/autodanini-de/build.cjs',out,'--release-candidate']);
+  for(const locale of ['sr','de']){
+   const html=read(join(out,locale,'index.html'));
+   assert.ok(html.includes('class="brand-network"'));
+   for(const target of ['','business/','akademija/','wissen/produkte/'])assert.ok(html.includes('href="https://daninihub.com/'+locale+'/'+target+'"'),target);
+   assert.ok(html.includes('href="https://daninihub.com/'+locale+'/auto-check/#auto-dossier-compare"'));
+   assert.ok(html.includes('href="https://daninihub.com/auto/import/#import-plan"'));
+   assert.equal((html.match(/class="product-preview"/g)||[]).length,3);
+   assert.equal((html.match(/class="sector-icon"/g)||[]).length,9);
+   assert.ok(html.includes('noindex,nofollow'));
+   assert.doesNotMatch(html,/(?:29|79|149)\s*€/);
+  }
+ }finally{rmSync(temp,{recursive:true,force:true});}
+});

@@ -17,6 +17,7 @@ const legalLinks = [
   <div class="wrap">
     <div>
       <b>DANINI</b>
+      <p class="footer-auto-link"><a href={`https://autodanini.de/${locale}/`}>AutoDanini ↗</a> · {isDe?"Kaufvorbereitung für Fahrzeuge, Maschinen und Teile":"Priprema kupovine vozila, mašina i delova"}</p>
       <div class="footer-ai-disclosure">
         <a class="ai-disclosure-label" href={`/${locale}/ai-transparenz/`}><span class="ai-mark" aria-hidden="true">AI</span><span>{isDe ? "KI-GESTÜTZT" : "AI KORIŠĆEN"}</span></a>
         <p class="micro">{isDe ? "KI unterstützt die Erstellung und Bearbeitung von DANINI-Inhalten. Der Hinweis ist keine Aussage über eine vollständig automatisierte Dienstleistung." : "AI podržava izradu i obradu DANINI sadržaja. Oznaka ne znači da je usluga potpuno automatizovana."}</p>
@@ -36,4 +37,5 @@ const legalLinks = [
 .ai-disclosure-label:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .ai-mark{display:grid;place-items:center;background:#e7c77f;color:#0b1525;border-radius:5px;width:28px;height:28px;font-size:12px;font-weight:850}
 .footer-ai-disclosure p{margin:8px 0 0;color:#d1dbe8;line-height:1.5}
+.footer-auto-link{color:#d1dbe8;max-width:320px;font-size:.88rem}.footer-auto-link a{color:#f4d36a;font-weight:750;text-decoration:underline}
 </style>

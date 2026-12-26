@@ -133,7 +133,9 @@ for(const lang of ['de','sr']){
  const ids=[...html.matchAll(/data-free-product="([^"]+)"/g)].map(m=>m[1]);
  assert.equal(ids.length,11,'Eleven concrete free tools/materials');
  assert.equal(new Set(ids).size,11);
- assert.ok(html.indexOf('data-free-product=')<html.indexOf('data-catalog-state="planned"'));
+ assert.ok(html.indexOf('id="working-products"')<html.indexOf('data-free-product='));
+ assert.equal((html.match(/data-working-preview="true"/g)||[]).length,4);
+ assert.equal((html.match(/data-working-preview="false"/g)||[]).length,11);
  assert.match(html,/<details[^>]*id="planned"/);
  const liveHome=read(lang+'/index.html');
  assert.ok(liveHome.includes('href="/'+lang+'/wissen/produkte/#digital-products"'),'Home should link directly to real products');
@@ -152,8 +154,16 @@ for(const lang of ['de','sr']){
  for(const [,id,card] of cards){
   assert.ok(card.includes('pd-commercial-result'),'missing product result '+id);
   const href=card.match(/href="(\/[^"#]+)(?:#([^"]+))?"/);assert.ok(href,'missing preview '+id);
-  const target=read(href[1].slice(1)+'index.html');
-  if(href[2])assert.ok(target.includes('id="'+href[2]+'"'),'missing target anchor '+id+' '+href[2]);
+  if(id==='AUTO-IMPORT'){
+   assert.equal(href[1],'/auto/import/');
+   assert.equal(href[2],'import-plan');
+   const target=read('auto/import.html');
+   assert.match(target,/<script type="module" src="\/import-plan\.js"/);
+   assert.match(read('import-plan.js'),/root\.id='import-plan'/);
+  }else{
+   const target=read(href[1].slice(1)+'index.html');
+   if(href[2])assert.ok(target.includes('id="'+href[2]+'"'),'missing target anchor '+id+' '+href[2]);
+  }
  }
 }
 console.log('PASS all 30 product preview destinations and declared anchors');

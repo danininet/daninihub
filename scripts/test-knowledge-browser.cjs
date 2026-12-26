@@ -88,6 +88,7 @@ const path=require('node:path');
       const order=await page.evaluate(()=>document.querySelector('#catalog-status').getBoundingClientRect().top<document.querySelector('#starter-pack').getBoundingClientRect().top&&document.querySelector('#starter-pack').getBoundingClientRect().top<document.querySelector('#available').getBoundingClientRect().top);
       if(!order)throw Error('Prepared Starter Pack not visible before long free-tool catalog');
       if(await page.locator('#planned').evaluate(d=>d.open))throw Error('Planned catalog expanded before explicit selection');
+      if(await page.locator('#working-products [data-working-preview="true"]:visible').count()!==4)throw Error('Working products must be visible without expanding planned products');
       for(const area of ['auto','business','academy']){
        await page.locator('#catalog-areas a[href="#products-'+area+'"]').click();
        if(new URL(page.url()).hash!=='#products-'+area||!await page.locator('#products-'+area).isVisible())throw Error('Area CTA not reachable '+area);
@@ -196,6 +197,25 @@ const path=require('node:path');
      if(res?.status()!==200)throw Error('Route unavailable '+route);
      await page.locator(selector).scrollIntoViewIfNeeded();
      await page.waitForFunction(sel=>{const img=document.querySelector(sel);return img&&img.complete&&img.naturalWidth>0},selector);
+     if(route==='auto-check/'){
+       const compare=page.locator('[data-auto-dossier-compare]');
+       const a=compare.locator('[data-adc-offer="A"]'),b=compare.locator('[data-adc-offer="B"]');
+       for(const [offer,name,price] of [[a,'Golf',8900],[b,'Astra',8600]]){
+        await offer.locator('[name="name"]').fill(name);
+        for(const [key,value] of Object.entries({price,delivery:300,tax:500.25,repair:200.1}))await offer.locator('[name="'+key+'"]').fill(String(value));
+        await offer.locator('[name="accident"]').selectOption('conflicting');
+       }
+       await compare.locator('[data-adc-generate]').click();
+       if(!await compare.locator('[data-adc-output]').isVisible()||!(await compare.locator('[data-adc-rank]').innerText()).includes('300'))throw Error('Two-offer comparison calculation absent');
+       const [download]=await Promise.all([page.waitForEvent('download'),compare.locator('[data-adc-html]').click()]);
+       const document=fs.readFileSync(await download.path(),'utf8');
+       if(!document.includes('Golf')||!document.includes('Astra')||!document.includes('9.600,35'))throw Error('Personalized AutoDossier report incomplete');
+       await b.locator('[name="tax"]').fill('');
+       if(await compare.locator('[data-adc-output]').isVisible())throw Error('Stale comparison result');
+       await compare.locator('[data-adc-generate]').click();
+       if((await compare.locator('[data-adc-rank]').innerText()).includes('300'))throw Error('Unknown costs cannot generate a comparison rank');
+       console.log('PASS AutoDossier comparison, unknown costs, report and reset '+lang+' '+width);
+     }
      if(route==='business/'){
        const check=page.locator('[data-business-check]');
        await check.locator('[data-bc-evaluate]').click();
@@ -233,6 +253,31 @@ const path=require('node:path');
        if(await check.locator('[data-bc-result]').isVisible()||!(await check.locator('[data-bc-notice]').innerText()))throw Error('Incomplete source was not rejected');
        await check.locator('button[type=reset]').click();
        console.log('PASS Business Check local-only diagnostic, inert source, TXT, print/PDF and reset '+lang+' '+width);
+       const audit=page.locator('[data-business-audit]');
+       const auditRow=audit.locator('fieldset').first();
+       await auditRow.locator('[name="name"]').fill('Angebote');
+       for(const [key,value] of Object.entries({count:40,before:30,after:12,rate:30,monthly:25,setup:150}))await auditRow.locator('[name="'+key+'"]').fill(String(value));
+       await auditRow.locator('[name="evidence"]').selectOption('estimate');
+       await audit.locator('[data-audit-run]').click();
+       if(!await audit.locator('[data-audit-result]').isVisible()||!(await audit.locator('[data-audit-output]').innerText()).includes('335'))throw Error('Business Audit calculation missing');
+       const [csv]=await Promise.all([page.waitForEvent('download'),audit.locator('[data-audit-csv]').click()]);
+       if(!fs.readFileSync(await csv.path(),'utf8').includes('335'))throw Error('Business Audit CSV incorrect');
+       const [html]=await Promise.all([page.waitForEvent('download'),audit.locator('[data-audit-html]').click()]);
+       if(!fs.readFileSync(await html.path(),'utf8').includes('Angebote'))throw Error('Business Audit document incorrect');
+       await page.evaluate(()=>{window.print=()=>{window.__auditPrinted=document.documentElement.classList.contains('business-audit-print');window.dispatchEvent(new Event('afterprint'))}});
+       await audit.locator('[data-audit-print]').click();
+       if(!await page.evaluate(()=>window.__auditPrinted))throw Error('Business Audit PDF print gate absent');
+       await page.emulateMedia({media:'print'});
+       await page.evaluate(()=>document.documentElement.classList.add('business-audit-print'));
+       if(await page.locator('.b-hero').isVisible()||await audit.locator('form').isVisible()||!await audit.locator('[data-audit-result]').isVisible())throw Error('Business Audit print isolation failed');
+       const auditPdf=await page.pdf({format:'A4',printBackground:false});
+       if(auditPdf.subarray(0,5).toString()!=='%PDF-')throw Error('Business Audit PDF not generated');
+       await page.evaluate(()=>document.documentElement.classList.remove('business-audit-print'));
+       await page.emulateMedia({media:'screen'});
+       await auditRow.locator('[name="monthly"]').fill('');
+       if(await audit.locator('[data-audit-result]').isVisible())throw Error('Stale Business Audit result');
+       console.log('PASS Business Audit calculation, report, CSV and print PDF '+lang+' '+width);
+
      }
      await page.screenshot({path:path.join(output,'redesign-'+route.replace('/','')+'-'+lang+'-'+width+'.png'),fullPage:false});
    }
@@ -240,6 +285,26 @@ const path=require('node:path');
    await page.close();
    console.log('PASS humanitarian isolation, actual PDF downloads, responsive layout and distinct partner CTAs '+lang+' '+width);
   }
+  const importPage=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
+  const imported=await importPage.goto(base+'/auto/import/',{waitUntil:'domcontentloaded'});
+  if(imported?.status()!==200)throw Error('Legacy import route unavailable');
+  const importForm=importPage.locator('#import-plan form');
+  await importForm.waitFor({state:'visible'});
+  await importForm.locator('.ip-example').click();
+  if(await importForm.locator('[name="transport"]').count()!==1||await importForm.locator('[name="transport"]').inputValue()!=='carrier'||await importForm.locator('[name="doc-transport"]').inputValue()!=='requested')throw Error('Transport method and evidence must be separate input fields');
+  await importForm.locator('[name="item"]').fill('Mini-Bagger <TEST>');
+  await importForm.locator('[type="submit"]').click();
+  const importResult=importPage.locator('#import-plan .ip-result pre');
+  if(!await importResult.isVisible()||!(await importResult.innerText()).includes('18.050,50'))throw Error('Import plan results incorrect: '+await importResult.textContent()+' / '+await importForm.locator('.ip-error').textContent());
+  const [importDoc]=await Promise.all([importPage.waitForEvent('download'),importPage.locator('#import-plan .ip-html').click()]);
+  if(!fs.readFileSync(await importDoc.path(),'utf8').includes('Mini-Bagger &lt;TEST&gt;'))throw Error('Personalized import document missing');
+  await importPage.locator('#language').click();
+  if(await importForm.locator('[name="item"]').inputValue()!=='Mini-Bagger <TEST>'||await importForm.locator('[name="transport"]').inputValue()!=='carrier'||await importForm.locator('[name="doc-transport"]').inputValue()!=='requested')throw Error('Import language lost user draft or transport evidence');
+  await importForm.locator('[type="submit"]').click();
+  const [importTxt]=await Promise.all([importPage.waitForEvent('download'),importPage.locator('#import-plan .ip-txt').click()]);
+  if(!fs.readFileSync(await importTxt.path(),'utf8').includes('Mini-Bagger <TEST>'))throw Error('Import bilingual TXT missing');
+  await importPage.close();
+  console.log('PASS real legacy import route, DE/SR toggle, personalized document downloads');
   console.log('PASS '+checked+' DE/SR knowledge page/viewport combinations');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

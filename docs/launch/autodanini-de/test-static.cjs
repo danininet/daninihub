@@ -5,7 +5,7 @@ const dir=process.argv[2];if(!dir)throw Error('Provide generated output director
 const release=process.argv[3]==='--release-candidate';
 for(const locale of ['sr','de']){
  const page=fs.readFileSync(path.join(dir,locale,'index.html'),'utf8');
- assert.equal((page.match(/<h1>/g)||[]).length,1);assert.equal((page.match(/data-plan=/g)||[]).length,3);assert.equal((page.match(/data-sector=/g)||[]).length,9);
+ assert.equal((page.match(/<h1>/g)||[]).length,1);assert.ok(page.includes('class="ready-offer"'));assert.ok(page.indexOf('id="pakete"')<page.indexOf('id="start"'));assert.ok(page.includes('href="#pakete" class="nav-products"'));assert.equal((page.match(/data-plan=/g)||[]).length,3);assert.equal((page.match(/data-sector=/g)||[]).length,9);
  assert.ok(page.includes('noindex,nofollow')&&page.includes('href="../'+(locale==='sr'?'de':'sr')+'/"'));
  assert.ok(page.includes(locale==='de'?'kein Warenverkauf, kein Lager':'nema prodaje robe ni lagera'));if(release)assert.ok(!page.match(/(?:29|79|149)\s*€/));else for(const price of ['29 €','79 €','149 €+'])assert.ok(page.includes(price));assert.ok(page.indexOf('id="pakete"')<page.indexOf('id="sektori"'));assert.ok(page.includes('id="sample-report"')&&page.includes('id="download-case"'));assert.ok(page.includes('utm_source=autodanini')&&page.includes('https://daninihub.com/'+locale+'/auto-check/'));
  if(release){assert.ok(page.includes('rel="canonical" href="https://autodanini.de/'+locale+'/'));for(const lang of ['de','sr-Latn','x-default'])assert.ok(page.includes('hreflang="'+lang+'"'));}

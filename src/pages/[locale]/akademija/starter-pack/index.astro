@@ -5,20 +5,20 @@ import StarterPackSandbox from "../../../../components/StarterPackSandbox.astro"
 export function getStaticPaths(){return ["de","sr"].map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale as "de"|"sr", de=locale==="de", root="/"+locale+"/";
 const title=de?"AI Business Starter Pack – von der Idee zum überprüfbaren Angebot":"AI Business Starter Pack – od ideje do proverljive poslovne ponude";
-const description=de?"Praxispaket auf Deutsch und Serbisch: Prüfen Sie die Nachfrage, kalkulieren Sie Ihr Angebot und testen Sie Ihre Geschäftsidee vor einer Investition.":"Praktičan paket na srpskom i nemačkom: proverite potražnju, izračunajte isplativost i sastavite ponudu pre nego što uložite novac.";
+const description=de?"Wissen Sie, wer für Ihre Idee bezahlen könnte und ob sich das Angebot rechnet? Entwickeln Sie mit dem Praxispaket eine klare Zielgruppe, ein kalkuliertes Angebot und einen ersten überprüfbaren Verkaufstest.":"Da li znate ko bi platio za vašu ideju i da li vam se ponuda isplati? Uz ovaj praktičan paket definišete kupca, računicu i prvi proverljiv tržišni test, pre ulaganja novca.";
 const visual="/images/danini-editorial/starter-pack-"+locale+".webp";
 const content=de?[
- ["document","14 Arbeitsseiten je Sprache","Die Nische eingrenzen, drei echte Marktsignale belegen, Alternativen vergleichen und ein Angebot definieren."],
- ["business","8 Excel-Arbeitsblätter je Sprache","Arbeitsblätter für Zielgruppe, Markt, Angebot, Kosten, Validierung und KI-Aufgaben. Eigene Zahlen einsetzen."],
- ["academy","9 konkrete KI-Aufgaben je Sprache","KI als Gesprächspartner nutzen, Fragen stellen, Annahmen prüfen und einen klaren Leistungsumfang erarbeiten."],
- ["shield","2 Praxisbeispiele je Sprache","Fiktive DANINI Business- und AutoDanini-Fälle mit nachvollziehbaren Grenzen und Ergebnissen."],
- ["download","Interaktive Offline-Arbeitsblätter","45 Eingabefelder je Sprache; lokal ausfüllen und mit Strg+P als PDF speichern, ohne Datenübertragung."]
+ ["document","Eine klar definierte Zielgruppe","Mit dem 14-seitigen Leitfaden grenzen Sie die Nische ein, prüfen drei Marktsignale und vergleichen Alternativen."],
+ ["business","Eine nachvollziehbare Wirtschaftlichkeitsrechnung","Mit acht Excel-Blättern pro Sprache vergleichen Sie Kosten, Preis und Zeitaufwand anhand Ihrer eigenen Zahlen."],
+ ["academy","Ein Angebot, das Sie erklären können","Neun optionale KI-Aufgaben helfen Ihnen, Annahmen zu hinterfragen und den Leistungsumfang zu bestimmen."],
+ ["shield","Beispiele für konkrete Ergebnisse","Fiktive DANINI Business- und AutoDanini-Fälle mit nachvollziehbaren Grenzen und Ergebnissen."],
+ ["download","Ihr eigener Arbeitsplan","45 Eingabefelder je Sprache; lokal ausfüllen und mit Strg+P als PDF speichern, ohne Datenübertragung."]
 ]:[
- ["document","14 radnih stranica po jeziku","Odredite užu ciljnu grupu, pronađite tri proverljiva signala potražnje, uporedite alternative i oblikujte ponudu."],
- ["business","8 Excel radnih listova po jeziku","Ciljna grupa, tržište, ponuda, troškovi, provera isplativosti i AI zadaci. Unesite svoje podatke."],
- ["academy","9 konkretnih AI zadataka po jeziku","Koristite AI kao sagovornika: postavite pitanja, proverite pretpostavke i jasno odredite obim usluge."],
- ["shield","2 praktična primera po jeziku","Izmišljeni primeri DANINI Business i AutoDanini sa jasnim ograničenjima i rezultatima."],
- ["download","Interaktivni offline radni listovi","45 polja po jeziku. Popunite ih u pregledaču i sačuvajte kao PDF (Ctrl+P), bez slanja podataka."]
+ ["document","Jasno definisana ciljna grupa","Vodič od 14 strana pomaže da odredite kupca, potkrepite tri tržišna signala i uporedite alternative."],
+ ["business","Računica isplativosti","U osam Excel listova po jeziku proveravate koliko vas ponuda košta, koju cenu razmatrate i koliko vremena traži."],
+ ["academy","Ponuda koju možete jasno predstaviti","Devet opcionih AI zadataka pomaže da preispitate pretpostavke i jasno odredite šta nudite kupcu."],
+ ["shield","Primeri konkretnih rezultata","Izmišljeni primeri DANINI Business i AutoDanini sa jasnim ograničenjima i rezultatima."],
+ ["download","Vaš sopstveni radni plan","45 offline polja po jeziku. Popunite ih u pregledaču i sačuvajte kao PDF (Ctrl+P), bez slanja podataka."]
 ];
 const faq=de?[
  ["Für wen ist das Paket?","Für Gründer, Selbstständige und kleine Unternehmen, die eine Idee prüfen möchten, bevor sie Zeit und Geld investieren."],
@@ -39,14 +39,14 @@ const faq=de?[
    <div><a href={root+"wissen/produkte/"} class="sp-crumb">← {de?"Produkte & Leistungen":"Proizvodi i usluge"}</a><p class="sp-eyebrow">DANINI / {de?"AKADEMIE":"AKADEMIJA"}</p><h1>{title}</h1><p class="sp-lead">{description}</p>
    <div class="sp-tags"><span>DE + SR</span><span>PDF · XLSX · HTML</span><span>{de?"Einmaliges Paket":"Jednokratni paket"}</span></div>
    <p class="sp-included">{de?"2 PDF-Leitfäden, 2 Excel-Arbeitsmappen, 2 interaktive HTML-Arbeitsblätter und eine Startanleitung.":"2 PDF vodiča, 2 Excel radne sveske, 2 interaktivna HTML obrasca i uputstvo za početak rada."}</p>
-   <a class="sp-btn" href="#paket">{de?"Paket im Detail ansehen":"Pogledajte sadržaj paketa"} ↓</a>
+   <a class="sp-btn" href="#paket">{de?"Sehen, was Sie erreichen":"Pogledajte šta dobijate"} ↓</a>
    <a class="sp-outline" href={root+"akademija/builder/"}>{de?"Kostenlose Übung starten":"Pokrenite besplatnu vežbu"} →</a>
    <p class="sp-gate">{de?"Inhalte fertig. Noch nicht bestellbar, bis die automatische digitale Lieferung geprüft ist.":"Sadržaj je završen. Kupovina još nije dostupna dok ne potvrdimo automatsku isporuku."}</p></div>
    <figure><img src={visual} width="1260" height="820" alt={de?"Original-Titelblatt und Beispiel der Kalkulationsseite des Starter Packs":"Originalna naslovnica i primer stranice za računicu Starter Pack-a"}/><figcaption>{de?"Originaler Produktinhalt. Mit KI erstellt.":"Originalni sadržaj proizvoda. Kreirano uz AI."}</figcaption></figure>
  </div></section>
- <section class="sp-section" id="paket"><div class="wrap"><p class="sp-eyebrow">{de?"LIEFERUMFANG":"SADRŽAJ PAKETA"}</p><h2>{de?"Konkrete Werkzeuge statt allgemeiner KI-Theorie.":"Konkretni alati umesto opšte AI teorije."}</h2><div class="sp-cards">{content.map(([icon,h,b])=><article><DaniniIcon name={icon} size={30}/><h3>{h}</h3><p>{b}</p></article>)}</div></div></section>
+ <section class="sp-section" id="paket"><div class="wrap"><p class="sp-eyebrow">{de?"LIEFERUMFANG":"SADRŽAJ PAKETA"}</p><h2>{de?"Was Sie am Ende in der Hand haben.":"Rezultati koje ćete imati na kraju rada."}</h2><div class="sp-cards">{content.map(([icon,h,b])=><article><DaniniIcon name={icon} size={30}/><h3>{h}</h3><p>{b}</p></article>)}</div></div></section>
  <section class="sp-section sp-case"><div class="wrap sp-grid"><div><p class="sp-eyebrow">{de?"PRAXISBEISPIEL":"PRAKTIČAN PRIMER"}</p><h2>{de?"Ist mein Angebot wirtschaftlich?":"Da li moja ponuda ima ekonomskog smisla?"}</h2><p>{de?"Im mitgelieferten Kalkulator können Sie Ihre eigenen Werte testen. Beispielzahlen, keine DANINI-Preise und keine Prognose.":"U priloženom kalkulatoru proverite računicu koristeći svoje podatke. Ovo je obrazovni primer, ne DANINI cena niti prognoza."}</p></div><div class="sp-numbers"><div><span>{de?"Beispielpreis":"Primer cene"}</span><strong>40 €</strong></div><div><span>{de?"Direkte Kosten":"Direktni trošak"}</span><strong>4 €</strong></div><div><span>{de?"Zeitwert":"Vrednost vremena"}</span><strong>25 €</strong></div><div class="sp-highlight"><span>{de?"Beitrag nach Kosten und Zeitaufwand":"Iznos posle troškova i vrednosti rada"}</span><strong>11 €</strong></div></div></div></section>
- <section class="sp-section sp-faq"><div class="wrap"><h2>{de?"Häufige Fragen":"Česta pitanja"}</h2>{faq.map(([q,a])=><details><summary>{q}</summary><p>{a}</p></details>)}<a class="sp-btn" href={root+"akademija/builder/"}>{de?"Jetzt kostenlos ausprobieren":"Isprobajte besplatnu vežbu"} →</a><a class="sp-outline" href={root+"akademija/"}>{de?"Drei kostenlose Lektionen":"Tri besplatne lekcije"} →</a></div></section>
+ <section class="sp-section sp-faq"><div class="wrap"><h2>{de?"Häufige Fragen":"Česta pitanja"}</h2>{faq.map(([q,a])=><details><summary>{q}</summary><p>{a}</p></details>)}<a class="sp-btn" href={root+"akademija/builder/"}>{de?"Jetzt kostenlos ausprobieren":"Isprobajte besplatnu vežbu"} →</a><a class="sp-outline" href={root+"akademija/"}>{de?"Sechs kostenlose Lektionen":"Šest besplatnih lekcija"} →</a></div></section>
  <StarterPackSandbox locale={locale}/>
 </Base>
 <style>

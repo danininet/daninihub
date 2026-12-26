@@ -1,4 +1,5 @@
 ---
+import TenderCaseMatrix from "./TenderCaseMatrix.astro";
 import type { Locale } from "../lib/content";
 import { tenderCriteria } from "../lib/tender-quick-audit.mjs";
 const { locale } = Astro.props as { locale: Locale };
@@ -58,6 +59,7 @@ const options = [
       </div>
       <noscript>{de?"Für die lokale Auswertung ist JavaScript erforderlich.":"Za lokalnu procenu potreban je JavaScript."}</noscript>
     </div>
+    <TenderCaseMatrix locale={locale}/>
     <aside class="tqa-more">
       <div><h3>{de?"Wie sieht die Vorbereitung in der Praxis aus?":"Kako izgleda priprema konkretnog tendera?"}</h3><p>{de?"Der achtseitige Beispielbericht (fiktiver Fall, auf Serbisch) zeigt eine Anforderungsmatrix, eine Liste fehlender Nachweise und einen Fragenentwurf. Individuelle Analysen und automatische Benachrichtigungen sind noch nicht bestellbar.":"Osmostranični primer izveštaja na izmišljenom slučaju prikazuje pregled zahteva, nedostajućih dokaza i nacrt pitanja za naručioca. Individualne analize i automatska obaveštenja još nisu dostupni za kupovinu."}</p></div>
       <div class="tqa-more-links"><a href="/sr/wissen/javne-nabavke-nemacka-balkan-vodic/demo.pdf" hreflang="sr">{de?"Beispielbericht (SR, 8 Seiten) öffnen":"Otvori primer PDF izveštaja (8 strana)"}</a><a href="/sr/wissen/javne-nabavke-nemacka-balkan-vodic/" hreflang="sr">{de?"Vollständigen Leitfaden (SR) lesen":"Pročitaj vodič za javne nabavke"}</a></div>

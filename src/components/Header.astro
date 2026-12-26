@@ -21,12 +21,13 @@ const navItems = [
   { href: home + "wissen/produkte/", label: isDe ? "Produkte & Leistungen" : "Proizvodi i usluge", active: slug === "wissen/produkte" },
   { href: home + "akademija/", label: isDe ? "DANINI Akademie" : "DANINI Akademija", active: slug === "akademija" },
   { href: home + "business/", label: "DANINI Business", active: slug === "business" },
-  { href: home + "auto-check/", label: "AutoDanini", active: slug === "auto-check" },
+  { href: `https://autodanini.de/${locale}/#pakete`, label: "AutoDanini ↗", active: false },
   { href: home + "wissen/", label: isDe ? "Wissen & Ratgeber" : "Vodiči i saveti", active: slug.startsWith("wissen") && !["wissen/produkte", "wissen/partner"].includes(slug) },
   { href: home + "wissen/partner/", label: isDe ? "Partner" : "Saradnja", active: slug === "wissen/partner" },
   { href: home + "akademija/builder/#account", label: isDe ? "Mein DANINI" : "Moj DANINI", active: slug === "akademija/builder" }
 ];
 const secondaryItems = [
+  { href: home + "auto-check/", label: isDe ? "Kaufvorbereitung (Werkzeug)" : "Priprema kupovine (alat)", active: slug === "auto-check" },
   { href: home + (isDe ? "danini-methode/" : "danini-metoda/"), label: isDe ? "Unsere Methode" : "Naša metoda", active: ["danini-methode", "danini-metoda"].includes(slug) },
   { href: home + (isDe ? "ueber-danini/" : "o-danini/"), label: isDe ? "Über DANINI" : "O DANINI", active: ["ueber-danini", "o-danini"].includes(slug) },
   { href: home + "#kontakt", label: "Kontakt", active: false }

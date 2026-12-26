@@ -44,7 +44,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         if (locale === "de") {
           const rootResponse = await page.goto("http://127.0.0.1:4321/",{waitUntil:"networkidle"});
           assert.equal(rootResponse.status(),200,"root URL HTTP 200");
-          assert.match(await page.locator("main h1").innerText(),/Besser entscheiden\. Digital arbeiten\. KI verstehen\./,"root URL DANINI umbrella brand");
+          assert.match(await page.locator("main h1").innerText(),/Klarheit vor dem Kauf\. Weniger Aufwand im Büro\. Eine tragfähige Geschäftsidee\./,"root URL DANINI umbrella brand");
         }
         const brandResponse = await page.goto(base, { waitUntil: "networkidle" });
         assert.equal(brandResponse.status(), 200, locale + " brand HTTP 200");
@@ -74,9 +74,12 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.ok(home.businessLink && home.autoLink, locale + " business/auto choice");
         const productEntry=page.locator('#product-entry');
         const productLinks=productEntry.locator('a');
-        assert.equal(await productLinks.count(),2,locale+' visible catalog and existing product');
-        assert.equal(await productLinks.nth(0).getAttribute('href'),'/'+locale+'/wissen/produkte/');
-        assert.equal(await productLinks.nth(1).getAttribute('href'),'/'+locale+'/akademija/starter-pack/');
+        assert.equal(await productLinks.count(),3,locale+' AutoDanini, visible catalog and existing product');
+        assert.equal(await productLinks.nth(0).getAttribute('href'),'https://autodanini.de/'+locale+'/#pakete');
+        assert.equal(await productLinks.nth(1).getAttribute('href'),'/'+locale+'/wissen/produkte/');
+        assert.equal(await productLinks.nth(2).getAttribute('href'),'/'+locale+'/akademija/starter-pack/');
+        for(const link of await productLinks.all())assert.ok(await link.isVisible(),locale+' visible product destination');
+        assert.equal(await page.locator('header .business-nav a[href="https://autodanini.de/'+locale+'/#pakete"]').count(),1);
         assert.ok(await productEntry.evaluate(el=>el.getBoundingClientRect().top<window.innerHeight),locale+' product entry appears immediately');
         assert.ok(await page.locator('.nav-products').isVisible(),locale+' conspicuous products and services navigation');
         assert.match(await productEntry.locator('.d-entry-status').innerText(),locale==='de'?/Bestellung noch nicht möglich/:/kupovina još nije aktivna/);

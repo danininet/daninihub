@@ -40,6 +40,18 @@ const de=locale==="de";
 <button type="button" data-rfq-pdf disabled>{de?"PDF herunterladen":"Preuzmi PDF"}</button>
 <img data-rfq-logo src={daniniBrandLogo} alt="" hidden/>
 <p data-rfq-pdf-status role="status"></p>
+<section class="pro-worklist" data-pro-worklist hidden aria-labelledby="pro-worklist-title">
+<h4 id="pro-worklist-title">{de?"Business Pro · RFQ-Arbeitsliste":"Business Pro · Radna lista upita"}</h4>
+<p>{de?"Nur gespeicherte Vorgänge. Der nächste Schritt wird aus vorhandenen Angaben abgeleitet. Keine Versand-, Zahlungs- oder Auftragsbestätigung.":"Samo sačuvani predmeti. Naredni korak se određuje prema unetim podacima. Nije potvrda slanja, naplate ni narudžbine."}</p>
+<div class="pro-filters">
+<label>{de?"Suche nach Artikel, Lieferort oder Vorgang":"Traži po artiklu, mestu isporuke ili predmetu"}<input type="search" data-pro-query maxlength="100" autocomplete="off"/></label>
+<label>{de?"Nächster Schritt":"Naredni korak"}<select data-pro-filter></select></label>
+</div>
+<p role="status" data-pro-count></p>
+<div data-pro-rows class="pro-rows"></div>
+<div class="pro-actions"><button type="button" data-pro-csv>{de?"Filtrierte Liste als CSV":"Izvezi filtriranu listu u CSV"}</button><button type="button" data-pro-html>{de?"Liste zum Drucken speichern":"Sačuvaj listu za štampu"}</button></div>
+<small>{de?"Exportdateien enthalten Ihre Eingaben: vertraulich aufbewahren. Nicht gespeicherte Änderungen sind nicht enthalten.":"Izvezene datoteke sadrže vaše unose: čuvajte ih poverljivo. Nesačuvane izmene nisu uključene."}</small>
+</section>
 </div>
 <p data-rfq-status role="status"></p>
 </section>
@@ -49,6 +61,7 @@ const de=locale==="de";
 </div></section>
 <script>
 import {offerDraft} from "../lib/offer-draft.mjs";
+import {buildWorklist,filterWorklist,labelsFor,renderWorklistCsv,renderWorklistHtml,WORKLIST_STATES} from "../lib/business-pro-worklist.mjs";
 for(const root of document.querySelectorAll<HTMLElement>("[data-offer-tool]")){
 const service=root.querySelector<HTMLTextAreaElement>("[data-service]")!;
 const quantity=root.querySelector<HTMLInputElement>("[data-quantity]")!;
@@ -86,6 +99,59 @@ type Fields={language:"de"|"sr";service:string;quantity:string;unit:string;extra
 type RfqCase={id:string;updatedAt:number;fields:Fields};
 let records:RfqCase[]=[];
 let selectedId="", pendingId="", savedSnapshot="", busy=false, authenticated=false;
+let proEnabled=false;
+const pro=workspace.querySelector<HTMLElement>("[data-pro-worklist]")!;
+const proQuery=pro.querySelector<HTMLInputElement>("[data-pro-query]")!;
+const proFilter=pro.querySelector("[data-pro-filter]") as unknown as HTMLSelectElement;
+const proRows=pro.querySelector<HTMLElement>("[data-pro-rows]")!;
+const proCount=pro.querySelector<HTMLElement>("[data-pro-count]")!;
+const proCsv=pro.querySelector<HTMLButtonElement>("[data-pro-csv]")!;
+const proHtml=pro.querySelector<HTMLButtonElement>("[data-pro-html]")!;
+const proLabels=labelsFor(language);
+for(const value of ["",...WORKLIST_STATES]){
+ const option=document.createElement("option");option.value=value;
+ option.textContent=value?proLabels.states[value as keyof typeof proLabels.states]:proLabels.all;
+ proFilter.appendChild(option);
+}
+function proList(){return filterWorklist(buildWorklist(records,language),{query:proQuery.value,state:proFilter.value});}
+function refreshPro(){
+ pro.hidden=!authenticated||!proEnabled;
+ proRows.replaceChildren();
+ if(pro.hidden){proQuery.value="";proFilter.value="";proCount.textContent="";return;}
+ const list=proList();
+ proCount.textContent=proLabels.count+": "+list.length+" / "+records.length;
+ proCsv.disabled=proHtml.disabled=!list.length||busy;
+ if(!list.length){const p=document.createElement("p");p.textContent=proLabels.empty;proRows.appendChild(p);return;}
+ for(const item of list){
+  const card=document.createElement("article");card.className="pro-card";
+  const h=document.createElement("h5");h.textContent=item.fields.service||tr("Artikel / Leistung fehlt","Nedostaje artikal / usluga");card.appendChild(h);
+  const state=document.createElement("p");state.className="pro-state";state.textContent=proLabels.states[item.state as keyof typeof proLabels.states];card.appendChild(state);
+  const dl=document.createElement("dl");
+  const add=(name:string,value:string)=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=name;dd.textContent=value||"—";dl.appendChild(dt);dl.appendChild(dd);};
+  add(tr("Menge","Količina"),item.fields.quantity);
+  add(tr("Lieferort","Mesto isporuke"),item.fields.destination);
+  add(tr("Wunschtermin (nicht bestätigt)","Željeni rok (nije potvrđen)"),item.fields.requestedDate);
+  add(tr("Nettoentwurf","Nacrt bez PDV-a"),item.total||"—");
+  add(tr("Offene Angaben","Nedostajući podaci"),item.missing.map((key:string)=>proLabels.fields[key as keyof typeof proLabels.fields]).join("; "));
+  add(tr("Zuletzt gespeichert","Poslednje čuvanje"),new Date(item.updatedAt).toLocaleString(german?"de-DE":"sr-Latn"));
+  card.appendChild(dl);
+  const open=document.createElement("button");open.type="button";open.textContent=proLabels.open;open.disabled=busy;
+  open.addEventListener("click",()=>{if(!authenticated||!proEnabled||busy||!allowDiscard())return;const record=records.find(x=>x.id===item.id);if(!record)return;loadRecord(record);rfqStatus.textContent="";service.focus();});card.appendChild(open);
+  proRows.appendChild(card);
+ }
+}
+function exportPro(ext:"csv"|"html"){
+ if(!authenticated||!proEnabled||busy)return;
+ const list=proList();if(!list.length)return;
+ const text=ext==="csv"?renderWorklistCsv(list,language):renderWorklistHtml(list,language);
+ const url=URL.createObjectURL(new Blob([text],{type:ext==="csv"?"text/csv;charset=utf-8":"text/html;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="DANINI-BusinessPro-"+language.toUpperCase()+"."+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+proQuery.addEventListener("input",refreshPro);
+proFilter.addEventListener("change",refreshPro);
+proCsv.addEventListener("click",()=>exportPro("csv"));
+proHtml.addEventListener("click",()=>exportPro("html"));
+
 function payload():Fields{return {language,service:service.value.trim(),quantity:quantity.value.trim(),unit:unit.value.trim(),extra:extra.value.trim(),destination:destination.value.trim(),requestedDate:requestedDate.value.trim()};}
 function snapshot(){const fields=payload();return JSON.stringify([fields.service,fields.quantity,fields.unit,fields.extra,fields.destination,fields.requestedDate]);}
 function rfqButtons(){
@@ -94,6 +160,7 @@ function rfqButtons(){
  rfqJson.disabled=busy||!authenticated||copy.disabled;
  rfqPdf.disabled=pdfBusy||busy||!authenticated||copy.disabled;
  rfqList.disabled=rfqNew.disabled=busy||!authenticated;
+ if(proEnabled)refreshPro();
 }
 function setBusy(value:boolean){busy=value;for(const field of Object.values(inputs))field.disabled=value;example.disabled=value||hasInput();rfqButtons();}
 function refreshOptions(){
@@ -106,6 +173,7 @@ function refreshOptions(){
  }
  rfqList.replaceChildren(...options);
  rfqList.value=selectedId;
+ refreshPro();
 }
 function loadRecord(item?:RfqCase){
  for(const [key,field] of Object.entries(inputs))field.value=item?item.fields[key as keyof typeof inputs]:key==="extra"?"0":"";
@@ -115,13 +183,13 @@ function allowDiscard(){return snapshot()===savedSnapshot||confirm(tr("Nicht ges
 async function rfqRequest(path="",method="GET",body?:Fields){
  const response=await fetch("/api/academy/rfq"+path,{method,credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(8000),headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});
  if(!response.ok)throw Object.assign(new Error("rfq_request_failed"),{status:response.status});
- return await response.json() as {cases?:RfqCase[];case?:RfqCase;deleted?:boolean};
+ return await response.json() as {cases?:RfqCase[];case?:RfqCase;deleted?:boolean;capabilities?:{businessPro?:boolean}};
 }
 function handleRfqError(error:unknown){
  const code=(error as {status?:number})?.status;
  if(code===401||code===404){
   pdfStatus.replaceChildren();
-  authenticated=false;records=[];selectedId="";pendingId="";refreshOptions();rfqControls.hidden=true;rfqLogin.hidden=code!==401;workspace.hidden=code===404;rfqButtons();
+  authenticated=false;proEnabled=false;records=[];selectedId="";pendingId="";refreshOptions();rfqControls.hidden=true;rfqLogin.hidden=code!==401;workspace.hidden=code===404;rfqButtons();
  }
  rfqStatus.textContent=code===409?tr("Vorgangslimit erreicht oder Konflikt. Es wurde nichts gespeichert.","Dostignut limit ili konflikt. Ništa nije sačuvano."):tr("Aktion nicht bestätigt. Bitte erneut versuchen.","Radnja nije potvrđena. Pokušajte ponovo.");
 }
@@ -129,7 +197,7 @@ async function initializeRfq(){
  try{
   const result=await rfqRequest();
   if(!Array.isArray(result.cases))return;
-  records=result.cases;authenticated=true;workspace.hidden=false;rfqControls.hidden=false;refreshOptions();rfqButtons();
+  records=result.cases;authenticated=true;proEnabled=result.capabilities?.businessPro===true;workspace.hidden=false;rfqControls.hidden=false;refreshOptions();rfqButtons();
  }catch(error){if((error as {status?:number})?.status===401){workspace.hidden=false;rfqLogin.hidden=false;}}
 }
 rfqList.addEventListener("change",()=>{const id=rfqList.value;if(!allowDiscard()){rfqList.value=selectedId;return;}loadRecord(records.find(x=>x.id===id));rfqStatus.textContent="";});
@@ -234,5 +302,6 @@ if(new URLSearchParams(location.search).get("rfq")==="1") void initializeRfq();
 .offer-section button{font:inherit;padding:12px;margin:4px;border:1px solid #07584f;border-radius:8px;background:#07584f;color:white;cursor:pointer}
 .offer-section button:disabled{background:#e5edf2;border-color:#a4b7c4;color:#405469;cursor:not-allowed}.offer-section :is(input,textarea,button):focus-visible{outline:3px solid #146ba2;outline-offset:3px}
 [data-rfq-workspace]{margin-top:24px;padding:clamp(16px,3vw,28px);background:#fff;border:1px solid #cad7e2;border-radius:16px}[data-rfq-workspace][hidden],[data-rfq-controls][hidden],[data-rfq-login][hidden]{display:none!important}
+.pro-worklist{margin:26px 0 0;padding-top:22px;border-top:2px solid #c6d6e0}.pro-worklist[hidden]{display:none!important}.pro-worklist h4{font-size:1.25rem;color:#153a4a}.pro-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.pro-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}.pro-card{padding:16px;background:#f0f5f8;border:1px solid #acc1cd;border-radius:12px;min-width:0;overflow-wrap:anywhere}.pro-card h5{margin:0 0 8px;color:#142b43;font-size:1.07rem}.pro-state{font-weight:750;color:#164b51}.pro-card dl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}.pro-card dt{font-weight:650;color:#354b5c}.pro-card dd{margin:0}.pro-actions{display:flex;flex-wrap:wrap;margin-top:12px}@media(max-width:680px){.pro-filters{grid-template-columns:1fr}}
 [data-total]{font-size:1.6rem}@media(max-width:680px){[data-offer-tool]{grid-template-columns:minmax(0,1fr)}}
 </style>

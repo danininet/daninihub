@@ -1,0 +1,9 @@
+{
+  "batch": "fictional-dec26-inbox",
+  "signals": [
+    {"source":"inbound","reference":"request-A","asOf":"2026-12-26","published":"2026-12-25","deadline":"2027-01-03","kind":"buyer_request","need":"specific","intent":"direct_paid","fit":"direct","channel":"inbound_consent"},
+    {"source":"inbound","reference":"request-B","asOf":"2026-12-26","published":"2026-12-26","deadline":null,"kind":"buyer_request","need":"general","intent":"unconfirmed","fit":"possible","channel":"unknown"},
+    {"source":"official_portal","reference":"request-C","asOf":"2026-12-26","published":"2026-12-20","deadline":"2026-12-25","kind":"buyer_request","need":"specific","intent":"related_purchase","fit":"possible","channel":"official"},
+    {"source":"inbound","reference":"request-A","asOf":"2026-12-26","published":"2026-12-25","deadline":"2027-01-03","kind":"buyer_request","need":"specific","intent":"direct_paid","fit":"direct","channel":"inbound_consent"}
+  ]
+}

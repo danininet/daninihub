@@ -4,9 +4,9 @@ const {locale}=Astro.props as {locale:Locale};
 const de=locale==="de";
 ---
 <section id="rfq-credit-sandbox" data-rfq-credit-sandbox data-locale={locale} hidden aria-labelledby="rfq-credit-title">
- <p class="badge">STRIPE SANDBOX · {de?"INTERNER TEST":"INTERNI TEST"}</p>
+ <p class="badge" data-credit-live-badge>STRIPE SANDBOX · {de?"INTERNER TEST":"INTERNI TEST"}</p>
  <h3 id="rfq-credit-title">{de?"RFQ Manager · 10 weitere Anfragen":"RFQ Manager · 10 dodatnih upita"}</h3>
- <p>{de?"Nur erfundene Daten verwenden. Kein echtes Geld. Nach bestätigter Testzahlung erhalten Sie zehn zusätzliche Vorgänge; Rückfragen ohne Preis verbrauchen kein Guthaben.":"Koristite samo izmišljene podatke. Bez pravog novca. Posle potvrđene testne uplate dobijate deset dodatnih upita; potpitanja bez cene ne troše kredite."}</p>
+ <p data-credit-live-description>{de?"Nur erfundene Daten verwenden. Kein echtes Geld. Nach bestätigter Testzahlung erhalten Sie zehn zusätzliche Vorgänge; Rückfragen ohne Preis verbrauchen kein Guthaben.":"Koristite samo izmišljene podatke. Bez pravog novca. Posle potvrđene testne uplate dobijate deset dodatnih upita; potpitanja bez cene ne troše kredite."}</p>
  <p data-credit-status role="status" aria-live="polite"></p>
  <a data-credit-login hidden href={`/${locale}/akademija/builder/#account`}>{de?"Mit dem Testkonto anmelden":"Prijavite se testnim nalogom"}</a>
  <div data-credit-controls hidden>
@@ -14,6 +14,7 @@ const de=locale==="de";
   <label>{de?"Vorherige Bestellung":"Postojeća porudžbina"}<select data-credit-history><option value="">{de?"Neue Bestellung":"Nova porudžbina"}</option></select></label>
   <button type="button" data-credit-prepare>{de?"Neue Testbestellung · 10 Vorgänge":"Nova testna porudžbina · 10 upita"}</button>
   <p data-credit-order hidden>{de?"Bestellreferenz:":"Referenca porudžbine:"} <code data-credit-id></code> · <strong data-credit-amount></strong></p>
+  <label data-credit-live-consent hidden><input type="checkbox" data-credit-consent/> {de?"Ich verlange die sofortige Bereitstellung der digitalen Leistung und bestätige, dass mein Widerrufsrecht bei Beginn der Vertragserfüllung erlischt.":"Zahtevam odmah isporuku digitalne usluge i potvrđujem da pravo na odustanak prestaje početkom izvršenja ugovora."}</label>
   <button type="button" data-credit-checkout hidden>{de?"Testzahlung starten":"Pokreni testno plaćanje"}</button>
   <button type="button" data-credit-refresh>{de?"Status aktualisieren":"Osveži status"}</button>
   <button type="button" data-credit-run>{de?"Obige Anfrage verarbeiten":"Obradi gornji upit"}</button>

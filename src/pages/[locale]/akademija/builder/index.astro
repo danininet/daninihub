@@ -50,7 +50,7 @@ const de=locale==="de";
   <p id="pilot-login-status" role="status" aria-live="polite">{de?"Die Anmeldung wird geprüft. Sie können den kostenlosen Builder auch ohne Konto nutzen.":"Proveravam prijavu. Besplatni Builder možeš koristiti i bez naloga."}</p>
   <button type="button" id="pilot-login-retry" class="bb-outline" hidden>{de?"Anmeldung erneut prüfen":"Ponovo proveri prijavu"}</button>
   <p class="bb-demo-label">{de?"EINGELADENER FREE-PILOT":"POZIVNI FREE PILOT"}</p>
-  <p>{de?"Nur für ausdrücklich eingeladene Testpersonen. Die kostenlose Erstellung eines lokalen Geschäftsplans bleibt oben ohne Anmeldung verfügbar.":"Samo za izričito pozvane test korisnike. Besplatni formular iznad ostaje dostupan bez naloga."}</p>
+  <p data-pilot-access>{de?"Nur für ausdrücklich eingeladene Testpersonen. Die kostenlose Erstellung eines lokalen Geschäftsplans bleibt oben ohne Anmeldung verfügbar.":"Samo za izričito pozvane test korisnike. Besplatni formular iznad ostaje dostupan bez naloga."}</p>
   <h2>{de?"Mit E-Mail anmelden":"Prijavi se preko e-maila"}</h2>
   <p>{de?"Sie erhalten einen einmaligen Code. Keine automatische Newsletter-Anmeldung.":"Dobićeš jednokratni kod. Nema automatske prijave na newsletter."}</p>
   <form id="login-form" aria-describedby="pilot-login-status"><label for="email">E-mail</label><input type="email" name="email" id="email" maxlength="254" required autocomplete="email" /><div id="turnstile"></div><button class="bb-btn" type="submit">{de?"Einmalcode senden":"Pošalji kod za prijavu"}</button><p id="login-feedback" role="status" aria-live="polite"></p></form>

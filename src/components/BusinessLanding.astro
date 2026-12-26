@@ -4,9 +4,24 @@ import DaniniIcon from "./DaniniIcon.astro";
 import TenderQuickAudit from "./TenderQuickAudit.astro";
 import OfferDraft from "./OfferDraft.astro";
 import BusinessCheck from "./BusinessCheck.astro";
+import PublicProductOffer from "./PublicProductOffer.astro";
+import {offerDraft} from "../lib/offer-draft.mjs";
 import type { Locale } from "../lib/content";
 const { locale } = Astro.props as { locale: Locale };
 const de = locale === "de";
+const rfqExample=offerDraft("CNC-Halter", "100", "4,80", "25", {destination:"Essen",requestedDate:"Freitag"});
+const rfqClarification=offerDraft("CNC-Halter", "100", "", "0", {requestedDate:"Freitag"});
+const rfqBenefits=de?[
+ ["message","Fehlende Angaben klären","Menge, Leistung, Lieferort und Termin vor dem Angebot erfragen. Ohne Preis bleibt der Rückfrageentwurf kostenlos."],
+ ["business","Preis sauber berechnen","Menge, Einzelpreis und Zusatzkosten ergeben eine nachvollziehbare Nettosumme. Sie legen die Preise selbst fest."],
+ ["document","Deutschsprachiges Ergebnis","Einen prüfbaren Textentwurf kopieren oder als TXT herunterladen. Sie bestimmen, was an Ihren Kunden versendet wird."],
+ ["shield","10 weitere Angebotsvorgänge","Einmaliges Guthaben im Kundenkonto. Nur ein neuer vollständiger Angebotsvorgang zählt; der Wiederholungsaufruf desselben Vorgangs verbraucht kein weiteres Guthaben."]
+]:[
+ ["message","Razjasnite podatke koji nedostaju","Količina, usluga, mesto i rok isporuke razjašnjavaju se pre ponude. Nacrt pitanja bez cene ne troši kredite."],
+ ["business","Izračunajte iznos ponude","Količina, jedinična cena i dodatni troškovi daju ukupan neto iznos. Cene određujete sami."],
+ ["document","Rezultat na nemačkom","Nacrt teksta možete pregledati, kopirati ili preuzeti kao TXT. Sami odlučujete šta šaljete kupcu."],
+ ["shield","10 dodatnih obrađenih ponuda","Jednokratni krediti na korisničkom nalogu. Računa se nova kompletna ponuda; ponavljanje istog zahteva ne troši novi kredit."]
+];
 const offerings = de ? [
   {title:"Geschäftsanfragen",desc:"Fehlende Angaben klären und einen deutschen Antwort- oder Angebotsentwurf erstellen.",output:"Kostenloser Entwurf zum Prüfen und Kopieren. Kein automatischer Versand.",href:"#offer-draft",cta:"Anfrage vorbereiten"},
   {title:"Vorbereitung auf öffentliche Ausschreibungen",desc:"Prüfen Sie in fünf Fragen, welche Unterlagen und Kapazitäten Ihr Unternehmen bereits hat.",output:"Konkrete Checkliste offener Nachweise und nächster Schritte. Kostenlos, keine Prüfung einer konkreten Ausschreibung.",href:"#tender-quick-audit",cta:"Dokumente und Kapazität prüfen"},
@@ -36,11 +51,12 @@ const learningExamples = de ? [
         <h1>{de ? "Aus der Kundenanfrage schneller zu einem klaren Angebot." : "Od upita nemačkog kupca do jasne ponude."}</h1>
         <p class="b-intro">{de ? "Sie haben eine Anfrage, aber noch nicht alle Angaben? Der kostenlose Entwurf hilft Ihnen, auf Deutsch nachzufragen oder mit Ihren Preisen ein Angebot vorzubereiten. Sie prüfen den Text selbst. Nichts wird verschickt." : "Ako upitu nedostaju podaci, dobićete nacrt potpitanja na nemačkom. Ako unesete svoje cene, alat će izračunati i sastaviti nacrt ponude. Besplatno, bez prijave i slanja poruka."}</p>
         <div class="b-actions">
-          <a class="b-btn" href="#offer-draft">{de ? "Deutschen Entwurf erstellen" : "Pripremite nacrt na nemačkom"}</a>
+          <a class="b-btn" href="#rfq-manager">{de ? "RFQ Manager · 10 Angebote" : "RFQ Manager · 10 ponuda"}</a>
+          <a class="b-secondary" href="#offer-draft">{de ? "Kostenlosen Entwurf erstellen" : "Pripremite besplatan nacrt"}</a>
           <a class="b-secondary" href="#business-check">{de ? "Kostenlosen Digital-Check starten" : "Pokreni besplatnu digitalnu proveru"} →</a>
           <a class="b-secondary" href={de ? "/de/danini-methode/" : "/sr/danini-metoda/"}>{de ? "Unsere Methode" : "Naša metoda"} →</a>
         </div>
-        <p class="b-note">{de ? "Kostenlose Lern- und Demonstrationsangebote. Eine Nachricht ist keine Bestellung." : "Besplatni edukativni i demonstracioni sadržaji. Poruka nije narudžbina."}</p>
+        <p class="b-note">{de ? "Klären Sie eine Anfrage kostenlos. Details zum erweiterten Paket finden Sie unten. Eine Nachricht ist keine Bestellung." : "Besplatno razjasnite upit. Ispod je sadržaj naprednog paketa. Poruka nije narudžbina."}</p>
       </div>
       <aside class="b-side"><figure class="business-editorial"><img class="editorial-photo" src="/images/danini-editorial/business.webp" alt="" width="1200" height="800" loading="lazy" decoding="async" /><figcaption>{de?"KI-Illustration":"AI ilustracija"}</figcaption></figure>
         <span class="b-side-label">{de ? "WAS SIE AUS EINER ANFRAGE GEWINNEN" : "ŠTA DOBIJATE ZA JEDAN UPIT"}</span>
@@ -52,6 +68,28 @@ const learningExamples = de ? [
         </ol>
         <small>{de ? "Schematische Darstellung, keine Behauptung einer bereits vollautomatischen Leistung." : "Šematski prikaz, ne tvrdnja da je čitav proces već automatizovan."}</small>
       </aside>
+    </div>
+  </section>
+  <section class="b-section rfq-sales" id="rfq-manager" aria-labelledby="rfq-product-title">
+    <div class="wrap">
+      <div class="rfq-intro">
+        <div><p class="b-eyebrow">DANINI BUSINESS · RFQ-10</p><h2 id="rfq-product-title">{de?"RFQ Manager: aus 10 Kundenanfragen prüfbare Angebote machen.":"RFQ Manager: pretvorite 10 upita kupaca u ponude spremne za proveru."}</h2><p>{de?"Für Handwerksbetriebe, Zulieferer und kleine Unternehmen, die auf Deutsch mit Einkäufern kommunizieren. Ordnen Sie die Anfrage, berechnen Sie Ihr Angebot und kontrollieren Sie den fertigen Text, bevor Sie ihn versenden.":"Za zanatlije, dobavljače i male firme koje komuniciraju sa kupcima na nemačkom. Sredite upit, izračunajte ponudu i proverite gotov tekst pre slanja."}</p>
+          <PublicProductOffer locale={locale} sku="RFQ-10" href="#rfq-credit-sandbox"/>
+          <a class="b-extra-link" href="#offer-draft">{de?"Eigene Anfrage kostenlos vorbereiten":"Besplatno pripremite svoj upit"} →</a>
+        </div>
+        <aside class="rfq-spec"><strong>10</strong><h3>{de?"zusätzliche Angebotsvorgänge":"dodatnih ponuda"}</h3>
+         <p>{de?"Einmaliges Guthaben, kein Abonnement. Deutschsprachige Antwort- und Angebotsentwürfe.":"Jednokratni krediti, bez pretplate. Nacrti odgovora i ponuda na nemačkom."}</p>
+         <span>{de?"Das Paket verschickt keine Nachrichten und bestimmt keine Liefertermine oder Steuern.":"Paket ne šalje poruke i ne određuje rok isporuke niti poreski tretman."}</span>
+        </aside>
+      </div>
+      <div class="rfq-benefits">{rfqBenefits.map(([icon,h,b])=><article><DaniniIcon name={icon} size={27}/><h3>{h}</h3><p>{b}</p></article>)}</div>
+      <div class="rfq-example"><div>
+       <p class="b-eyebrow">{de?"BEISPIEL · FIKTIVE EINGABEN":"PRIMER · IZMIŠLJENI PODACI"}</p><h3>{de?"100 CNC-Halter bis Freitag. Was ergibt sich daraus?":"100 CNC nosača do petka. Šta možete da pripremite?"}</h3>
+       <p>{de?"Ohne Lieferort erhalten Sie eine Rückfrage. Sind alle Informationen da, berechnet RFQ Manager aus 100 Stück zu 4,80 € plus 25 € Zusatzkosten einen Entwurf. Die Beträge sind Beispielwerte für die Kundenanfrage, keine DANINI-Preise.":"Ako mesto isporuke nedostaje, dobijate pitanje za razjašnjenje. Kada unesete 100 komada po 4,80 € i 25 € dodatnih troškova, RFQ Manager sastavlja nacrt. Iznosi su samo primer računice ponude, nisu DANINI cene."}</p>
+       <strong class="rfq-total">{rfqExample?.total}</strong><p>{de?"Gesamtbetrag netto · Beispiel":"Ukupan neto iznos · primer"}</p>
+       <a class="b-extra-link" href={"/"+locale+"/business/?primer=100#offer-draft"}>{de?"Beispiel mit eigenen Daten bearbeiten":"Otvorite primer i unesite sopstvene podatke"} →</a>
+      </div><div class="rfq-result"><span>{de?"Tatsächlich vom Werkzeug erzeugter Text":"Tekst koji alat zaista generiše"}</span><details><summary>{de?"Rückfrage auf Deutsch":"Pitanje na nemačkom"}</summary><pre>{rfqClarification?.text}</pre></details><details open><summary>{de?"Angebotsentwurf auf Deutsch":"Nacrt ponude na nemačkom"}</summary><pre>{rfqExample?.text}</pre></details></div></div>
+      <p class="rfq-limit">{de?"Der Entwurf ersetzt keine Fachprüfung. Angebotsbedingungen, steuerliche Behandlung und Lieferfähigkeit prüfen Sie selbst. Die Verarbeitung erfolgt regelbasiert; sie ist keine automatische KI-Übersetzung.":"Nacrt nije zamena za stručnu proveru. Sami proveravate uslove ponude, poreski tretman i mogućnost isporuke. Obrada se zasniva na pravilima; nije automatsko AI prevođenje."}</p>
     </div>
   </section>
   <section class="b-section">
@@ -137,9 +175,9 @@ const learningExamples = de ? [
   <section class="b-section b-extra" aria-labelledby="business-guides-heading"><div class="wrap"><h2 id="business-guides-heading">{de?"Wissen für Ihre Büroprozesse":"Vodiči za poslovne procese"}</h2><p>{de?"Ausführliche Praxisartikel zur strukturierten Anfragebearbeitung, Angebotsvorbereitung und Datenschutz.":"Praktični vodiči za rad sa upitima i administracijom."}</p><ul><li><a href={de?"/de/wissen/anfragemanagement-kleine-unternehmen/":"/sr/wissen/upravljanje-upitima-malih-firmi/"}>{de?"Kundenanfragen strukturiert bearbeiten":"Organizacija poslovnih upita"}</a></li><li><a href={de?"/de/wissen/ki-angebotsvorbereitung/":"/sr/wissen/ai-priprema-poslovne-ponude/"}>{de?"KI-gestützte Angebotsvorbereitung":"E-mail, formular i CRM"}</a></li><li><a href={de?"/de/wissen/dsgvo-kundenanfragen-ki/":"/sr/wissen/gdpr-ai-obrada-upita-klijenata/"}>{de?"DSGVO bei Kundenanfragen und KI":"AI u kancelariji i ljudska kontrola"}</a></li></ul><a class="b-extra-link" href={`/${locale}/wissen/`}>{de?"Alle DANINI Ratgeber":"Svi DANINI vodiči"}</a></div></section>
   <section id="anfrage" class="section white">
   <div class="wrap">
-    <h2>{de ? "Fragen und Feedback zum Pilotbetrieb" : "Pitanja i utisci o pilot fazi"}</h2>
-    <p>{de ? "Schreiben Sie uns bei Fragen zu den kostenlosen Lernmaterialien und Demos. Derzeit nehmen wir keine Aufträge für kostenpflichtige Dienstleistungen an. Bitte senden Sie keine vertraulichen Unterlagen oder personenbezogenen Daten Dritter." : "Pišite nam ako imate pitanja o besplatnim edukativnim materijalima i demonstracijama. Trenutno ne prihvatamo narudžbine za plaćene usluge. Molimo vas da ne šaljete poverljiva dokumenta ni lične podatke drugih osoba."}</p>
-    <a class="button" href="mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase">{de ? "Frage oder Feedback per E-Mail senden" : "Pošalji pitanje ili utisak mejlom"}</a>
+    <h2>{de ? "Fragen zu Werkzeugen, Produkten und Bestellungen" : "Pitanja o alatima, proizvodima i narudžbinama"}</h2>
+    <p>{de ? "Schreiben Sie uns bei Fragen zu den Werkzeugen oder Produktpaketen. Eine E-Mail löst keine Bestellung aus. Senden Sie bitte keine vertraulichen Unterlagen oder personenbezogenen Daten Dritter." : "Pišite nam ako imate pitanja o alatima ili paketima. Slanjem mejla ne pokrećete narudžbinu. Nemojte slati poverljiva dokumenta ni lične podatke drugih osoba."}</p>
+    <a class="button" href="mailto:info@daninihub.com?subject=DANINI%20Business%20Produktfrage">{de ? "Frage oder Feedback per E-Mail senden" : "Pošalji pitanje ili utisak mejlom"}</a>
   </div>
 </section>
 </Base>
@@ -199,4 +237,11 @@ const learningExamples = de ? [
 @media(max-width:900px){.b-demo-grid{grid-template-columns:1fr}}
 .tender-demo-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,0.8fr);gap:clamp(20px,4vw,48px);align-items:center}.tender-demo-layout>div{min-width:0}.tender-demo-layout :is(p,li){color:#243b52;line-height:1.7}.tender-demo-layout li a{display:inline-flex;align-items:center;min-height:44px;font-weight:750}.tender-demo-layout h2{color:#102238}.tender-demo-layout a{color:#075e58;text-decoration:underline;text-underline-offset:3px}.tender-demo-visual{margin:0;min-width:0}.tender-demo-visual img{width:100%;height:auto;display:block;border-radius:12px}.tender-demo-visual figcaption{font-size:.82rem;color:#475569;margin-top:8px}@media(max-width:850px){.tender-demo-layout{grid-template-columns:minmax(0,1fr)}}
 .business-editorial{position:relative;margin:0 0 20px;border-radius:10px;overflow:hidden}.business-editorial img{display:block;width:100%;height:clamp(150px,17vw,230px);object-fit:cover}.business-editorial figcaption{position:absolute;bottom:7px;right:7px;color:white;background:#152f40e0;font-size:.68rem;padding:4px 8px;border-radius:5px}
+
+.rfq-sales{background:#edf5f5;color:#183748;color-scheme:light;scroll-margin-top:100px}
+.rfq-sales h2,.rfq-sales h3,.rfq-sales p{color:#193b4f}.rfq-intro,.rfq-example{display:grid;grid-template-columns:1.25fr .75fr;gap:26px;align-items:start}
+.rfq-spec{background:#10364a;color:white;padding:28px;border-radius:20px;box-shadow:0 12px 30px #17394a20}.rfq-sales .rfq-spec h3,.rfq-sales .rfq-spec p{color:white}.rfq-spec strong{font-size:clamp(3rem,7vw,5.4rem);line-height:1;color:#f5c659}.rfq-spec span{display:block;color:#dbebf0;line-height:1.6;border-top:1px solid #ffffff50;padding-top:16px}
+.rfq-benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:30px}.rfq-benefits article,.rfq-example{background:white;border:1px solid #bdcfd5;border-radius:15px;padding:22px;min-width:0}.rfq-benefits article h3{margin-top:14px}.rfq-example{margin-top:18px;grid-template-columns:1fr 1.1fr}.rfq-total{font-size:2.2rem;color:#0c6158}.rfq-result{min-width:0;background:#f4f8fa;border-radius:12px;padding:15px}.rfq-result span,.rfq-result summary{font-weight:760;color:#173b4d}.rfq-result details{margin:12px 0;border-top:1px solid #bad0da;padding-top:10px}.rfq-result summary{cursor:pointer;min-height:44px}.rfq-result pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-family:inherit;color:#213e50;font-size:.86rem}.rfq-limit{font-size:.87rem;line-height:1.55}.rfq-sales .b-eyebrow{color:#76551b}
+@media(max-width:850px){.rfq-intro,.rfq-example{grid-template-columns:1fr}.rfq-benefits{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.rfq-benefits{grid-template-columns:1fr}.rfq-example,.rfq-benefits article{padding:16px}}
 </style>

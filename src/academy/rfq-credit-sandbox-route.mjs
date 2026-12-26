@@ -3,7 +3,7 @@
 import {isConfigured} from './auth.mjs';
 import {rfqCreditPrepared,runSandboxRfqProduct} from '../../core/rfq-sandbox-product.mjs';
 import ledger from '../../hostinger-sandbox-credit-ledger.cjs';
-import {STAGING_ORIGIN,sandboxOrigin,sandboxActor,verifiedSandboxCheckout,verifiedSandboxWebhook,sandboxJSON,sandboxErrorResponse} from './autocheck-sandbox-route.mjs';
+import {STAGING_ORIGIN,sandboxOrigin,sandboxActor,verifiedSandboxCheckout,verifiedSandboxWebhook,sandboxJSON,sandboxErrorResponse,commercialPublicConfig} from './autocheck-sandbox-route.mjs';
 export {STAGING_ORIGIN};
 const P='/api/academy/rfq-credit/';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -14,12 +14,13 @@ const exact=(x,keys)=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===
 export async function rfqCreditSandboxRoute(req,env,{store,client,config,pool}={}){
  const u=new URL(req.url),path=u.pathname,method=req.method;
  if(!isConfigured(env)||sandboxOrigin(config)===null||env.SITE_ORIGIN!==sandboxOrigin(config)||u.origin!==sandboxOrigin(config)||!path.startsWith(P)||!store||!client||!pool||
- config?.sku!=='RFQ-10'||config.amount!==1234||config.mode!=='sandbox'||config.production!==false||config.enabled!==true||config.taxApproved!==true||config.taxMode!=='none')return error(404,'not_found');
+ config?.sku!=='RFQ-10'||(config.mode==='sandbox'&&config.amount!==1234)||!['sandbox','live'].includes(config.mode)||config.production!==(config.mode==='live')||config.enabled!==true||config.taxApproved!==true||config.taxMode!=='none')return error(404,'not_found');
  try{
   if(path===P+'webhook'&&method==='POST')return await verifiedSandboxWebhook(req,store,client,config);
   if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config)||method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
+  if(path===P+'public-config'&&method==='GET')return result(await commercialPublicConfig(client,config));
   const actor=await sandboxActor(req,env,config),l=ledger.sandboxLedger(pool,{enabled:true});
-  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:'sandbox',sku:'RFQ-10',balance:await l.balance(actor)});
+  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:config.mode,sku:'RFQ-10',balance:await l.balance(actor),...(config.mode==='live'?{amount:config.amount,currency:'eur'}:{})});
   if(path===P+'orders'&&method==='GET')return result({orders:await store.listRecent(actor)});
   if(path===P+'orders'&&method==='POST'){
    const data=await sandboxJSON(req,1000);
@@ -28,14 +29,15 @@ export async function rfqCreditSandboxRoute(req,env,{store,client,config,pool}={
   }
   if(path===P+'run'&&method==='POST'){
    const input=await sandboxJSON(req,7500);
-   return result(await runSandboxRfqProduct({pool,actor,input,enabled:true}));
+   return result(await runSandboxRfqProduct({pool,actor,input,enabled:true,mode:config.mode}));
   }
   const m=path.match(/^\/api\/academy\/rfq-credit\/orders\/([0-9a-f-]{36})(?:\/(checkout))?$/i);
   if(!m||!UUID.test(m[1]))return error(404,'not_found');
   const [,id,action]=m;
   if(!action&&method==='GET')return result({order:await store.read(actor,id),balance:await l.balance(actor)});
   if(action==='checkout'&&method==='POST'){
-   if(!exact(await sandboxJSON(req,1000),[]))return error(400,'invalid_input');
+   const consent=await sandboxJSON(req,1000);
+   if(config.mode==='live'?(!exact(consent,['immediateDeliveryConsent'])||consent.immediateDeliveryConsent!==true):!exact(consent,[]))return error(400,'invalid_input');
    return result(await verifiedSandboxCheckout(store,client,config,actor,id));
   }
   return error(405,'method_not_allowed');

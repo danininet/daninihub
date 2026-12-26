@@ -22,6 +22,34 @@
   const style='body{font:15px/1.5 system-ui,sans-serif;color:#142033;margin:32px auto;max-width:900px;padding:0 20px}header{border-bottom:2px solid #d5ab22;padding:12px 0;margin-bottom:24px}header strong{display:block;font-size:26px}header small{display:block;color:#526274}h3{font-size:30px;margin:15px 0 0}h4{font-size:17px;margin:0 0 10px}.report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.report-grid>div{border:1px solid #cbd6e2;border-radius:10px;padding:16px;break-inside:avoid}dl{margin:0}dl>div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ddd;padding:7px 0}dd{font-weight:bold;text-align:right;margin:0}.report-gap{background:#fff9e7}.report-decision{border-left:4px solid #246b56;padding:16px;background:#edf5f2;margin-top:18px}.note{font-size:13px;color:#526274}@media(max-width:600px){.report-grid{grid-template-columns:1fr}}@media print{body{margin:0;padding:0}.report-grid{grid-template-columns:1fr 1fr}}';
   saveFile('AutoDanini-Beispiel-'+lang+'.html','<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoDanini Dossier</title><style>'+style+'</style></head><body>'+report.outerHTML+'</body></html>','text/html;charset=utf-8');
  });
+ // A product is only purchasable after the canonical DANINI runtime attests
+ // LIVE availability and the approved price. No payment or personal data is
+ // sent by this check, and there is no request without an explicit user click.
+ const check=document.querySelector('[data-autocheck-config]');
+ const available=document.querySelector('#autocheck-availability');
+ const price=document.querySelector('#autocheck-approved-price');
+ const pay=document.querySelector('#autocheck-pay');
+ if(check&&available&&price&&pay){
+  const de=document.body.dataset.locale==='de';
+  const reset=()=>{price.hidden=true;price.textContent='';pay.hidden=true;pay.removeAttribute('href');};
+  const unavailable=()=>{reset();available.textContent=de?'Die Bestellung ist derzeit nicht verfügbar. Nutzen Sie die sofort verfügbaren Werkzeuge oben.':'Kupovina trenutno nije dostupna. Možete odmah koristiti alate iz ponude iznad.';};
+  check.addEventListener('click',async()=>{
+   check.disabled=true;reset();
+   available.textContent=de?'Bestellbarkeit wird geprüft …':'Proveravamo dostupnost kupovine …';
+   try{
+    const response=await fetch('https://daninihub.com/api/academy/autocheck/public-config',{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)});
+    if(!response.ok)throw Error('not_ready');
+    const config=await response.json();
+    if(config?.enabled!==true||config.mode!=='live'||config.sku!=='AUTO-CHECK'||config.currency!=='eur'||config.amountCents!==2900||(config.amount!==undefined&&config.amount!==2900))throw Error('not_ready');
+    price.textContent=new Intl.NumberFormat(de?'de-DE':'sr-Latn-RS',{style:'currency',currency:'EUR'}).format(config.amountCents/100);
+    price.hidden=false;
+    pay.href='https://daninihub.com/'+(de?'de':'sr')+'/auto-check/#autocheck-purchase';
+    pay.hidden=false;
+    available.textContent=de?'Bestellung über DANINI Hub. Vor der Zahlung erhalten Sie die Leistungsübersicht und den Gesamtpreis.':'Kupovina preko DANINI Hub-a. Pre plaćanja dobijate pregled usluge i ukupnu cenu.';
+   }catch{unavailable();}
+   finally{check.disabled=false;}
+  });
+ }
  const form=document.querySelector('#interest'); if(!form)return;
  const locale=document.body.dataset.locale, de=locale==='de';
  const listing=document.querySelector('#listing'), service=document.querySelector('#service'), sector=document.querySelector('#sector'), referral=document.querySelector('#referral'), result=document.querySelector('#result'), draft=document.querySelector('#draft'), message=document.querySelector('#message'), mail=document.querySelector('#mail');

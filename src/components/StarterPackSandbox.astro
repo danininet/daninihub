@@ -5,15 +5,16 @@ const de=locale==="de";
 ---
 <section id="starter-pack-sandbox" data-starter-pack-sandbox data-locale={locale} hidden aria-labelledby="starter-pack-test-title">
  <div class="wrap sp-test">
-  <p class="sp-test-badge">STRIPE SANDBOX · {de?"INTERNER TEST":"INTERNI TEST"}</p>
-  <h2 id="starter-pack-test-title">{de?"Testbestellung und private Lieferung":"Test porudžbine i privatne isporuke"}</h2>
-  <p>{de?"Nur für vorhandene Testkonten. Keine echte Zahlung. Nach bestätigter Testzahlung erhalten Sie das tatsächliche zweisprachige ZIP-Archiv.":"Samo za postojeće testne naloge. Bez prave naplate. Posle potvrđene testne uplate preuzmi stvarni dvojezični ZIP paket."}</p>
+  <p class="sp-test-badge" data-live-badge>STRIPE SANDBOX · {de?"INTERNER TEST":"INTERNI TEST"}</p>
+  <h2 id="starter-pack-test-title" data-live-title>{de?"Testbestellung und private Lieferung":"Test porudžbine i privatne isporuke"}</h2>
+  <p data-live-description>{de?"Nur für vorhandene Testkonten. Keine echte Zahlung. Nach bestätigter Testzahlung erhalten Sie das tatsächliche zweisprachige ZIP-Archiv.":"Samo za postojeće testne naloge. Bez prave naplate. Posle potvrđene testne uplate preuzmi stvarni dvojezični ZIP paket."}</p>
   <p data-status role="status" aria-live="polite"></p>
   <a hidden data-login class="button secondary" href={`/${locale}/akademija/builder/#account`}>{de?"Mit Testkonto anmelden":"Prijavi se testnim nalogom"}</a>
   <button hidden data-prepare class="button" type="button">{de?"Testbestellung öffnen oder fortsetzen":"Otvori ili nastavi testnu porudžbinu"}</button>
   <div data-order hidden>
    <p>{de?"Bestellreferenz:":"Referenca porudžbine:"} <code data-order-id></code></p>
-   <p>{de?"Testbetrag (kein echtes Geld):":"Test iznos (bez stvarnog novca):"} <strong data-amount></strong></p>
+   <p><span data-live-price-label>{de?"Testbetrag (kein echtes Geld):":"Test iznos (bez stvarnog novca):"}</span> <strong data-amount></strong></p>
+   <label data-live-consent hidden><input type="checkbox" data-consent/> {de?"Ich verlange die sofortige Bereitstellung des digitalen Produkts und bestätige, dass mein Widerrufsrecht bei Beginn der Vertragserfüllung erlischt.":"Zahtevam odmah isporuku digitalnog proizvoda i potvrđujem da pravo na odustanak prestaje početkom izvršenja ugovora."}</label>
    <button hidden data-checkout class="button" type="button">{de?"Stripe-Testzahlung öffnen":"Otvori Stripe testno plaćanje"}</button>
    <a hidden data-download class="button">{de?"Privates ZIP herunterladen":"Preuzmi privatni ZIP"}</a>
    <button data-refresh class="button secondary" type="button">{de?"Status aktualisieren":"Osveži status"}</button>

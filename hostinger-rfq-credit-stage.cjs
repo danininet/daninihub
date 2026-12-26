@@ -1,9 +1,10 @@
 'use strict';
 // Explicitly approved Stripe TEST RFQ purchase; never uses a live key.
 const ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
-const {sandboxHostPolicy}=require('./hostinger-commerce-qa.cjs');
+const {sandboxHostPolicy,liveProductConfig}=require('./hostinger-commerce-qa.cjs');
 const prefix=(s,p)=>typeof s==='string'&&s.startsWith(p)&&s.length>p.length&&s.length<=200;
 function stageRfqCreditConfig(env,ctx){
+ if(ctx?.production&&env.HOSTINGER_COMMERCE_LIVE_ENABLED==='true')return liveProductConfig(env,ctx,'HOSTINGER_RFQ10','RFQ-10');
  const qa=sandboxHostPolicy(env,ctx,ORIGIN);
  if(!qa||
  env.HOSTINGER_RFQ10_STRIPE_SANDBOX_ENABLED!=='true'||env.HOSTINGER_RFQ10_STRIPE_SANDBOX_APPROVED!=='true'||

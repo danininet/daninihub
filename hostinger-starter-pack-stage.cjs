@@ -4,9 +4,14 @@
 const path=require('node:path');
 const fs=require('node:fs/promises');
 const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
-const {sandboxHostPolicy}=require('./hostinger-commerce-qa.cjs');
+const {sandboxHostPolicy,liveProductConfig}=require('./hostinger-commerce-qa.cjs');
 const prefix=(s,p)=>typeof s==='string'&&s.startsWith(p)&&s.length>p.length&&s.length<=200;
 function stageStarterPackConfig(env,ctx){
+ if(ctx?.production&&env.HOSTINGER_COMMERCE_LIVE_ENABLED==='true'){
+  const live=liveProductConfig(env,ctx,'HOSTINGER_STARTER_PACK','ACADEMY-STARTER'),privateZipPath=env.HOSTINGER_STARTER_PACK_PRIVATE_ZIP;
+  if(!live||typeof privateZipPath!=='string'||!path.isAbsolute(privateZipPath))return null;
+  return {...live,config:Object.freeze({...live.config,privateZipPath})};
+ }
  const qa=sandboxHostPolicy(env,ctx,STAGING_ORIGIN);
  if(!qa||
   env.HOSTINGER_STARTER_PACK_SANDBOX_ENABLED!=='true'||env.HOSTINGER_STARTER_PACK_SANDBOX_APPROVED!=='true'||

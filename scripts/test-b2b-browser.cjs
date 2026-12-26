@@ -27,7 +27,9 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         const target="http://127.0.0.1:4321/"+locale+"/"+section+"/";
         await noJs.goto(target,{waitUntil:"domcontentloaded"});
         assert.equal(await noJs.locator(selector).count(),0,locale+" "+section+" must not expose a paid-service form");
-        assert.equal(await noJs.locator('main a[href="mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase"]').count(),1);
+        const subject=section==="business"?"DANINI%20Business%20Produktfrage":"DANINI%20-%20Pilotphase";
+        assert.equal(await noJs.locator('main a[href="mailto:info@daninihub.com?subject='+subject+'"]').count(),1);
+        if(section==="business"){const offer=noJs.locator('[data-product-sku="RFQ-10"]');assert.equal(await offer.count(),1);assert.equal(await offer.locator('[data-offer-live]').isVisible(),false);assert.equal(await offer.locator('[data-offer-unavailable]').isVisible(),true);}
         assert.equal(new URL(noJs.url()).search,"",locale+" "+section+" must not leak fields into URL");
       }
       await noJs.close();
@@ -102,7 +104,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
           learningCards: document.querySelectorAll(".b-card:not(:has(.b-service-link))").length,
           emailFallback: !!document.querySelector('main a[href^="mailto:info@daninihub.com"]'),
           formAvailable: !!document.querySelector("[data-business-enquiry]"),
-          fallbackEmail: !!document.querySelector("#anfrage a[href='mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase']")
+          fallbackEmail: !!document.querySelector("#anfrage a[href='mailto:info@daninihub.com?subject=DANINI%20Business%20Produktfrage']")
         }));
         assert.equal(business.overflow, false, locale + " business overflow");
         assert.equal(business.h1, 1, locale + " business H1");
@@ -124,7 +126,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         }
         assert.ok(business.emailFallback, locale + " direct contact fallback");
         assert.equal(business.formAvailable,false,locale+" no individual Business form");
-        assert.ok(business.fallbackEmail,locale+" Business pilot contact");
+        assert.ok(business.fallbackEmail,locale+" Business product contact");
 
         const offer = page.locator('#offer-draft');
         const contrastPairs = await offer.evaluate(root => {

@@ -52,7 +52,7 @@ async function changeOnConnection(c,user,{type,reference,units,guard}){
 // No public endpoint or fixture grant. Use a provider-namespaced digest to
 // avoid provider/capture identifier length limits and cross-provider collision.
 async function applyStripeRfqCredit(c,order,charge,refund=false){
- if(order?.mode!=='sandbox'||order.sku!=='RFQ-10'||order.amount!==1234||order.currency!=='eur'||order.report?.schema!=='danini.rfq.credit-pack.v1'||order.report.mode!=='RFQ_CREDIT'||order.report.units!==10||
+ if(!['sandbox','live'].includes(order?.mode)||order.sku!=='RFQ-10'||(order.mode==='sandbox'?order.amount!==1234:!positive(order.amount)||order.amount>100000)||order.currency!=='eur'||order.report?.schema!=='danini.rfq.credit-pack.v1'||order.report.mode!=='RFQ_CREDIT'||order.report.units!==10||
     typeof order.account!=='string'||!order.account.startsWith('acct_')||typeof charge!=='string'||!charge.startsWith('ch_')||charge.length>200)throw Error('invalid_rfq_credit_order');
  const user=ownerId({authenticated:true,userId:order.ownerId});
  const reference='STRIPE-'+digest(order.account+':'+charge);

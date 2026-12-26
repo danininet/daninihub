@@ -154,7 +154,12 @@ function createAcademyDatabase(pool) {
 // Production gets its own physical tables, preserving the existing staging workspace.
 function academyTableScope(pool, production = false) {
   if (!production) return pool;
-  const map = sql => sql.replace(/\bacademy_(users|projects|project_steps|rfq_cases|login_challenges|sessions|rate_buckets)\b/g, 'danini_public_academy_$1');
+  const map = sql => sql
+    .replace(/\bacademy_(users|projects|project_steps|rfq_cases|login_challenges|sessions|rate_buckets)\b/g, 'danini_public_academy_$1')
+    .replace(/\bacademy_autocheck_sandbox_(orders|events|candidates)\b/g, 'danini_public_commerce_$1')
+    .replace(/\bdanini_sandbox_credit_(accounts|events)\b/g, 'danini_public_commerce_credit_$1')
+    // Keep financial transaction evidence when a customer closes their account.
+    .replace(/,\s*FOREIGN KEY\(owner_user_id\) REFERENCES danini_public_academy_users\(id\) ON DELETE CASCADE(?=[\s\S]*?ENGINE=InnoDB)/, (m)=>sql.includes('academy_autocheck_sandbox_orders')? '':m);
   const scoped = connection => ({
     execute(sql, args) { return connection.execute(map(sql), args); },
     beginTransaction: () => connection.beginTransaction(),

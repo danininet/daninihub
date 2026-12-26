@@ -17,7 +17,7 @@ export async function academyRoute(request,env){
  if(!isConfigured(env))return error(404,'not_found');
  const u=new URL(request.url),pathname=u.pathname,method=request.method;
  if(!pathname.startsWith(PATH))return error(404,'not_found');
- if(pathname===PATH+'config' && method==='GET') return result({enabled:true,siteKey:env.DANINI_TURNSTILE_SITEKEY??null});
+ if(pathname===PATH+'config' && method==='GET') return result({enabled:true,siteKey:env.DANINI_TURNSTILE_SITEKEY??null,...(env.ACADEMY_INVITE_ONLY==='false'?{publicRegistration:true}:{})});
  if(method!=='GET'){
   if(request.headers.get('origin')!==env.SITE_ORIGIN)return error(403,'invalid_origin');
  }

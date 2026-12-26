@@ -23,8 +23,7 @@ test('Starter Pack page states concrete contents and transparent order status on
  const s=read('src/pages/[locale]/akademija/starter-pack/index.astro');
  assert.match(s,/2 PDF vodiča, 2 Excel radne sveske, 2 interaktivna HTML obrasca/);
  assert.match(s,/2 PDF-Leitfäden, 2 Excel-Arbeitsmappen, 2 interaktive HTML-Arbeitsblätter/);
- assert.match(s,/Sadržaj je završen\. Kupovina još nije dostupna/);
- assert.match(s,/Inhalte fertig\. Noch nicht bestellbar/);
+ assert.match(s,/28 strana, 14 po jeziku/);assert.match(s,/28 Seiten, 14 je Sprache/);assert.match(s,/sku="ACADEMY-STARTER" href="#starter-pack-sandbox"/);const gate=read('src/components/PublicProductOffer.astro');assert.match(gate,/Online-Kauf derzeit nicht verfügbar/);assert.match(gate,/Kupovina trenutno nije dostupna/);assert.match(gate,/<div data-offer-live hidden>/);assert.match(gate,/fetchPublicOffer\(sku\)/);
  assert.doesNotMatch(s,/Kupi odmah|Jetzt kaufen/);
 });
 
@@ -47,5 +46,5 @@ test('buyer benefit precedes file formats and technical implementation; status r
  assert.match(business,/Aus der Kundenanfrage schneller zu einem klaren Angebot/);
  const auto=read('docs/launch/autodanini-de/build.cjs');
  assert.match(auto,/izbegnite nepotreban put|Izbegnite nepotreban put/);
- assert.match(auto,/individualni AUTO-CHECK dosije još nije moguće naručiti/);
+ assert.match(auto,/id="autocheck-pay" hidden/); assert.match(auto,/id="autocheck-approved-price" class="product-price" hidden/); const autoCheckout=read('docs/launch/autodanini-de/interest.js'); assert.match(autoCheckout,/config\?\.enabled!==true\|\|config\.mode!=='live'\|\|config\.sku!=='AUTO-CHECK'/); assert.match(autoCheckout,/config\.currency!=='eur'\|\|config\.amountCents!==2900/); assert.match(autoCheckout,/pay\.hidden=true;pay\.removeAttribute\('href'\)/);
 });

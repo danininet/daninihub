@@ -10,7 +10,7 @@ const dist=path.resolve('dist'),api='/api/academy/autocheck/';
 const fileType=ext=>({'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'}[ext]||'application/octet-stream');
 async function run(browser,locale,width){
  const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),page=await context.newPage();
- let state='pending',configStatus=200,creates=0,checkoutCalls=0,publicApi=0,candidateEnabled=false,candidateCalls=0;const apiCalls=[];
+ let state='pending',configStatus=200,creates=0,checkoutCalls=0,publicApi=0,publicApiPaths=[],candidateEnabled=false,candidateCalls=0;const apiCalls=[];
  const order=()=>({id,status:state,amount:2900,currency:'eur',mode:'sandbox',language:locale});
  await context.route('**/*',async route=>{
   const u=new URL(route.request().url()),p=u.pathname;
@@ -23,7 +23,7 @@ async function run(browser,locale,width){
   }
   if(![stage,publicHost].includes(u.origin))return route.abort();
   if(p.startsWith(api)){
-   if(u.origin===publicHost){publicApi++;return route.fulfill({status:404})}
+   if(u.origin===publicHost){publicApi++;publicApiPaths.push({path:p,method:route.request().method()});return route.fulfill({status:404})}
    apiCalls.push(p);
    if(p===api+'config')return route.fulfill({status:configStatus,json:{enabled:true,mode:'sandbox',fixtureOnly:true,...(candidateEnabled?{candidateGenerationEnabled:true}:{})}});
    if(p===api+'orders'&&route.request().method()==='GET')return route.fulfill({status:200,json:{orders:[{id,language:locale,status:state,createdAt:1766664000000}]}});
@@ -41,7 +41,7 @@ async function run(browser,locale,width){
   catch{return route.fulfill({status:404})}
  });
  const panel=page.locator('[data-autocheck-sandbox]');
- await page.goto(publicHost+'/'+locale+'/auto-check/');await expect(panel).toBeHidden();assert.equal(publicApi,0);
+ await page.goto(publicHost+'/'+locale+'/auto-check/');await expect(panel).toBeHidden();await expect.poll(()=>publicApi).toBe(1);assert.deepEqual(publicApiPaths,[{path:api+'public-config',method:'GET'}]);
  configStatus=404;await page.goto(stage+'/'+locale+'/auto-check/');await expect(panel).toBeHidden();
  configStatus=401;await page.reload();await expect(panel).toBeVisible();await expect(panel.locator('[data-login]')).toBeVisible();await expect(panel.locator('form')).toBeHidden();
  configStatus=200;await page.reload();await expect(panel.locator('form')).toBeVisible();

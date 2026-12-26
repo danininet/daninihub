@@ -2,7 +2,7 @@
 // Reuses Academy OTP, signed checkout/refund and existing InnoDB order ledger.
 import {isConfigured} from './auth.mjs';
 import {starterPackPrepared,readStarterPackZip,STARTER_PACK_SKU} from '../../core/academy-starter-pack.mjs';
-import {STAGING_ORIGIN,sandboxOrigin,sandboxActor,verifiedSandboxCheckout,verifiedSandboxWebhook,sandboxJSON,sandboxErrorResponse} from './autocheck-sandbox-route.mjs';
+import {STAGING_ORIGIN,sandboxOrigin,sandboxActor,verifiedSandboxCheckout,verifiedSandboxWebhook,sandboxJSON,sandboxErrorResponse,commercialPublicConfig} from './autocheck-sandbox-route.mjs';
 export {STAGING_ORIGIN};
 const P='/api/academy/starter-pack/';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -13,14 +13,19 @@ const exact=(x,keys)=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===
 export async function starterPackSandboxRoute(req,env,{store,client,config}={}){
  const u=new URL(req.url),path=u.pathname,method=req.method;
  if(!isConfigured(env)||sandboxOrigin(config)===null||env.SITE_ORIGIN!==sandboxOrigin(config)||u.origin!==sandboxOrigin(config)||!path.startsWith(P)||!store||!client||
-  config?.sku!==STARTER_PACK_SKU||config.mode!=='sandbox'||config.production!==false||config.enabled!==true||config.taxApproved!==true||config.taxMode!=='none')return error(404,'not_found');
+  config?.sku!==STARTER_PACK_SKU||!['sandbox','live'].includes(config.mode)||config.production!==(config.mode==='live')||config.enabled!==true||config.taxApproved!==true||config.taxMode!=='none')return error(404,'not_found');
  try{
   if(path===P+'webhook'&&method==='POST')return await verifiedSandboxWebhook(req,store,client,config);
   if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config)||method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
+  if(path===P+'public-config'&&method==='GET'){
+   if(config.mode!=='live')return error(404,'not_found');
+   await readStarterPackZip(config.privateZipPath);
+   return result(await commercialPublicConfig(client,config));
+  }
   const actor=await sandboxActor(req,env,config);
   if(path===P+'config'&&method==='GET'){
    await readStarterPackZip(config.privateZipPath);
-   return result({enabled:true,mode:'sandbox',sku:STARTER_PACK_SKU});
+   return result({enabled:true,mode:config.mode,sku:STARTER_PACK_SKU,...(config.mode==='live'?{amount:config.amount,currency:'eur'}:{})});
   }
   if(path===P+'orders'&&method==='GET'){
    if(u.search)return error(400,'invalid_input');
@@ -36,7 +41,8 @@ export async function starterPackSandboxRoute(req,env,{store,client,config}={}){
   const [,id,action]=m;
   if(!action&&method==='GET')return result({order:await store.read(actor,id)});
   if(action==='checkout'&&method==='POST'){
-   if(!exact(await sandboxJSON(req,1000),[]))return error(400,'invalid_input');
+   const consent=await sandboxJSON(req,1000);
+   if(config.mode==='live'?(!exact(consent,['immediateDeliveryConsent'])||consent.immediateDeliveryConsent!==true):!exact(consent,[]))return error(400,'invalid_input');
    // Fail before even reserving payment when the actual artifact is missing or corrupted.
    await readStarterPackZip(config.privateZipPath);
    return result(await verifiedSandboxCheckout(store,client,config,actor,id));

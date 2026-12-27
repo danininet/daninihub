@@ -85,8 +85,8 @@ test('DANINI navigation keeps both commercial lines and languages',()=>{
 
 test('DANINI homepage opens one existing tool per visitor goal in DE and SR',()=>{
  const landing=readFileSync('src/components/DaniniLanding.astro','utf8');
- assert.match(landing,/Klarheit vor dem Kauf\. Weniger Aufwand im Büro\. Eine tragfähige Geschäftsidee\./);
- assert.match(landing,/Kupujte promišljeno\. Olakšajte poslovanje\. Razvijte isplativu ideju\./);
+ assert.match(landing,/Digitale Werkzeuge für Fahrzeugkäufe, Geschäftsanfragen und den Aufbau eines Unternehmens\./);
+ assert.match(landing,/Digitalni alati za kupovinu vozila, poslovne ponude i razvoj sopstvenog posla\./);
  assert.match(landing,/const sellerTool = "\/" \+ locale \+ "\/wissen\/checkliste\/#seller-message";/);
  assert.match(landing,/<a href=\{sellerTool\}>/);
   assert.match(landing,/id="pilot-auto-beispiel"/);
@@ -127,3 +127,16 @@ test('AutoDanini free resources preserve locale without external checkout',()=>{
  assert.doesNotMatch(section,/gumroad\.com|19,90 €|9,90 €|<form|<script|\/api\//);
  assert.match(home,/slug === "auto-check"/);
 });
+
+ test('Čalije is a practical DANINI Academy case with Business process, not an external main division',()=>{
+ const academy=readFileSync('src/pages/[locale]/akademija/index.astro','utf8');
+ const business=readFileSync('src/components/BusinessLanding.astro','utf8');
+ const header=readFileSync('src/components/Header.astro','utf8');
+ assert.match(academy,/id="calije-praxis"/);
+ assert.ok(academy.includes('business/#calije-business'));
+ assert.match(business,/id="calije-business"/);
+ assert.ok(business.includes('akademija/#calije-praxis'));
+ assert.ok(header.includes('akademija/#calije-praxis'));
+ assert.ok(!header.includes('https://calije.daninihub.com/'));
+ assert.match(academy,/profitabilnost/);
+ });

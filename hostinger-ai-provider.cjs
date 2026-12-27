@@ -31,6 +31,8 @@ function createWorkersAI({token,fetcher=globalThis.fetch,reserve,allowQuality=fa
 // not a paid entitlement and never a MOCK report.
 const OR_ENDPOINT='https://openrouter.ai/api/v1/chat/completions';
 const OR_MODEL='openrouter/free';
+const OR_MAX_PROMPT_TOKENS=4096,OR_MAX_COMPLETION_TOKENS=350;
+const isFreeOpenRouterModel=model=>typeof model==='string'&&model.length<=160&&/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+:free$/.test(model);
 const OR_FIELDS=['documents','seller','condition','costs'];
 const OR_SECTORS=new Set(require('./docs/launch/autodanini-de/sectors.cjs').map(s=>s.id));
 const exactKeys=(v,ks)=>v&&Object.getPrototypeOf(v)===Object.prototype&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
@@ -43,7 +45,7 @@ function createOpenRouterAutoCheck({token,approved=false,reserve,fetcher=globalT
   const schema={type:'object',additionalProperties:false,required:['language','questions'],properties:{
    language:{type:'string',enum:[safe.language]},questions:{type:'array',minItems:1,maxItems:3,items:{type:'object',additionalProperties:false,required:['field','text'],properties:{field:{type:'string',enum:OR_FIELDS},text:{type:'string',maxLength:250}}}}
   }};
-  const body=JSON.stringify({model:OR_MODEL,messages:[{role:'system',content:'Formulate up to 3 concise questions in the requested language (sr Latin or de). Prioritize over-budget costs and unknown evidence. If a sector is supplied, use relevant vocabulary for that type of purchase without inventing facts. Customer claims are unverified. Never assert a vehicle fact, invent a cost, give legal advice, or contact anyone. Return strict JSON only.'},{role:'user',content:JSON.stringify(safe)}],max_tokens:350,stream:false,temperature:0.1,response_format:{type:'json_schema',json_schema:{name:'autocheck_questions',strict:true,schema}},provider:{allow_fallbacks:false,require_parameters:true,data_collection:'deny',zdr:true,max_price:{prompt:0,completion:0}}});
+  const body=JSON.stringify({model:OR_MODEL,messages:[{role:'system',content:'Formulate up to 3 concise questions in the requested language (sr Latin or de). Prioritize over-budget costs and unknown evidence. If a sector is supplied, use relevant vocabulary for that type of purchase without inventing facts. Customer claims are unverified. Never assert a vehicle fact, invent a cost, give legal advice, or contact anyone. Return strict JSON only.'},{role:'user',content:JSON.stringify(safe)}],max_tokens:OR_MAX_COMPLETION_TOKENS,stream:false,temperature:0.1,response_format:{type:'json_schema',json_schema:{name:'autocheck_questions',strict:true,schema}},provider:{allow_fallbacks:false,require_parameters:true,data_collection:'deny',zdr:true,max_price:{prompt:0,completion:0}}});
   if(!await reserve())throw Error('ai_budget_unavailable_or_exhausted');
   const response=await fetcher(OR_ENDPOINT,{method:'POST',headers:{Authorization:'Bearer '+token,'content-type':'application/json'},body,redirect:'error',signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw Error('ai_provider_unavailable');
@@ -51,7 +53,7 @@ function createOpenRouterAutoCheck({token,approved=false,reserve,fetcher=globalT
   const chunks=[];let size=0;
   try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>65536){await reader.cancel();throw Error('ai_response_limit');}chunks.push(Buffer.from(value));}}finally{reader.releaseLock();}
   const data=JSON.parse(Buffer.concat(chunks).toString('utf8')),choice=data.choices?.[0],usage=data.usage;
-  if(typeof data.model!=='string'||!data.model.endsWith(':free')||data.model.length>160||!usage||usage.cost!==0||![usage.prompt_tokens,usage.completion_tokens].every(n=>Number.isSafeInteger(n)&&n>=0)||usage.completion_tokens>350||!Array.isArray(data.choices)||data.choices.length!==1||choice?.finish_reason!=='stop'||typeof choice.message?.content!=='string'||choice.message.tool_calls?.length)throw Error('ai_invalid_response');
+  if(!isFreeOpenRouterModel(data.model)||!usage||usage.cost!==0||![usage.prompt_tokens,usage.completion_tokens].every(n=>Number.isSafeInteger(n)&&n>=0)||usage.prompt_tokens<1||usage.prompt_tokens>OR_MAX_PROMPT_TOKENS||usage.completion_tokens<1||usage.completion_tokens>OR_MAX_COMPLETION_TOKENS||!Array.isArray(data.choices)||data.choices.length!==1||choice?.finish_reason!=='stop'||typeof choice.message?.content!=='string'||choice.message.tool_calls?.length)throw Error('ai_invalid_response');
   const output=JSON.parse(choice.message.content);
   if(!exactKeys(output,['language','questions'])||output.language!==safe.language||!Array.isArray(output.questions)||output.questions.length<1||output.questions.length>3)throw Error('ai_invalid_response');
   const seen=new Set(),questions=output.questions.map(q=>{

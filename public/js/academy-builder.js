@@ -496,7 +496,7 @@ if(root){
   pending:'Sačekaj da se učita bezbednosna provera.'
  };
  let pilotLoading=false,pilotReady=false,publicRegistration=false;
- const purchaseReturn=()=>{const key=new URLSearchParams(location.search).get('purchase'),paths={academy:'akademija/starter-pack/#starter-pack-sandbox',rfq:'business/#rfq-credit-sandbox',autocheck:'auto-check/#autocheck-sandbox'};if(publicRegistration&&Object.hasOwn(paths,key)){location.assign('/'+(de?'de':'sr')+'/'+paths[key]);return true;}return false;};
+ const purchaseReturn=()=>{const params=new URLSearchParams(location.search),key=params.get('purchase'),paths={academy:'akademija/starter-pack/',rfq:'business/',autocheck:'auto-check/'},anchors={academy:'starter-pack-sandbox',rfq:'rfq-credit-sandbox',autocheck:'autocheck-sandbox'};const ownerQA=location.origin==='https://daninihub.com'&&params.get('danini_qa')==='1',stage=location.origin==='https://gleaming-orangered-crow-58.hostingersite.com';if((publicRegistration||ownerQA||stage)&&Object.hasOwn(paths,key)){location.assign('/'+(de?'de':'sr')+'/'+paths[key]+(ownerQA?'?danini_qa=1':'')+'#'+anchors[key]);return true;}return false;};
  function customerCopy(){
   if(!publicRegistration)return;
   $('pilot-login-heading').textContent=de?'Ihr DANINI-Konto':'Vaš DANINI nalog';

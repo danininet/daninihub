@@ -9,6 +9,8 @@ const FILES = new Map([
   ['/', 'index.html'], ['/de/', 'de/index.html'], ['/sr/', 'sr/index.html'],
   ['/assets/hero.webp', 'assets/hero.webp'], ['/assets/mark.svg', 'assets/mark.svg'],
   ['/assets/style.css', 'assets/style.css'], ['/assets/interest.js', 'assets/interest.js'],
+  ['/assets/autocheck-example-de.pdf', 'assets/autocheck-example-de.pdf'],
+  ['/assets/autocheck-example-sr.pdf', 'assets/autocheck-example-sr.pdf'],
   ['/robots.txt', 'robots.txt'], ['/sitemap.xml', 'sitemap.xml'],
   ['/_danini/build.json', '_danini/build.json'],
 ]);

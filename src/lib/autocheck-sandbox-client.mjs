@@ -7,6 +7,11 @@ const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]
 export const isAutoCheckStage=origin=>origin===STAGE;
 // The URL is only an opt-in to a hidden config probe; the server verifies the owner.
 export const isCommerceTestPage=(origin,search='')=>isAutoCheckStage(origin)||(origin==='https://daninihub.com'&&new URLSearchParams(search).get('danini_qa')==='1');
+export function commerceAccountLink(locale,product,origin,search=''){
+ if(!['de','sr'].includes(locale)||!['autocheck','rfq','academy'].includes(product))throw Error('invalid_purchase_context');
+ const qa=origin==='https://daninihub.com'&&isCommerceTestPage(origin,search);
+ return '/'+locale+'/akademija/builder/?purchase='+product+(qa?'&danini_qa=1':'')+'#account';
+}
 const money=v=>{
  if(typeof v!=='string'||!/^\d{1,8}(?:\.\d{1,2})?$/.test(v))throw Error('invalid_amount');
  const [whole,fraction='']=v.split('.'), cents=Number(whole)*100+Number(fraction.padEnd(2,'0'));
@@ -65,6 +70,7 @@ export async function connectAutoCheckPanel(root){
  const testPage=isCommerceTestPage(window.location.origin,window.location.search);if(!testPage&&window.location.origin!=='https://daninihub.com')return;
  const de=root.dataset.locale==='de',pick=(sr,ger)=>de?ger:sr,key='danini.autocheck.'+(testPage?'sandbox':'live')+'.order.'+(de?'de':'sr');
  const form=root.querySelector('form'),status=root.querySelector('[data-status]'),orderBox=root.querySelector('[data-order]'),orderId=root.querySelector('[data-order-id]'),orderAmount=root.querySelector('[data-order-amount]'),login=root.querySelector('[data-login]'),checkout=root.querySelector('[data-checkout]'),download=root.querySelector('[data-download]'),refresh=root.querySelector('[data-refresh]'),reset=root.querySelector('[data-reset]'),submit=root.querySelector('[type=submit]'),candidate=root.querySelector('[data-candidate-download]');
+ login.href=commerceAccountLink(de?'de':'sr','autocheck',window.location.origin,window.location.search);
  const history=root.querySelector('[data-history]'),historyButton=root.querySelector('[data-history-load]'),historySelect=root.querySelector('[data-history-select]'),historyOpen=root.querySelector('[data-history-open]');
  const sectorField=form.querySelector('select[name=sector]'),partsFields=form.querySelector('[data-parts-fields]');
  const syncParts=()=>{if(partsFields&&sectorField){const active=['parts','tyres'].includes(sectorField.value);partsFields.hidden=!active;partsFields.disabled=!active;}};
@@ -78,7 +84,7 @@ export async function connectAutoCheckPanel(root){
   q('[data-live-description]').textContent=pick('Unesi tehničke podatke i opis oglasa. Sistem strukturira tvoje navode, poznate troškove i otvorene dokaze i generiše AI pitanja pre nego što omogući kupovinu. Nema nezavisne provere oglasa, istorije ili stanja.','Technische Angaben und Inseratsbeschreibung eingeben. Das System strukturiert Nutzerdaten, bekannte Kosten, offene Nachweise und erstellt KI-Rückfragen vor der Kaufmöglichkeit. Keine unabhängige Prüfung von Inserat, Historie oder Zustand.');
   q('[data-live-legend]').textContent=pick('Podaci o kupovini','Kaufangaben');q('[data-live-order-title]').textContent=pick('Moj AUTO-CHECK dosije','Mein AUTO-CHECK-Dossier');
   q('[data-live-price-label]').textContent=pick('Ukupna cena:','Gesamtpreis:');submit.textContent=pick('Pripremi moj dosije','Mein Dossier vorbereiten');
-  login.textContent=pick('Prijavi se ili otvori nalog','Anmelden oder Konto erstellen');login.href='/'+(de?'de':'sr')+'/akademija/builder/?purchase=autocheck#account';
+  login.textContent=pick('Prijavi se ili otvori nalog','Anmelden oder Konto erstellen');login.href=commerceAccountLink(de?'de':'sr','autocheck',window.location.origin,window.location.search);
   historyButton.textContent=pick('Moji dosijei','Meine Dossiers');checkout.textContent=pick('Plati i preuzmi dosije','Bezahlen und Dossier herunterladen');download.textContent=pick('Preuzmi lični PDF','Persönliches PDF herunterladen');reset.textContent=pick('Novi dosije','Neues Dossier');
  };
 

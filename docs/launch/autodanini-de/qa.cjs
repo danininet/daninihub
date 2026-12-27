@@ -28,7 +28,7 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    await page.goto(origin+'/'+locale+'/?utm_source=qa&utm_medium=test&utm_campaign=launch_validation&utm_content='+locale+'&private=ignore');
    assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
    assert.equal(await page.locator('h1').count(),1);
-   assert.ok(await page.locator('.offer-hero a[href="#autocheck-purchase"]').evaluate(el=>el.getBoundingClientRect().bottom<=window.innerHeight),'direct AUTO-CHECK action in the first viewport');
+   assert.ok(await page.locator('.offer-hero .hero-primary').evaluate(el=>el.getBoundingClientRect().bottom<=window.innerHeight),'direct AUTO-CHECK action in the first viewport');
    assert.ok(await page.locator('.hero-price').evaluate(el=>el.getBoundingClientRect().bottom<=window.innerHeight),'approved price in the first viewport');
    assert.equal((await page.locator('.hero-price').innerText()).trim(),'29,00 €');
    assert.ok(await page.locator('.hero-result-card').isVisible());
@@ -50,7 +50,16 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    assert.equal(await page.locator('[data-sector]').count(),9);
    await page.locator('[data-sector=industrial]').click();assert.equal(await page.locator('#sector').inputValue(),'industrial');
    await page.locator('.form-options summary').click();await page.locator('#referral').fill('REF-QA');
-   assert.equal(await page.locator('.offer-hero img').count(),0,'product introduction without an illustrative photo');
+   assert.equal(await page.locator('.offer-hero .hero-context-photo img').count(),1,'existing contextual product illustration');
+   assert.ok(await page.locator('.hero-context-photo img').evaluate(img=>img.complete&&img.naturalWidth>0));
+   assert.equal(await page.locator('.hero-primary').getAttribute('href'),await direct.getAttribute('href'));
+   assert.ok(await page.locator('.brand-network a[href="https://daninihub.com/'+locale+'/akademija/builder/#account"]').isVisible());
+   assert.ok(await page.locator('.network-project-links a').count()===5);
+   const heroRatios=await page.evaluate(()=>{
+    const luminance=color=>{const values=color.match(/[\d.]+/g).slice(0,3).map(Number).map(n=>n/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*values[0]+.7152*values[1]+.0722*values[2];};
+    return Object.fromEntries(['.hero-product h1','.hero-product .lead','.hero-price','.hero-product .status','.hero-primary','.hero-product .secondary','.hero-result-card dt','.hero-result-card dd'].map(selector=>{const el=document.querySelector(selector);let bg=el;while(bg&&['rgba(0, 0, 0, 0)','transparent'].includes(getComputedStyle(bg).backgroundColor))bg=bg.parentElement;const a=luminance(getComputedStyle(el).color),b=luminance(getComputedStyle(bg).backgroundColor);return [selector,(Math.max(a,b)+.05)/(Math.min(a,b)+.05)];}));
+   });
+   for(const [selector,ratio] of Object.entries(heroRatios))assert.ok(ratio>=4.5,selector+' contrast '+ratio.toFixed(2));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout overflow');
    assert.equal(await page.locator('a.free').getAttribute('href'),'https://daninihub.com/'+locale+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale);
    await page.locator('[data-plan=seller]').click();assert.equal(await page.locator('#service').inputValue(),'seller');

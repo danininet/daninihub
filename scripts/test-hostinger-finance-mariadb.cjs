@@ -82,6 +82,11 @@ async function main(){
   assert.equal(durable(dt,{...dp,permissions:[]}).status,'denied');
   console.log('PASS real MariaDB native lease, concurrent exclusion, crash recovery, durable Core duplicate, zero external sends');
 
+  const {pilot}=await import('./hostinger-native-test-pilot.mjs');
+  const pilotId=randomUUID();const first=await pilot(pool,'danini_finance_ci',pilotId);assert.equal(first.successes,1);
+  const repeat=await pilot(pool,'danini_finance_ci',pilotId);assert.equal(repeat.successes,0);assert.equal(repeat.readback,'duplicate');
+  console.log('PASS private TEST pilot on MariaDB: persisted dedup after repeated CLI-equivalent invocation, zero AI/external sends');
+
   // Product-specific RFQ-10 fixture: actual persistent ledger, synthetic capture only.
   const c={authenticated:true,userId:randomUUID()};
   const orderId='CI-RFQ10-ORDER',ref='CI-RFQ10-REF';

@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {isolatedOptions,pilot} from '../../scripts/hostinger-native-test-pilot.mjs';
+const env={DANINI_NATIVE_TEST_PILOT:'true',DANINI_TEST_DB_NAME:'fixture_danini_test',DANINI_TEST_DB_USER:'fixture_test',DANINI_TEST_DB_HOST:'localhost',DANINI_TEST_DB_PASSWORD:'fixture'};
+test('pilot fails closed with ordinary or production settings',()=>{for(const cfg of [{},{...env,HOSTINGER_PUBLIC_DOMAIN_ENABLED:'true'},{...env,HOSTINGER_COMMERCE_LIVE_ENABLED:'true'},{...env,HOSTINGER_B2B_PUBLIC_ENABLED:'true'},{...env,DANINI_TEST_DB_NAME:'production'},{...env,DB_USER:'fixture_test'},{...env,DB_NAME:'fixture_danini_test'},{...env,DATABASE_URL:'mysql://fixture'}])assert.throws(()=>isolatedOptions(cfg));assert.equal(isolatedOptions(env).database,'fixture_danini_test');});
+test('wrong actual database fails before acquiring a connection or writing rows',async()=>{await assert.rejects(pilot({query:async()=>[[{db:'production'}]],getConnection(){assert.fail('write connection requested');}},env.DANINI_TEST_DB_NAME,'fixture'),/unexpected database/);});

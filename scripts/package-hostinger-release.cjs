@@ -59,3 +59,6 @@ buildSync({
 
 // Private budget observation job, disabled by default; never sends email.
 buildSync({entryPoints:['hostinger-budget-job.cjs'],outfile:path.join(output,'hostinger-budget-job.cjs'),platform:'node',target:'node22',bundle:true});
+
+// Private, explicitly isolated TEST pilot CLI; never exposed over HTTP.
+buildSync({entryPoints:['scripts/hostinger-native-test-pilot.mjs'],outfile:path.join(output,'hostinger-native-test-pilot.cjs'),platform:'node',target:'node22',bundle:true});

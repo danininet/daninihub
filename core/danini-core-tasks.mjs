@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { assess, choices } from '../src/lib/tender-quick-audit.mjs';
 import stagingModule from '../hostinger-staging-health.cjs';
 import autoCaseModule from '../docs/launch/autodanini-de/process-case.cjs';
+import nativeJob from '../hostinger-native-job.cjs';
 
 const { createStagingHealth } = stagingModule;
 const { processCase } = autoCaseModule;
@@ -183,7 +184,7 @@ const usage = Object.freeze({ model: null, ai_calls: 0, input_tokens: 0, output_
  * Mapping these two specific permissions to actual roles is intentionally a separate
  * integration step; nothing here authenticates callers or trusts task-supplied roles.
  */
-export function createCoreTaskRunner({ stagingEnabled = false, stagingConfigured = false } = {}) {
+function createRunner({ stagingEnabled = false, stagingConfigured = false } = {}, executePrepared = null) {
   const staging = Object.freeze({ enabled: stagingEnabled === true,
     configured: () => stagingConfigured === true });
   return function execute(task, principal) {
@@ -216,11 +217,21 @@ export function createCoreTaskRunner({ stagingEnabled = false, stagingConfigured
     // duplicating any effect. This key is suitable for the existing external ledger,
     // but does not claim durable deduplication or exactly-once task completion.
     idempotency_key = digest([actor, task_id, tool.tool_id, tool.version, input_hash]);
-    try {
-      const output = tool.run(input, staging);
-      return finish(output.status, output.error ?? null, output.result);
-    } catch {
-      return finish('blocked', 'core_execution_failed');
-    }
+    const run = () => {
+      try {
+        const output = tool.run(input, staging);
+        return finish(output.status, output.error ?? null, output.result);
+      } catch { return finish('blocked', 'core_execution_failed'); }
+    };
+    return executePrepared ? executePrepared(tool.tool_id,idempotency_key,run) : run();
   };
+}
+
+export function createCoreTaskRunner(options={}) {return createRunner(options);}
+
+// Internal adapter for an existing server-resolved principal only. No new role,
+// scheduling API or public route. Persist execution metadata, not customer input
+// or result data. Duplicate calls report the previously recorded outcome.
+export function createDurableCoreTaskRunner(pool,options={}) {
+ return createRunner(options,(job,key,run)=>nativeJob.runNativeJob(pool,job,async()=>run(),{key}));
 }

@@ -156,23 +156,6 @@ const path=require('node:path');
   }
   for(const lang of ['de','sr'])for(const width of [390,1366]){
    const page=await browser.newPage({viewport:{width,height:844},acceptDownloads:true});
-   const external=[];page.on('request',req=>{if(!req.url().startsWith(base+'/'))external.push(req.url());});
-   const response=await page.goto(base+'/'+lang+'/pomoc-baric/',{waitUntil:'networkidle'});
-   if(response?.status()!==200)throw Error('Humanitarian route missing: '+lang);
-   if(await page.locator('form,iframe,input,script').count())throw Error('Unexpected collection or script on humanitarian route');
-   if(external.length)throw Error('External requests before intentional click: '+external.join(', '));
-   if(!await page.locator('.hero-image img').evaluate(img=>img.complete&&img.naturalWidth>0))throw Error('Missing solidarity photo');
-   if(await page.locator('.hero-badges span').count()!==2)throw Error('Distinct humanitarian badges missing');
-   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Horizontal overflow on humanitarian page '+lang+' '+width);
-   const downloads=page.locator('main a[download]');
-   if(await downloads.count()!==2)throw Error('Two direct PDF downloads required');
-   for(let i=0;i<2;i++){
-    const [download]=await Promise.all([page.waitForEvent('download'),downloads.nth(i).click()]);
-    if(await download.failure())throw Error('PDF download failed');
-    const pdf=fs.readFileSync(await download.path());
-    if(pdf.subarray(0,5).toString()!=='%PDF-')throw Error('Downloaded payload is not PDF');
-   }
-   await page.screenshot({path:path.join(output,'danini-za-baric-'+lang+'-'+width+'.png'),fullPage:true});
    const partner=await page.goto(base+'/'+lang+'/wissen/partner/',{waitUntil:'domcontentloaded'});
    if(partner?.status()!==200)throw Error('Partner route missing');
    const a=await page.locator('#fachpartner a').getAttribute('href'),b=await page.locator('#affiliate a').getAttribute('href');
@@ -184,13 +167,10 @@ const path=require('node:path');
    await page.screenshot({path:path.join(output,'redesign-partner-'+lang+'-'+width+'.png'),fullPage:true});
    const home=await page.goto(base+'/'+lang+'/',{waitUntil:'domcontentloaded'});
    if(home?.status()!==200)throw Error('Homepage unavailable');
-   const banner=page.locator('.d-solidarity');
-   if(!await banner.isVisible()||await banner.locator('a').getAttribute('href')!=='/'+lang+'/pomoc-baric/')throw Error('Humanitarian banner link missing');
-   if(await banner.locator('.d-badge-free,.d-badge-donate').count()!==2)throw Error('Distinct free material and optional donation labels missing');
    const front=page.locator('#product-entry');
    if(!await front.locator('a[href$="#autocheck-purchase"]').isVisible())throw Error('Direct AUTO-CHECK offer absent from homepage');
-   if(!await banner.evaluate(el=>Boolean(document.querySelector('#product-entry').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)))throw Error('Humanitarian link must follow product choices');
-   for(const selector of ['.d-solidarity-photo','.d-visual-photo img','.d-business-photo','.d-academy-image','.d-partner-card img']){
+   if(await page.locator('a[href*="/pomoc-baric/"]').count())throw Error('Retired Barič link is still visible');
+   for(const selector of ['.d-visual-photo img','.d-business-photo','.d-academy-image','.d-partner-card img']){
     const imgs=page.locator(selector);
     for(let i=0;i<await imgs.count();i++)await imgs.nth(i).scrollIntoViewIfNeeded();
     await page.waitForFunction(sel=>Array.from(document.querySelectorAll(sel)).every(img=>img.complete&&img.naturalWidth>0),selector);
@@ -287,9 +267,8 @@ const path=require('node:path');
      }
      await page.screenshot({path:path.join(output,'redesign-'+route.replace('/','')+'-'+lang+'-'+width+'.png'),fullPage:false});
    }
-   console.log('PASS redesign photos, visible banner, partner entry routes '+lang+' '+width);
+   console.log('PASS homepage photos and partner entry routes '+lang+' '+width);
    await page.close();
-   console.log('PASS humanitarian isolation, actual PDF downloads, responsive layout and distinct partner CTAs '+lang+' '+width);
   }
   const importPage=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
   const imported=await importPage.goto(base+'/auto/import/',{waitUntil:'domcontentloaded'});

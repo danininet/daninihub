@@ -66,7 +66,9 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
   const autoHost = 'autodanini.de';
   const autoRoot = await onHost(autoHost, '/');
   assert.equal(autoRoot.status, 200);
-  assert.match(autoRoot.text, /<h1>Kaufen Sie mit Plan statt auf Verdacht\.<\/h1>/);
+  assert.match(autoRoot.text, /<h1>Angebot prüfen, bevor Sie anzahlen\.<\/h1>/);
+  assert.match(autoRoot.text, /class="hero-price">29,00 €<\/strong>/);
+  assert.match(autoRoot.text, /class="hero-result-card"/);
   assert.match(autoRoot.text, /href="sr\/" lang="sr"[^>]*>SR<\/a>/);
   assert.match(autoRoot.text, /id="sample-report"/);
   assert.match(autoRoot.text, /id="download-sample"/);
@@ -79,6 +81,12 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.match(autoPage.text, /noindex,nofollow/);
     assert.match(autoPage.text, /id="download-list"/);
     assert.match(autoPage.text, /id="download-sample"/);
+    assert.match(autoPage.text, /class="hero-price">29,00 €<\/strong>/);
+    assert.ok(autoPage.text.includes('href="../assets/autocheck-example-'+locale+'.pdf" download'));
+    const pdf = await onHost(autoHost, '/assets/autocheck-example-'+locale+'.pdf');
+    assert.equal(pdf.status, 200);
+    assert.match(pdf.headers['content-type'], /^application\/pdf/i);
+    assert.ok(pdf.text.startsWith('%PDF-'));
     assert.match(autoPage.headers['x-robots-tag'], /noindex/);
     assert.match(autoPage.headers['content-security-policy'], /form-action 'none'/);assert.match(autoPage.headers['content-security-policy'],/connect-src 'self' https:\/\/daninihub\.com;/);
     assert.equal((await onHost('www.autodanini.de', '/' + locale + '/')).status, 200);

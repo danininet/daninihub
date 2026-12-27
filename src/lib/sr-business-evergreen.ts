@@ -153,7 +153,7 @@ export const srBusinessEvergreen = [
       "Česta pitanja",
       "Da li je AI zabranjena ako upit sadrži lične podatke? Ne po automatizmu; konkretna obrada mora da zadovolji primenljive zahteve.",
       "Da li mi uvek treba saglasnost? Ne. Pravni osnov zavisi od svrhe i okolnosti.",
-      "Da li DPA ugovor rešava sve? Ne. Potrebni su i odgovarajuća osnova, transparentnost i sigurnosne mere.",
+      "Da li DPA ugovor rešava sve? Ne. Potrebni su i odgovarajuća osnova, transparentnost i bezbednosne mere.",
       "Da li se GDPR odnosi i na B2B? Da, kada se obrađuju podaci identifikovanih ili identifikabilnih fizičkih lica.",
       "Sledeći korak",
       "Pre obrade stvarnih klijentskih poruka mapirajte tok podataka i proverite pravne i tehničke zahteve. DANINI Business može pomoći organizaciji procesa, ali ne zamenjuje pravnog savetnika niti daje automatsku potvrdu GDPR usklađenosti.",

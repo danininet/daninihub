@@ -1,6 +1,6 @@
 // The existing Stripe hosted checkout URL validator is shared. Production
 // makes no request unless the owner explicitly opens the private QA URL; server auth is mandatory.
-import {isCommerceTestPage,checkoutDestination,recentOrders} from './autocheck-sandbox-client.mjs';
+import {isCommerceTestPage,checkoutDestination,recentOrders,commerceAccountLink} from './autocheck-sandbox-client.mjs';
 const API='/api/academy/starter-pack/';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function starterOrderState(o,mode='sandbox'){
@@ -15,6 +15,7 @@ export async function connectStarterPackPanel(root){
  const testPage=isCommerceTestPage(window.location.origin,window.location.search);if(!testPage&&window.location.origin!=='https://daninihub.com')return;
  const de=root.dataset.locale==='de',pick=(sr,ger)=>de?ger:sr;
  const q=s=>root.querySelector(s),status=q('[data-status]'),orderBox=q('[data-order]'),prepare=q('[data-prepare]'),login=q('[data-login]'),checkout=q('[data-checkout]'),download=q('[data-download]'),refresh=q('[data-refresh]');
+ login.href=commerceAccountLink(de?'de':'sr','academy',window.location.origin,window.location.search);
  let order=null,busy=false,mode='sandbox';
  const say=s=>{status.textContent=s};
  const copyLive=()=>{
@@ -24,7 +25,7 @@ export async function connectStarterPackPanel(root){
   root.querySelector('[data-live-price-label]').textContent=pick('Ukupna cena:','Gesamtpreis:');
   prepare.textContent=pick('Naruči paket','Paket bestellen');checkout.textContent=pick('Plati karticom','Mit Karte bezahlen');
   login.textContent=pick('Prijavi se ili otvori nalog','Anmelden oder Konto erstellen');
-  login.href='/'+(de?'de':'sr')+'/akademija/builder/?purchase=academy#account';
+  login.href=commerceAccountLink(de?'de':'sr','academy',window.location.origin,window.location.search);
  };
  const consent=q('[data-consent]'),consentRow=q('[data-live-consent]');
  const hideDownload=()=>{download.hidden=true;download.removeAttribute('href')};

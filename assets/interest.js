@@ -75,7 +75,7 @@
    if(isPart()){
     const item=equipment.value.trim(), spec=partSpec.value.trim(), n=Number(quantity.value), country=destination.value.trim(), state=condition.value;
     if(item.length<2||item.length>100||spec.length<2||spec.length>120||!Number.isInteger(n)||n<1||n>10000||country.length>60||!['any','new','used','refurbished'].includes(state)){
-     clearDraft();result.textContent=de?'Bitte Fahrzeug/Maschine, Teilenummer oder Spezifikation und eine gültige Menge angeben.':'Unesi vozilo/mašinu, broj ili specifikaciju dela i ispravnu količinu.';equipment.focus();return;
+     clearDraft();result.textContent=de?'Bitte Fahrzeug/Maschine, Teilenummer oder Spezifikation und eine gültige Menge angeben.':'Unesite vozilo ili mašinu, broj ili specifikaciju dela i ispravnu količinu.';equipment.focus();return;
     }
     partData={equipment:item,specification:spec,quantity:n,condition:state,destination:country};
     const states=de?{any:'Offen',new:'Neu',used:'Gebraucht',refurbished:'Instandgesetzt'}:{any:'Svejedno',new:'Novo',used:'Polovno',refurbished:'Reparirano'};
@@ -97,5 +97,5 @@
  });
  document.querySelector('#download-list')?.addEventListener('click',()=>{if(checklist&&!draft.hidden)saveFile('AutoDanini-checklist-'+locale+'.txt',checklist,'text/plain;charset=utf-8');});
  document.querySelector('#download-case').addEventListener('click',()=>{if(!caseData||draft.hidden)return;saveFile('AutoDanini-request.json',JSON.stringify(caseData,null,2)+'\n','application/json');});
- document.querySelector('#copy').addEventListener('click',async()=>{if(draft.hidden)return;try{await navigator.clipboard.writeText(message.value);result.textContent=result.dataset.copied;}catch{message.focus();message.select();result.textContent=de?'Text markiert. Bitte manuell kopieren.':'Tekst je označen. Kopiraj ručno.';}});
+ document.querySelector('#copy').addEventListener('click',async()=>{if(draft.hidden)return;try{await navigator.clipboard.writeText(message.value);result.textContent=result.dataset.copied;}catch{message.focus();message.select();result.textContent=de?'Text markiert. Bitte manuell kopieren.':'Tekst je označen. Kopirajte ručno.';}});
 })();

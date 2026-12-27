@@ -50,7 +50,10 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
    assert.equal(await page.locator('[data-sector]').count(),9);
    await page.locator('[data-sector=industrial]').click();assert.equal(await page.locator('#sector').inputValue(),'industrial');
    await page.locator('.form-options summary').click();await page.locator('#referral').fill('REF-QA');
-   assert.equal(await page.locator('.offer-hero img').count(),0,'product introduction without an illustrative photo');
+   assert.equal(await page.locator('.hero-pdf-preview img').count(),1,'actual product PDF preview');
+   assert.ok(await page.locator('.hero-pdf-preview img').evaluate(el=>el.complete&&el.naturalWidth>0),'PDF preview image loaded');
+   assert.equal(await page.locator('.sector-photo').count(),9);
+   assert.ok(await page.locator('.sector-photo').first().evaluate(el=>getComputedStyle(el).backgroundImage.includes('categories.webp')));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout overflow');
    assert.equal(await page.locator('a.free').getAttribute('href'),'https://daninihub.com/'+locale+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale);
    await page.locator('[data-plan=seller]').click();assert.equal(await page.locator('#service').inputValue(),'seller');

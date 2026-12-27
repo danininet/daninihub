@@ -25,7 +25,10 @@ test('AutoDanini build shows same-language DANINI Hub, Business, Academy and mea
    assert.ok(html.includes('href="https://daninihub.com/'+locale+'/auto-check/#auto-dossier-compare"'));
    assert.ok(html.includes('href="https://daninihub.com/auto/import/#import-plan"'));
    assert.equal((html.match(/class="product-preview"/g)||[]).length,2);assert.equal((html.match(/class="product-symbol"/g)||[]).length,3);assert.ok(html.includes('id="autocheck-pay" hidden')&&html.includes('id="autocheck-approved-price" class="product-price">29,00 €'));
-   assert.equal((html.match(/class="sector-icon"/g)||[]).length,9);
+   const categoryPhotos=[...html.matchAll(/class="sector-photo sector-photo-([a-z0-9-]+)"/g)].map(m=>m[1]);
+   assert.equal(categoryPhotos.length,9); assert.equal(new Set(categoryPhotos).size,9);
+   assert.ok(readFileSync(join(out,"assets","categories.webp")).length>1000);
+   assert.match(read(join(out,"assets","style.css")),/categories\.webp/);
    assert.ok(html.includes('noindex,nofollow'));
    assert.doesNotMatch(html,/(?:79|149)\s*€/);
   }

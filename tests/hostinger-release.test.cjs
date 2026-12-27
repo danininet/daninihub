@@ -68,7 +68,7 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
   const autoHost = 'autodanini.de';
   const autoRoot = await onHost(autoHost, '/');
   assert.equal(autoRoot.status, 200);
-  assert.match(autoRoot.text, /<h1>Angebot prüfen, bevor Sie anzahlen\.<\/h1>/);
+  assert.match(autoRoot.text, /<h1>Fahrzeuge & Maschinen kaufen\. Mit einem klaren Plan\.<\/h1>/);
   assert.match(autoRoot.text, /class="hero-price">29,00 €<\/strong>/);
   assert.match(autoRoot.text, /class="hero-result-card"/);
   assert.match(autoRoot.text, /href="sr\/" lang="sr"[^>]*>SR<\/a>/);

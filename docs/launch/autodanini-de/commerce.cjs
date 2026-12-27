@@ -12,19 +12,19 @@ const commerce={
   draft:'Privatni prodajni pregled · predložene cene, nisu aktivirane za naplatu.',
   priceAfter:'Još nije dostupno za kupovinu',first:'Za početak · jedan oglas',
   plans:[
-   {id:'online',name:'Digitalni dosije',detail:'Za odluku o konkretnom oglasu pre kapare',items:['Sažetak podataka koje si dostavio','Lista nedostajućih dokaza i otvorenih rizika','Pitanja prodavcu na nemačkom','Radni okvir ukupnih troškova i sledeća odluka'],cta:'Pripremi zahtev za dosije',note:'Nije VIN izveštaj, tehnički pregled ili potvrda tržišne vrednosti.'},
-   {id:'seller',name:'Dosije + kontakt sa prodavcem',detail:'Za kupce kojima je potrebna pomoć u komunikaciji na nemačkom',items:['Sve iz digitalnog dosijea','Dogovoreni kontakt na nemačkom','Evidencija odgovora i dostupne dokumentacije','Sažetak otvorenih tačaka pre odluke'],cta:'Pripremi zahtev za ponudu',note:'Kontakt se izvršava tek kada se potvrde raspoloživost i obim.'},
-   {id:'inspection',name:'Koordinacija nezavisnog pregleda',detail:'Partnerska opcija · NRW',items:['Zahtevi i pitanja za stručnog inspektora','Provera dostupnosti nezavisnog pružaoca','Priprema dogovora i sledećih koraka','Kupac ugovara pregled direktno sa pružaocem'],cta:'Pripremi zahtev za koordinaciju',note:'Cena koordinacije nije cena tehničkog pregleda; bez obećanja dostupnosti.'}
+   {id:'online',name:'Digitalni dosije',detail:'Za odluku o konkretnom oglasu pre kapare',items:['Sažetak podataka koje ste dostavili','Lista nedostajućih dokaza i otvorenih rizika','Pitanja prodavcu na nemačkom','Radni okvir ukupnih troškova i sledeća odluka'],cta:'Pripremite zahtev za dosije',note:'Nije VIN izveštaj, tehnički pregled ili potvrda tržišne vrednosti.'},
+   {id:'seller',name:'Dosije + kontakt sa prodavcem',detail:'Za kupce kojima je potrebna pomoć u komunikaciji na nemačkom',items:['Sve iz digitalnog dosijea','Dogovoreni kontakt na nemačkom','Evidencija odgovora i dostupne dokumentacije','Sažetak otvorenih tačaka pre odluke'],cta:'Pripremite zahtev za ponudu',note:'Kontakt se izvršava tek kada se potvrde raspoloživost i obim.'},
+   {id:'inspection',name:'Koordinacija nezavisnog pregleda',detail:'Partnerska opcija · NRW',items:['Zahtevi i pitanja za stručnog inspektora','Provera dostupnosti nezavisnog pružaoca','Priprema dogovora i sledećih koraka','Kupac ugovara pregled direktno sa pružaocem'],cta:'Pripremite zahtev za koordinaciju',note:'Cena koordinacije nije cena tehničkog pregleda; bez obećanja dostupnosti.'}
   ],
   demoLabel:'Primer rezultata · fiktivan oglas',demoTitle:'Ovako izgleda digitalni dosije',demoDesc:'Primer pokazuje strukturu rezultata, ne stvarnu proveru oglasa ili vozila.',
   exampleName:'VW Golf 1.6 TDI · 2017.',exampleSub:'Pretpostavljeni podaci: 8.900 € · 168.000 km · DE',
   facts:'Podaci iz fiktivnog oglasa',factRows:[['Cena','8.900 €'],['Kilometraža','168.000 km'],['Servis','Naveden, bez računa']],
-  gap:'Dokazi koji nedostaju',gapItems:['Datumi i računi poslednjeg servisa','Izveštaj poslednjeg HU pregleda','Pismena potvrda o prijavljenim oštećenjima i uslovima prodaje'],
+  gap:'Dokazi koji nedostaju',gapItems:['Datumi i računi poslednjeg servisa','Izveštaj poslednjeg HU pregleda','Pisana potvrda o prijavljenim oštećenjima i uslovima prodaje'],
   questions:'Tri konkretna pitanja na nemačkom',qs:['Wann war die letzte Wartung, und liegen Rechnungen vor?','Können Sie den letzten HU-Bericht und bekannte Mängel schriftlich bestätigen?','Welche Unterlagen und Verkaufsbedingungen gelten für das Fahrzeug?'],
   calcTitle:'Radna računica (ilustracija)',calcRows:[['Cena oglasa','8.900 €'],['Put / prevoz (pretpostavka)','280 €'],['Pregled (pretpostavka)','150 €'],['Privremeni zbir','9.330 €']],calcNote:'Bez uvoznih, poreskih i drugih nepotvrđenih troškova. Nije ponuda.',
-  decision:'Sledeći korak',decisionText:'Ne uplaćuj kaparu samo na osnovu oglasa. Zatraži dokumente, uporedi stvarne troškove i dogovori stručni pregled ako su odgovori dovoljno jasni.',
-  download:'Preuzmi primer dosijea',freeTitle:'Besplatna priprema',freeText:'Ako još nisi spreman za digitalnu uslugu, postojeći alat pomaže da samostalno organizuješ podatke o vozilu ili mašini.',
-  guide:'Besplatna lista pre kapare',caseDownload:'Sačuvaj radni predmet (JSON)',caseNote:'Predmet sadrži podatke koje si uneo i pitanja. Ne predstavlja narudžbinu, uplatu niti poslati upit.',
+  decision:'Sledeći korak',decisionText:'Ne uplaćujte kaparu samo na osnovu oglasa. Zatražite dokumente, uporedite stvarne troškove i dogovorite stručni pregled ako su odgovori dovoljno jasni.',
+  download:'Preuzmi primer dosijea',freeTitle:'Besplatna priprema',freeText:'Ako još niste spremni za digitalnu uslugu, postojeći alat pomaže da samostalno organizujete podatke o vozilu ili mašini.',
+  guide:'Besplatna lista pre kapare',caseDownload:'Sačuvajte radni predmet (JSON)',caseNote:'Predmet sadrži podatke koje ste uneli i pitanja. Ne predstavlja narudžbinu, uplatu niti poslati upit.',
   caseTitle:'Pripremi konkretan zahtev',caseSub:'Izaberi proizvod i kategoriju. Dobijaš pripremljeni zahtev i radni predmet za dalju obradu. Ništa se automatski ne šalje.'
  },
  de:{

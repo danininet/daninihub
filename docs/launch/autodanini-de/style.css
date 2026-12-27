@@ -172,3 +172,6 @@ body{background:#f4f7fa}
  .sector-grid{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.sector h3{font-size:.84rem;margin:7px 8px 4px}.sector p{font-size:.72rem;margin:0 8px 4px}.sector a{margin:auto 8px 0;font-size:.72rem;min-height:39px}.sector,.parts-grid .sector{padding-bottom:6px!important}
 }
 @media(max-width:340px){.sector-grid{grid-template-columns:1fr}.hero-result-card{grid-template-columns:1fr}.hero-pdf-preview{max-width:170px}}
+
+/* Accessible interactive states: preserve the existing visual identity. */
+.btn.secondary{border-color:#64748b}.checkout-product .purchase-readiness{border:1px solid #64748b;background:#f0f4f6;color:#162338}.checkout-product .purchase-readiness:hover:not(:disabled){background:#dce7eb}.btn:disabled{background:#374151!important;color:#fff!important;border-color:#374151!important;opacity:1;cursor:not-allowed}.form :is(input,textarea,select){border-color:#64748b}.form :is(input,textarea)::placeholder{color:#526274;opacity:1}.hero.offer-hero :is(a,button):focus-visible,.brand-network a:focus-visible{outline:3px solid #f9cf45;outline-offset:3px}.hero-result-card a:focus-visible,.hero-pdf-preview a:focus-visible{outline:3px solid #1674b2;outline-offset:-3px}.langs a:focus-visible{outline-offset:-3px}

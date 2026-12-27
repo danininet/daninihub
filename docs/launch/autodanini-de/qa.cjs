@@ -22,7 +22,7 @@ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/jav
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});
  try{
  for(const locale of ['sr','de']){
-  for(const size of [{width:1280,height:900},{width:390,height:844}]){
+  for(const size of [{width:1280,height:900},{width:768,height:1024},{width:390,height:844}]){
    const page=await browser.newPage({viewport:size});
    const errors=[],outbound=[];page.on('pageerror',e=>errors.push(String(e)));page.on('request',req=>{if(!req.url().startsWith(origin))outbound.push(req.url());});
    await page.goto(origin+'/'+locale+'/?utm_source=qa&utm_medium=test&utm_campaign=launch_validation&utm_content='+locale+'&private=ignore');

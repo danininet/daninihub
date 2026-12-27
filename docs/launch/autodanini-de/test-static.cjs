@@ -6,6 +6,7 @@ const release=process.argv[3]==='--release-candidate';
 for(const locale of ['sr','de']){
  const page=fs.readFileSync(path.join(dir,locale,'index.html'),'utf8');
  assert.equal((page.match(/<h1>/g)||[]).length,1);assert.ok(page.includes('class="ready-offer plan checkout-product"'));assert.equal((page.match(/class="ready-tool"/g)||[]).length,3);assert.ok(!/RADNA VERZIJA|ARBEITSVERSION/.test(page));assert.ok(page.includes('id="autocheck-approved-price" class="product-price">29,00 €'));assert.ok(page.includes('id="autocheck-pay" hidden'));assert.ok(page.indexOf('id="pakete"')<page.indexOf('id="start"'));assert.ok(page.includes('href="#pakete" class="nav-products"'));assert.equal((page.match(/data-plan=/g)||[]).length,3);assert.equal((page.match(/data-sector=/g)||[]).length,9);
+ if(locale==='sr'){assert.ok(page.includes('Šta želite da kupite?')&&page.includes('Napravite svoju listu pre kupovine')&&page.includes('Podaci o izdavaču'));assert.doesNotMatch(page,/Ne putuj naslepo|Pripremi odluku|Šta želiš da kupiš\?|Tvoj unos/);}
  const direct='https://daninihub.com/'+locale+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+locale+'#autocheck-purchase';
  assert.ok(page.includes('class="btn primary direct-product-link" href="'+direct+'"'));
  assert.ok(page.includes('href="../assets/autocheck-example-'+locale+'.pdf" download'));

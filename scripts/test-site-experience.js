@@ -75,6 +75,11 @@ async function main() {
         assert.doesNotMatch(html,/paypal\.me\/dragangaganet\/149EUR/);
       }
       if (route === '/sr/') {
+        assert.match(html, /P0 readable interactive controls/);
+        assert.match(html, /background:#173e35!important;color:#fff!important/);
+        assert.match(html, /focus-visible\{outline:3px solid/);
+        assert.doesNotMatch(html, /u regiji sa velikom ponudom/);
+        assert.match(html, /u oblasti sa velikom ponudom/);
         assert.match(html, /Dragan Zdravković · Vaš čovek na terenu u Nemačkoj/);
         assert.match(html, /Duisburg \(Severna Rajna-Vestfalija\) & Niš/);
         assert.match(html, /Šta ako nemački prodavac odbije razgovor ili pregled\?/);

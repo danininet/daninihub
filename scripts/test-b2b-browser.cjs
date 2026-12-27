@@ -46,7 +46,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         if (locale === "de") {
           const rootResponse = await page.goto("http://127.0.0.1:4321/",{waitUntil:"networkidle"});
           assert.equal(rootResponse.status(),200,"root URL HTTP 200");
-          assert.match(await page.locator("main h1").innerText(),/Klarheit vor dem Kauf\. Weniger Aufwand im Büro\. Eine tragfähige Geschäftsidee\./,"root URL DANINI umbrella brand");
+          assert.match(await page.locator("main h1").innerText(),/Digitale Werkzeuge für Fahrzeugkäufe, Geschäftsanfragen und den Aufbau eines Unternehmens\./,"root URL DANINI umbrella brand");
         }
         const brandResponse = await page.goto(base, { waitUntil: "networkidle" });
         assert.equal(brandResponse.status(), 200, locale + " brand HTTP 200");
@@ -62,6 +62,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         }));
         assert.equal(home.overflow, false, locale + " brand overflow");
         assert.equal(home.h1, 1, locale + " brand heading");
+        assert.equal(await page.locator('main h1').innerText(),locale==='de'?'Digitale Werkzeuge für Fahrzeugkäufe, Geschäftsanfragen und den Aufbau eines Unternehmens.':'Digitalni alati za kupovinu vozila, poslovne ponude i razvoj sopstvenog posla.',locale+' product-oriented heading');
         assert.equal(home.lang, locale);
         assert.equal(home.choices, 2, locale + " two offers");
         assert.equal(home.demos, 2, locale + " two illustrative outcomes");
@@ -86,8 +87,9 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.equal(await page.locator('header .business-nav a[href="https://autodanini.de/'+locale+'/#pakete"]').count(),1);
         assert.ok(await productEntry.evaluate(el=>el.getBoundingClientRect().top<window.innerHeight),locale+' product entry appears immediately');
         assert.ok(await page.locator('.nav-products').isVisible(),locale+' conspicuous products and services navigation');
-        assert.match(await productEntry.locator('.d-entry-status').innerText(),locale==='de'?/Bestellung noch nicht möglich/:/kupovina još nije aktivna/);
+        assert.match(await productEntry.locator('.d-entry-starter .d-entry-status').innerText(),locale==='de'?/Bestellung noch nicht möglich/:/kupovina još nije aktivna/);
         assert.ok(await productEntry.locator('img').evaluate(el=>el.complete&&el.naturalWidth>0),locale+' actual product visual loaded');
+        assert.equal(await productEntry.locator('.d-entry-catalog .d-entry-status').count(),2,locale+' each paid package links to availability details');
         await page.screenshot({ path: "outputs/b2b/" + locale + "-danini-" + width + ".png", fullPage: true });
         let leadPosts = 0;
         await page.route("**/api/lead", route => {

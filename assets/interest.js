@@ -41,7 +41,7 @@
     if(!response.ok)throw Error('not_ready');
     const config=await response.json();
     if(config?.enabled!==true||config.mode!=='live'||config.sku!=='AUTO-CHECK'||config.currency!=='eur'||config.amountCents!==2900||(config.amount!==undefined&&config.amount!==2900))throw Error('not_ready');
-    pay.href='https://daninihub.com/'+(de?'de':'sr')+'/auto-check/#autocheck-purchase';
+    pay.href='https://daninihub.com/'+(de?'de':'sr')+'/auto-check/?utm_source=autodanini&utm_medium=referral&utm_campaign=launch_validation&utm_content='+(de?'de':'sr')+'#autocheck-purchase';
     pay.hidden=false;
     available.textContent=de?'Bestellung über DANINI Hub. Vor der Zahlung erhalten Sie die Leistungsübersicht und den Gesamtpreis.':'Kupovina preko DANINI Hub-a. Pre plaćanja dobijate pregled usluge i ukupnu cenu.';
    }catch{unavailable();}

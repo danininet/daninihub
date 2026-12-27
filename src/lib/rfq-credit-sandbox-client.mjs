@@ -1,4 +1,4 @@
-import {checkoutDestination,isCommerceTestPage} from './autocheck-sandbox-client.mjs';
+import {checkoutDestination,isCommerceTestPage,commerceAccountLink} from './autocheck-sandbox-client.mjs';
 const api='/api/academy/rfq-credit/';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function rfqCreditOrderState(o,mode='sandbox'){
@@ -13,6 +13,7 @@ export async function connectRfqCreditSandbox(root){
  const testPage=isCommerceTestPage(window.location.origin,window.location.search);if(!testPage&&window.location.origin!=='https://daninihub.com')return;
  const lang=root.dataset.locale==='de'?'de':'sr',t=(de,sr)=>lang==='de'?de:sr,$=s=>root.querySelector('[data-credit-'+s+']');
  const controls=$('controls'),login=$('login'),status=$('status'),history=$('history'),prepare=$('prepare'),checkout=$('checkout'),refresh=$('refresh'),run=$('run'),download=$('download'),result=$('result'),output=$('output');
+ login.href=commerceAccountLink(lang,'rfq',window.location.origin,window.location.search);
  const fields=root.closest('#offer-draft')?.querySelector('[data-offer-tool]');
  let current=null,busy=false,pendingDraft=null,mode='sandbox';
  const consent=$('consent'),consentRow=$('live-consent');
@@ -21,7 +22,7 @@ export async function connectRfqCreditSandbox(root){
   $('live-badge').textContent=t('DIGITALES PRODUKT','DIGITALNI PROIZVOD');
   $('live-description').textContent=t('Einmalkauf: zehn zusätzliche Vorgänge. Rückfragen ohne Angebot und wiederholter Abruf verbrauchen kein weiteres Guthaben.','Jednokratna kupovina: deset dodatnih upita. Potpitanja bez ponude i ponovni prikaz ne troše dodatne kredite.');
   login.textContent=t('Anmelden oder Konto erstellen','Prijavi se ili otvori nalog');
-  login.href='/'+lang+'/akademija/builder/?purchase=rfq#account';
+  login.href=commerceAccountLink(lang,'rfq',window.location.origin,window.location.search);
   prepare.textContent=t('10 weitere Anfragen bestellen','Naruči 10 dodatnih upita');
   checkout.textContent=t('Mit Karte bezahlen','Plati karticom');
  };

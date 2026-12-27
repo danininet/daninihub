@@ -94,7 +94,7 @@ test('the packaged Hostinger entry serves the functional frontend in isolation',
     assert.equal((await onHost('www.autodanini.de', '/' + locale + '/')).status, 200);
   }
   assert.equal((await onHost(autoHost, '/sr?utm_source=qa')).headers.location, '/sr/?utm_source=qa');
-  for (const name of ['style.css', 'interest.js', 'hero.webp', 'mark.svg']) {
+  for (const name of ['style.css', 'interest.js', 'hero.webp', 'mark.svg', 'categories.webp', 'autocheck-preview-de.webp', 'autocheck-preview-sr.webp']) {
     assert.equal((await onHost(autoHost, '/assets/' + name)).status, 200, name);
   }
   assert.match((await onHost(autoHost, '/robots.txt')).text, /Disallow: \//);

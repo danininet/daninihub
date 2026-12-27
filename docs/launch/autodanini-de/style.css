@@ -124,3 +124,51 @@ body{background:#fbfcfe}.head{padding-block:18px}.hero{padding-block:48px 28px}.
 .hero-result-card small{display:block;color:#526274;font-size:.68rem;margin-top:8px;line-height:1.3}
 @media(max-width:850px){.hero.offer-hero{grid-template-columns:1fr;gap:14px}}
 @media(max-width:560px){.hero.offer-hero{padding-block:15px 18px}.hero.offer-hero h1{font-size:clamp(1.8rem,8vw,2.35rem)}.hero-product .lead{font-size:.98rem}.hero-price-line{margin-top:11px}.hero-result-card{padding:14px}.hero-product .actions{margin-top:10px}.hero-product .actions .btn{min-height:44px}}
+
+/* Visual storefront — approved product content, real PDF preview, compact editorial category imagery. */
+body{background:#f4f7fa}
+.hero.offer-hero{position:relative;background:linear-gradient(120deg,#0b192c 0%,#142c44 68%,#153b42 100%);color:#fff;border-radius:20px;margin-block:20px 24px;padding:clamp(22px,3vw,44px);box-shadow:0 12px 30px #10243b18}
+.hero.offer-hero .eyebrow{color:#f9cf45}
+.hero.offer-hero h1{font-size:clamp(2rem,4vw,3.55rem);color:#fff;letter-spacing:-.035em}
+.hero.offer-hero .lead{color:#dbe5ed}
+.hero.offer-hero .hero-price{color:#f9cf45}.hero.offer-hero .hero-price-line span,.hero.offer-hero .status{color:#dbe5ed}
+.hero.offer-hero .status a{color:#f9cf45}
+.hero.offer-hero .btn.secondary{background:transparent;color:#fff;border:1px solid #879bb0}
+.hero.offer-hero .btn.secondary:hover{background:#233e52}
+.hero-result-card{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:14px;align-items:center;padding:16px;background:#fff;color:#152e43;border:0;border-radius:14px;box-shadow:0 10px 24px #0003}
+.hero-pdf-preview{margin:0!important;padding:0!important;background:#f0f3f5!important;border-radius:8px!important;overflow:hidden}
+.hero-pdf-preview img{display:block;width:100%;height:auto;max-height:250px;object-fit:contain;aspect-ratio:auto!important;background:#fff;border:1px solid #d5e0e8;border-radius:5px!important}
+.hero-pdf-preview figcaption{font-size:.64rem;line-height:1.35;color:#394b5e;padding:5px 7px!important;text-align:center}
+.hero-result-detail{min-width:0}.hero-result-card h2{font-size:1.04rem;line-height:1.15}.hero-result-card dl>div{padding:6px 0}
+.hero-result-card dd{overflow-wrap:anywhere}.hero-result-card small{font-size:.66rem}
+#pakete{border-top:1px solid #d8e2eb;background:#f4f7fa}
+#pakete h2,#sektori h2{font-size:clamp(1.6rem,3vw,2.25rem);line-height:1.16;letter-spacing:-.025em}
+.ready-offer.checkout-product{border:1px solid #b8cbd0;border-left:5px solid #205c4e;border-radius:14px;color:#142033}
+.checkout-product h3{font-size:clamp(1.2rem,2.4vw,1.5rem)}
+.tool-visual{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #d9e3eb;background:#eef3f6;border-radius:8px;width:100%;margin-bottom:10px}
+.tool-visual .product-symbol{margin:0;flex:0 0 34px;width:34px;height:34px;background:#dcebed}
+.tool-visual strong{display:block;color:#154c50;font-size:.68rem;letter-spacing:.045em;font-weight:850}
+.tool-visual small{display:block;color:#405368;font-size:.7rem;line-height:1.35}
+.sector-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.sector,.parts-grid .sector{padding:0 0 12px!important;border-radius:12px;overflow:hidden;background:#fff!important;border:1px solid #d2dfe8!important;box-shadow:0 5px 13px #12283b08}
+.sector:last-child{grid-column:auto}
+.sector h3{font-size:1rem;margin:10px 12px 4px;line-height:1.26}
+.sector p{margin:0 12px 8px;font-size:.79rem;line-height:1.4}
+.sector a{margin: auto 12px 0;font-size:.77rem;line-height:1.4;text-decoration:none;color:#164e64;font-weight:760;padding:6px 0}
+.sector a:hover{text-decoration:underline}
+.sector-photo{width:100%;aspect-ratio:3/1;background-image:url('categories.webp');background-repeat:no-repeat;background-size:300% 300%;border-bottom:1px solid #d3dee6}
+.sector-photo-cars{background-position:0 0}.sector-photo-trucks{background-position:50% 0}.sector-photo-trailers{background-position:100% 0}
+.sector-photo-tankers{background-position:0 50%}.sector-photo-construction{background-position:50% 50%}.sector-photo-agriculture{background-position:100% 50%}
+.sector-photo-industrial{background-position:0 100%}.sector-photo-parts{background-position:50% 100%}.sector-photo-tyres{background-position:100% 100%}
+.category-disclosure{font-size:.73rem;color:#526274;margin:0 0 10px}
+.parts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:850px){.hero.offer-hero{grid-template-columns:1fr;padding:20px;gap:16px}.hero-result-card{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:12px}.hero-pdf-preview img{max-height:210px}.sector-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+ .brand-network .network-inner{padding-block:5px;gap:3px}.brand-network nav{gap:4px}.brand-network nav a{padding:4px 2px;font-size:10px}
+ .head{padding:8px 0;gap:6px}.head nav{gap:4px;padding-top:6px}.head nav a{font-size:.79rem;padding:5px 4px}.head .brand img{width:38px;height:38px}
+ .hero.offer-hero{border-radius:14px;margin-block:12px 16px;padding:16px;gap:12px}.hero.offer-hero h1{font-size:clamp(1.7rem,7.5vw,2.05rem);margin-block:4px 7px}.hero.offer-hero .lead{font-size:.91rem;line-height:1.43}
+ .hero-product .actions{margin-top:8px;gap:6px}.hero-product .actions .btn{font-size:.79rem;min-height:44px;padding:8px 10px}.hero-product .status{font-size:.75rem}
+ .hero-result-card{padding:10px;gap:9px}.hero-pdf-preview img{max-height:155px}.hero-result-card h2{font-size:.93rem}.hero-result-label,.hero-result-brand{font-size:.57rem}.hero-result-card dt{font-size:.65rem}.hero-result-card dd{font-size:.73rem}.hero-result-link{font-size:.72rem}.hero-result-card small{font-size:.62rem}
+ .sector-grid{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.sector h3{font-size:.84rem;margin:7px 8px 4px}.sector p{font-size:.72rem;margin:0 8px 4px}.sector a{margin:auto 8px 0;font-size:.72rem;min-height:39px}.sector,.parts-grid .sector{padding-bottom:6px!important}
+}
+@media(max-width:340px){.sector-grid{grid-template-columns:1fr}.hero-result-card{grid-template-columns:1fr}.hero-pdf-preview{max-width:170px}}

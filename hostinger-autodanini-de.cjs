@@ -11,6 +11,9 @@ const FILES = new Map([
   ['/assets/style.css', 'assets/style.css'], ['/assets/interest.js', 'assets/interest.js'],
   ['/assets/autocheck-example-de.pdf', 'assets/autocheck-example-de.pdf'],
   ['/assets/autocheck-example-sr.pdf', 'assets/autocheck-example-sr.pdf'],
+  ['/assets/categories.webp', 'assets/categories.webp'],
+  ['/assets/autocheck-preview-de.webp', 'assets/autocheck-preview-de.webp'],
+  ['/assets/autocheck-preview-sr.webp', 'assets/autocheck-preview-sr.webp'],
   ['/robots.txt', 'robots.txt'], ['/sitemap.xml', 'sitemap.xml'],
   ['/_danini/build.json', '_danini/build.json'],
 ]);

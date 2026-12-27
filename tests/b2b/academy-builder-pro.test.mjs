@@ -24,3 +24,11 @@ test('production is fail-closed before touching DOM or loading any data',()=>{
  const trap=new Proxy({}, {get(){throw new Error('Public code must not touch the DOM')}});
  assert.equal(connectBuilderProPanel(trap,{}),null);delete globalThis.window;
 });
+
+test('configured isolated origin works without widening the public boundary',()=>{
+ const configured='https://danini-p0-test.hostingersite.com';
+ assert.equal(isBuilderProStage(configured,configured),true);
+ assert.equal(isBuilderProStage(configured,''),false);
+ assert.equal(isBuilderProStage('https://another.hostingersite.com',configured),false);
+ for(const invalid of ['https://daninihub.com','https://autodanini.de','http://danini-p0-test.hostingersite.com','https://danini-p0-test.hostingersite.com:443','https://danini-p0-test.hostingersite.com/','https://danini-p0-test.hostingersite.com.attacker.example'])assert.equal(isBuilderProStage(invalid,invalid),false);
+});

@@ -1,9 +1,9 @@
 ---
 import type { Locale } from "../lib/content";
-const {locale}=Astro.props as {locale:Locale};
+const {locale,sku='ACADEMY-STARTER'}=Astro.props as {locale:Locale,sku?:string};
 const de=locale==="de";
 ---
-<section id="starter-pack-sandbox" data-starter-pack-sandbox data-locale={locale} hidden aria-labelledby="starter-pack-test-title">
+<section id="starter-pack-sandbox" data-starter-pack-sandbox data-sku={sku} data-locale={locale} hidden aria-labelledby="starter-pack-test-title">
  <div class="wrap sp-test">
   <p class="sp-test-badge" data-live-badge>STRIPE SANDBOX · {de?"INTERNER TEST":"INTERNI TEST"}</p>
   <h2 id="starter-pack-test-title" data-live-title>{de?"Testbestellung und private Lieferung":"Test porudžbine i privatne isporuke"}</h2>

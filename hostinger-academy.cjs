@@ -122,15 +122,15 @@ function mountHostingerAcademy(app, express, env = process.env) {
   // The actual Starter Pack has a separate opt-in SKU, not a second database,
   // identity system, billing provider or public commerce path.
   const starterPackDependencies=new Map();
-  const starterPackWebhook='/api/academy/starter-pack/webhook';
+  const packageSku=path=>({'starter-pack':'ACADEMY-STARTER','auto-kit-sr':'AUTO-KIT-SR','auto-kit-de':'AUTO-KIT-DE','digitalna-prodaja-lokacije':'DPL-SR'})[path.split('/')[3]];
   const starterPackSend=async(req,res)=>{
-    const ctx=academyContext(env,req.hostname),s=stageStarterPackConfig(env,ctx);
+    const ctx=academyContext(env,req.hostname),s=stageStarterPackConfig(env,ctx,packageSku(req.path));
     if(!s||!connectionOptions)return res.sendStatus(404);
     try{
       const {isConfigured}=await import('./src/academy/auth.mjs');
       if(!isConfigured({...ctx.env,DANINI_DB:true}))return res.sendStatus(404);
       const {db,pool}=await sandboxConnection(ctx,s.config,req,getConnection);
-      const productDependencies=await depsFor(starterPackDependencies,ctx.origin,()=>createStarterPackStageDependencies(pool,s));
+      const productDependencies=await depsFor(starterPackDependencies,ctx.origin+'|'+s.config.sku,()=>createStarterPackStageDependencies(pool,s));
       const {starterPackSandboxRoute}=await import('./src/academy/starter-pack-sandbox-route.mjs');
       const headers=new Headers();
       for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){
@@ -141,10 +141,10 @@ function mountHostingerAcademy(app, express, env = process.env) {
       return sendStageResponse(res,response);
     }catch(e){if(e.code==='commerce_qa_not_found')return res.sendStatus(404);return res.status(503).json({error:'starter_pack_unavailable'});}
   };
-  app.all(/^\/api\/academy\/starter-pack\/(?:public-config|config|orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download))?)?|webhook)$/, (req,res,next)=>{
+  app.all(/^\/api\/academy\/(?:starter-pack|auto-kit-sr|auto-kit-de|digitalna-prodaja-lokacije)\/(?:public-config|config|orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download))?)?|webhook)$/, (req,res,next)=>{
     const ctx=academyContext(env,req.hostname);
-    if(!stageStarterPackConfig(env,ctx))return res.sendStatus(404);
-    const hook=req.path===starterPackWebhook;
+    if(!stageStarterPackConfig(env,ctx,packageSku(req.path)))return res.sendStatus(404);
+    const hook=req.path.endsWith('/webhook');
     if(hook&&req.method!=='POST'||!hook&&!['GET','POST'].includes(req.method))return res.sendStatus(405);
     if(!hook&&req.method==='POST'&&req.get('origin')!==ctx.origin)return res.status(403).json({error:'invalid_origin'});
     const parser=hook?parseRawHook:parseBody;

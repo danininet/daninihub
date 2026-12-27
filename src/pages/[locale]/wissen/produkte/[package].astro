@@ -1,0 +1,26 @@
+---
+import Base from "../../../../layouts/Base.astro";
+import PublicProductOffer from "../../../../components/PublicProductOffer.astro";
+import StarterPackSandbox from "../../../../components/StarterPackSandbox.astro";
+export function getStaticPaths(){
+ const products=[
+ {slug:'auto-kit-sr',sku:'AUTO-KIT-SR',lang:'SR',title:{sr:'AutoDanini – priprema kupovine automobila',de:'AutoDanini Kaufvorbereitung auf Serbisch'},desc:{sr:'Organizujte pitanja prodavcu, dokumentaciju i budžet pre puta i kapare.',de:'Verkäuferfragen, Unterlagen und Budget vor der Anreise und Anzahlung auf Serbisch vorbereiten.'},files:{sr:['PDF vodič korak po korak','Nemačke poruke prodavcu u PDF i TXT formatu','Excel budžet i poređenje do tri vozila'],de:['Serbischer PDF-Praxisleitfaden','Deutsche Verkäufernachrichten als PDF und TXT','Excel-Budget und Vergleich von bis zu drei Fahrzeugen']}},
+ {slug:'auto-kit-de',sku:'AUTO-KIT-DE',lang:'DE',title:{sr:'AutoDanini paket na nemačkom',de:'AutoDanini Kaufvorbereitung Kit'},desc:{sr:'Pripremite kupovinu polovnog vozila uz materijal na nemačkom.',de:'Mit Rückfragen, Dokumentenübersicht und Budgetvergleich auf den Gebrauchtwagenkauf vorbereiten.'},files:{sr:['PDF vodič na nemačkom','Poruke prodavcu u PDF i TXT formatu','Excel budžet i poređenje do tri vozila'],de:['Deutscher PDF-Praxisleitfaden','Verkäufernachrichten als PDF und TXT','Excel-Budget und Vergleich von bis zu drei Fahrzeugen']}},
+ {slug:'digitalna-prodaja-lokacije',sku:'DPL-SR',lang:'SR',title:{sr:'Digitalna prodaja lokacije',de:'Digitale Standortvermarktung auf Serbisch'},desc:{sr:'Predstavite lokaciju kroz proverljive podatke, strukturisanu ponudu i obradu poslovnih upita.',de:'Einen Standort mit nachvollziehbaren Angaben, strukturierten Unterlagen und qualifizierten Anfragen präsentieren.'},files:{sr:['Glavni PDF vodič – 158 strana','Bonus PDF – 24 strane i 10 radnih alata','Uputstvo za početak rada'],de:['PDF-Hauptleitfaden – 158 Seiten','Bonus-PDF – 24 Seiten mit 10 Arbeitsinstrumenten','Startanleitung']}},
+ ] as const;
+ return ['sr','de'].flatMap(locale=>products.map(product=>({params:{locale,package:product.slug},props:{product}})));
+}
+const locale=Astro.params.locale as 'sr'|'de',de=locale==='de',root='/'+locale+'/',{product}=Astro.props;
+const title=product.title[locale],description=product.desc[locale];
+---
+<Base locale={locale} slug={'wissen/produkte/'+product.slug} title={title} description={description} noindex={true}>
+ <section class="package-hero"><div class="wrap package-grid">
+  <div><a class="package-back" href={root+'wissen/produkte/'}>← {de?'Produkte und Leistungen':'Proizvodi i usluge'}</a><p class="package-label">DANINI · {product.lang} · ZIP</p><h1>{title}</h1><p>{description}</p><PublicProductOffer locale={locale} sku={product.sku} href="#starter-pack-sandbox"/></div>
+  <article class="package-files"><h2>{de?'Das erhalten Sie':'Šta dobijate'}</h2><ul>{product.files[locale].map(f=><li>{f}</li>)}</ul><p>{de?'Digitaler Download · Mit KI erstellt.':'Digitalni paket za preuzimanje · Kreirano uz AI.'}</p></article>
+ </div></section>
+ <StarterPackSandbox locale={locale} sku={product.sku}/>
+ <section class="wrap package-next"><h2>{de?'Kostenlose Vorbereitung':'Besplatna priprema'}</h2><a href={root+(product.sku==='DPL-SR'?'akademija/builder/':'wissen/checkliste/')} class="package-link">{de?'Werkzeug öffnen':'Otvorite alat'} →</a></section>
+</Base>
+<style>
+.package-hero{background:#102b3b;color:#f8fafc;padding:clamp(32px,6vw,80px) 0}.package-hero h1{color:#fff;font-size:clamp(2rem,4vw,3.8rem);line-height:1.12;margin:12px 0}.package-hero p{color:#e2e8f0}.package-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:32px;align-items:center}.package-back{color:#c6eee7;text-decoration:underline}.package-label{font-weight:750;margin-top:24px}.package-files{background:#edf6f1;color:#123747;border-radius:16px;padding:24px;min-width:0}.package-files h2,.package-files p,.package-files li{color:#123747}.package-files li{margin:8px 0}.package-next{padding-block:32px}.package-link{display:inline-flex;min-height:44px;align-items:center;background:#0f766e;color:#fff;padding:10px 20px;border-radius:8px}.package-link:hover{background:#115e59;color:#fff}.package-link:focus-visible{outline:3px solid #075b72;outline-offset:3px}@media(max-width:700px){.package-grid{grid-template-columns:1fr}}
+</style>

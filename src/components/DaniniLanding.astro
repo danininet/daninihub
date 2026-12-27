@@ -29,13 +29,13 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
   description={de ? "Kaufentscheidungen in Deutschland vorbereiten, Kundenanfragen beantworten und Geschäftsideen auf wirtschaftliche Tragfähigkeit prüfen. Digitale Lösungen von DANINI." : "Pripremite odluku o kupovini u Nemačkoj, odgovorite na poslovne upite i proverite isplativost poslovne ideje. Digitalna rešenja DANINI-ja."}>
   <section id="product-entry" class="d-product-entry" aria-label={de?"Produkte und Leistungen":"Proizvodi i usluge"}>
     <div class="wrap d-entry-grid">
-      <a class="d-entry-catalog d-entry-autodanini" href={autoCheckOffer}><DaniniIcon name="car" size={27}/><span><strong>AUTO-CHECK · {catalogPrice(locale,"AUTO-CHECK")} ↗</strong><small>{de?"Persönliches Kaufdossier · Fahrzeuge und Maschinen":"Lični dosije kupovine · vozila i mašine"}</small></span><span aria-hidden="true">→</span></a>
+      <a class="d-entry-catalog d-entry-autodanini" href={autoCheckOffer}><DaniniIcon name="car" size={27}/><span><strong>AUTO-CHECK · {catalogPrice(locale,"AUTO-CHECK")} ↗</strong><small>{de?"Persönliches Kaufdossier · Fahrzeuge und Maschinen":"Lični dosije kupovine · vozila i mašine"}</small><small class="d-entry-status">{de?"Beispiel und Bestellbarkeit ansehen":"Pogledajte primer i dostupnost kupovine"}</small></span><span aria-hidden="true">→</span></a>
       <a class="d-entry-catalog" href={business+"#rfq-manager"}>
-        <DaniniIcon name="business" size={27}/><span><strong>RFQ-10 · {catalogPrice(locale,"RFQ-10")}</strong><small>{de?"10 Geschäftsanfragen und Angebotsentwürfe":"10 poslovnih upita i nacrta ponuda"}</small></span><span aria-hidden="true">→</span>
+        <DaniniIcon name="business" size={27}/><span><strong>RFQ-10 · {catalogPrice(locale,"RFQ-10")}</strong><small>{de?"10 Geschäftsanfragen und Angebotsentwürfe":"10 poslovnih upita i nacrta ponuda"}</small><small class="d-entry-status">{de?"Angebotsbeispiel und Bestellbarkeit":"Primer ponude i dostupnost kupovine"}</small></span><span aria-hidden="true">→</span>
       </a>
       <a class="d-entry-starter" href={starterPack}>
         <img src={starterVisual} alt="" width="1260" height="820" loading="eager" decoding="async"/>
-        <span><strong>AI Business Starter Pack · {catalogPrice(locale,"ACADEMY-STARTER")}</strong><small>{de?"Geschäftsidee prüfen, Angebot kalkulieren · DE/SR":"Proverite poslovnu ideju i isplativost ponude · SR/DE"}</small><small class="d-entry-status">{de?"Materialien fertig; Bestellung noch nicht möglich":"Materijal je spreman; kupovina još nije aktivna"}</small></span><span aria-hidden="true">→</span>
+        <span><strong>AI Business Starter Pack · {catalogPrice(locale,"ACADEMY-STARTER")}</strong><small>{de?"Geschäftsidee prüfen, Angebot kalkulieren · DE/SR":"Proverite poslovnu ideju i isplativost ponude · SR/DE"}</small><small class="d-entry-status">{de?"Lieferumfang und Bestellbarkeit ansehen":"Pogledajte sadržaj i dostupnost kupovine"}</small></span><span aria-hidden="true">→</span>
       </a>
     </div>
   </section>
@@ -324,11 +324,11 @@ const previewOffer = offerDraft("", "100", "", "0", { requestedDate: "Freitag" }
 .d-product-entry{background:#e8f1f3;border-bottom:1px solid #aebfc8;padding:10px 0;color:#132d40;color-scheme:light}
 .d-entry-grid{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:10px;align-items:stretch}
 .d-entry-grid a{display:flex;align-items:center;gap:12px;min-height:64px;border:1px solid #91aab3;border-radius:10px;padding:10px 14px;text-decoration:none;background:#fff;color:#123449;min-width:0}
-.d-entry-grid .d-entry-catalog{background:#0b5b54;color:#fff;border-color:#0b5b54}
+.d-entry-grid .d-entry-catalog{background:#fff;color:#123449;border-color:#91aab3}
 .d-entry-grid strong{font-size:1.04rem;line-height:1.25;display:block;font-weight:820;overflow-wrap:anywhere}
 .d-entry-grid small{font-size:.86rem;line-height:1.35;display:block;margin-top:3px;color:#243b50}
-.d-entry-grid .d-entry-catalog small{color:#f1faf9}
-.d-entry-grid .d-entry-status{font-weight:750;color:#70420a}
+.d-entry-grid .d-entry-catalog small{color:#243b50}
+.d-entry-grid a .d-entry-status{font-weight:750;color:#075e58}
 .d-entry-grid a>span:last-child{margin-left:auto;font-size:1.2rem;font-weight:800;flex:none}
 .d-entry-grid a img{width:88px;height:58px;object-fit:contain;display:block;border-radius:6px;flex:none;background:#f1f5f8}
 .d-entry-grid a:hover{text-decoration:underline}.d-entry-grid a:focus-visible{outline:3px solid #184f83;outline-offset:3px}

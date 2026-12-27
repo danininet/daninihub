@@ -2,7 +2,7 @@ import {checkoutDestination,isCommerceTestPage,commerceAccountLink} from './auto
 const api='/api/academy/rfq-credit/';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function rfqCreditOrderState(o,mode='sandbox'){
- if(o?.sku!=='RFQ-10'||o.mode!==mode||o.currency!=='eur'||(mode==='sandbox'?o.amount!==1234:!Number.isSafeInteger(o.amount)||o.amount<1||o.amount>100000)||!uuid.test(o.id||'')||!['pending','paid','revoked'].includes(o.status))throw Error('invalid_order');
+ if(o?.sku!=='RFQ-10'||o.mode!==mode||o.currency!=='eur'||(mode==='sandbox'?o.amount!==1990:!Number.isSafeInteger(o.amount)||o.amount<1||o.amount>100000)||!uuid.test(o.id||'')||!['pending','paid','revoked'].includes(o.status))throw Error('invalid_order');
  return {id:o.id,checkout:o.status==='pending',status:o.status};
 }
 async function request(path,body){

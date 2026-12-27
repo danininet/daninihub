@@ -158,7 +158,7 @@ test('same account recovers paid order after new browser login and never sees ot
 test('RFQ-10 signed Stripe TEST fixture, credit grant and order share one real InnoDB transaction; replay and refund',async()=>{
  const {rfqCreditPrepared,runSandboxRfqProduct}=await import('../../core/rfq-sandbox-product.mjs');
  const credit=(await import('../../hostinger-sandbox-credit-ledger.cjs')).default;
- const c={...config,sku:'RFQ-10',amount:1234,taxApproved:true,taxMode:'none',priceId:'price_fixture_rfq'};
+ const c={...config,sku:'RFQ-10',amount:1990,taxApproved:true,taxMode:'none',priceId:'price_fixture_rfq'};
  await initializeSandboxOrders(pool,c);
  const rfqStore=createSandboxOrderStore(pool,c),ownerId=randomUUID(),otherId=randomUUID(),actor={authenticated:true,userId:ownerId},other={authenticated:true,userId:otherId};
  await pool.execute('INSERT INTO academy_users(id,created_at) VALUES (?,?)',[ownerId,1]);
@@ -166,9 +166,9 @@ test('RFQ-10 signed Stripe TEST fixture, credit grant and order share one real I
  const draftId=randomUUID(),prepared=rfqCreditPrepared(actor,'sr',draftId);
  const base=await rfqStore.create(actor,prepared);assert.equal(base.id,(await rfqStore.create(actor,rfqCreditPrepared(actor,'de',draftId))).id);
  const order=await rfqStore.bindCheckout(actor,base.id,'cs_test_'+base.id),intent='pi_fixture_'+base.id,charge='ch_fixture_'+base.id,metadata={order_id:base.id,owner_id:ownerId,sku:c.sku};
- const ch={id:charge,object:'charge',livemode:false,paid:true,refunded:false,amount_refunded:0,payment_intent:intent,currency:'eur',amount:1234};
- const pi={id:intent,livemode:false,status:'succeeded',amount_received:1234,currency:'eur',latest_charge:ch};
- const sess={id:order.sessionId,livemode:false,status:'complete',payment_status:'paid',mode:'payment',currency:'eur',automatic_tax:{enabled:false},total_details:{amount_tax:0},amount_total:1234,metadata,payment_intent:pi,line_items:{has_more:false,data:[{quantity:1,price:{id:c.priceId,livemode:false,currency:'eur',unit_amount:1234,type:'one_time'}}]}};
+ const ch={id:charge,object:'charge',livemode:false,paid:true,refunded:false,amount_refunded:0,payment_intent:intent,currency:'eur',amount:1990};
+ const pi={id:intent,livemode:false,status:'succeeded',amount_received:1990,currency:'eur',latest_charge:ch};
+ const sess={id:order.sessionId,livemode:false,status:'complete',payment_status:'paid',mode:'payment',currency:'eur',automatic_tax:{enabled:false},total_details:{amount_tax:0},amount_total:1990,metadata,payment_intent:pi,line_items:{has_more:false,data:[{quantity:1,price:{id:c.priceId,livemode:false,currency:'eur',unit_amount:1990,type:'one_time'}}]}};
  const client={webhooks:stripe.webhooks,accounts:{retrieveCurrent:async()=>({id:c.account})},checkout:{sessions:{retrieve:async()=>structuredClone(sess)}},charges:{retrieve:async()=>structuredClone(ch)}};
  const e={id:'evt_fixture_'+base.id,type:'checkout.session.completed',livemode:false,data:{object:{id:order.sessionId,object:'checkout.session',metadata,payment_intent:intent}}};
  const l=credit.sandboxLedger(pool,{enabled:true});
@@ -181,7 +181,7 @@ test('RFQ-10 signed Stripe TEST fixture, credit grant and order share one real I
  assert.equal((await runSandboxRfqProduct({pool,actor,input:{...input,language:'de'},enabled:true})).balance,9);
  await pool.end();await setup();
  const reopened=createSandboxOrderStore(pool,c),balance=credit.sandboxLedger(pool,{enabled:true});assert.equal(await balance.balance(actor),9);
- ch.refunded=true;ch.amount_refunded=1234;const refund=signed({id:'evt_refund_'+base.id,type:'charge.refunded',livemode:false,data:{object:ch}});
+ ch.refunded=true;ch.amount_refunded=1990;const refund=signed({id:'evt_refund_'+base.id,type:'charge.refunded',livemode:false,data:{object:ch}});
  assert.equal((await reopened.verifyRefund(order.id,client,refund)).status,'revoked');assert.equal(await balance.balance(actor),0);
  assert.equal((await reopened.verifyRefund(order.id,client,refund)).duplicate,true);await assert.rejects(reopened.verifyPay(order.id,client,signed(e)),{code:'revoked'});
  await assert.rejects(runSandboxRfqProduct({pool,actor,input,enabled:true}),/review_required/);

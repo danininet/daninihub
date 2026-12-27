@@ -4,7 +4,7 @@ const STAGE='https://gleaming-orangered-crow-58.hostingersite.com';
 const API='/api/academy/autocheck/';
 const SECTORS=new Set(['cars','trucks','trailers','tankers','construction','agriculture','industrial','parts','tyres']);
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-export const isAutoCheckStage=origin=>origin===STAGE;
+export const isAutoCheckStage=(origin,configured=globalThis.document?.querySelector?.('meta[name=danini-test-origin]')?.content)=>origin===STAGE||(typeof configured==='string'&&/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,62})\.hostingersite\.com$/.test(configured)&&origin===configured);
 // The URL is only an opt-in to a hidden config probe; the server verifies the owner.
 export const isCommerceTestPage=(origin,search='')=>isAutoCheckStage(origin)||(origin==='https://daninihub.com'&&new URLSearchParams(search).get('danini_qa')==='1');
 export function commerceAccountLink(locale,product,origin,search=''){

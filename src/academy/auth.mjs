@@ -141,6 +141,7 @@ export async function authenticate(request,env){
  if(!session)throw err(401,'login_required');
  return {authenticated:true,userId:session.user_id};
 }
+export async function workspaceSessionKey(request,env){const raw=parseCookie(request);if(!raw)throw err(401,'login_required');return mac(env.ACADEMY_AUTH_SECRET,'rfq-workspace-session:'+raw);}
 export async function logout(request,env){
  config(env);
  const raw=parseCookie(request);

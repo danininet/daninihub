@@ -6,16 +6,16 @@ const { stageConfig, createStageDependencies, sendStageResponse } = require('./h
 const { stageRfqCreditConfig, createRfqCreditStageDependencies } = require('./hostinger-rfq-credit-stage.cjs');
 const { stageStarterPackConfig, createStarterPackStageDependencies } = require('./hostinger-starter-pack-stage.cjs');
 const {sandboxConnection}=require('./hostinger-commerce-qa.cjs');
-const HOST = 'gleaming-orangered-crow-58.hostingersite.com';
-const ORIGIN = 'https://' + HOST;
+const {testOrigin}=require('./hostinger-test-origin.cjs');
 
 const { publicDomainEnabled } = require('./hostinger-assets.cjs');
 const validEmail = value => typeof value === 'string' && value.length <= 254 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value);
 
 function academyContext(env, hostname) {
-  const staging = hostname === HOST;
+  const test=testOrigin(env);
+  const staging = !!test && hostname === new URL(test).hostname;
   if (!staging && !publicDomainEnabled(env, true, hostname)) return null;
-  const origin = staging ? ORIGIN : 'https://daninihub.com';
+  const origin = staging ? test : 'https://daninihub.com';
   const recipients = String(staging ? env.MAIL_TEST_RECIPIENT || '' : env.HOSTINGER_ACADEMY_PUBLIC_INVITES || '').split(',').map(v=>v.trim().toLowerCase()).filter(validEmail);
   const secret = staging ? env.ACADEMY_AUTH_SECRET : env.HOSTINGER_ACADEMY_PUBLIC_SECRET;
   const publicRegistration=!staging && hostname==='daninihub.com' && env.HOSTINGER_COMMERCE_LIVE_ENABLED==='true' && env.HOSTINGER_COMMERCE_PUBLIC_REGISTRATION_APPROVED==='true' && env.HOSTINGER_COMMERCE_LEGAL_APPROVED==='true';

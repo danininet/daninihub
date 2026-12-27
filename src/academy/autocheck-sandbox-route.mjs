@@ -12,6 +12,7 @@ const QA_ORIGIN='https://daninihub.com';
 export function sandboxOrigin(config){
  if(config?.mode==='live'&&config.production===true&&config.liveApproved===true&&config.publicOrigin===QA_ORIGIN&&['ACADEMY-STARTER','RFQ-10','AUTO-CHECK'].includes(config.sku)&&!config.qaOwnerId&&!config.qaActorId)return QA_ORIGIN;
  if(config?.sandboxOrigin===undefined&&config?.qaOwnerId===undefined&&config?.qaActorId===undefined)return STAGING_ORIGIN;
+ if(config?.mode==='sandbox'&&config.production===false&&config.isolatedTest===true&&typeof config.sandboxOrigin==='string'&&/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,62})\.hostingersite\.com$/.test(config.sandboxOrigin)&&!config.qaOwnerId&&!config.qaActorId)return config.sandboxOrigin;
  if(config?.sandboxOrigin===QA_ORIGIN&&uuid.test(config.qaOwnerId||'')&&uuid.test(config.qaActorId||'')&&config.qaOwnerId.toLowerCase()!==config.qaActorId.toLowerCase())return QA_ORIGIN;
  return null;
 }

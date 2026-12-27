@@ -30,6 +30,8 @@ const secondaryItems = [
   { href: home + "auto-check/", label: isDe ? "Kaufvorbereitung (Werkzeug)" : "Priprema kupovine (alat)", active: slug === "auto-check" },
   { href: home + (isDe ? "danini-methode/" : "danini-metoda/"), label: isDe ? "Unsere Methode" : "Naša metoda", active: ["danini-methode", "danini-metoda"].includes(slug) },
   { href: home + (isDe ? "ueber-danini/" : "o-danini/"), label: isDe ? "Über DANINI" : "O DANINI", active: ["ueber-danini", "o-danini"].includes(slug) },
+  { href: `https://danininet.daninihub.com/${locale}`, label: "DaniniNet ↗", active: false },
+  { href: "https://calije.daninihub.com/sr", label: isDe ? "Čalije · Standortprojekt ↗" : "Čalije · projekat lokacije ↗", active: false },
   { href: home + "#kontakt", label: "Kontakt", active: false }
 ];
 ---

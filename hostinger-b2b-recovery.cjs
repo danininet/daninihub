@@ -6,6 +6,17 @@ const {recoverProduction}=require('./hostinger-b2b-qa-workflow.cjs');
 async function main(env){
  const production=createServices(env,true);
  try{
+  // Existing Hostinger recovery schedule, independent of checkout and B2B activation.
+  const rights=await import('./src/academy/contract-rights.mjs');
+  if(rights.rightsConfigured(env))try{
+   if(!production?.pool)throw Error('rights_recovery_unavailable');
+   const {academyTableScope}=require('./hostinger-academy-db.cjs');
+   const pool=academyTableScope(production.pool,true);
+   await pool.execute(rights.rightsSchema);
+   const outcome=await rights.retryRightsReceipts({store:rights.rightsStore(pool,env.HOSTINGER_ACADEMY_PUBLIC_SECRET),send:rights.makeRightsMailer(env),limit:10});
+   console.log(JSON.stringify({event:'contract_rights_recovery',...outcome}));
+   if(outcome.failed)process.exitCode=1;
+  }catch{console.error(JSON.stringify({event:'contract_rights_recovery',status:'unavailable'}));process.exitCode=1;}
   const context=createB2BContext(env,'daninihub.com',{production,loadCore:()=>require('./hostinger-b2b-core.cjs')});
   if(!context)throw Error('b2b_recovery_disabled');
   const results=await recoverProduction(context);

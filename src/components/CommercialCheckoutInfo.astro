@@ -17,7 +17,7 @@ const products:Record<SKU,{de:string,sr:string}>={
 };
 const amount=new Intl.NumberFormat(de?'de-DE':'sr-Latn-RS',{style:'currency',currency:'EUR'}).format(prices[sku]/100);
 ---
-<aside class="checkout-information" aria-label={de?'Informationen vor der Bestellung':'Informacije pre naručivanja'}>
+<aside class:list={["checkout-information",{"checkout-recurring":recurring}]} aria-label={de?'Informationen vor der Bestellung':'Informacije pre naručivanja'}>
  <h4>{de?'Vor der Bestellung':'Pre naručivanja'}</h4>
  <dl>
   <dt>{de?'Leistung':'Proizvod / usluga'}</dt><dd>{products[sku][locale]}</dd>
@@ -30,6 +30,7 @@ const amount=new Intl.NumberFormat(de?'de-DE':'sr-Latn-RS',{style:'currency',cur
 </aside>
 <style>
 .checkout-information{margin:1rem 0;padding:1rem;border:1px solid #b6c2d2;border-radius:8px;background:#fff;color:#19394a}
+.checkout-information:not(.checkout-recurring){display:none}.checkout-information:has(+ [data-live-consent]:not([hidden])),.checkout-information:has(+ [data-credit-live-consent]:not([hidden])),.checkout-information:has(+ .ac-actions [data-live-consent]:not([hidden])){display:block}
 .checkout-information h4{margin:0 0 .5rem}.checkout-information dl{display:grid;grid-template-columns:minmax(7rem,1fr) 3fr;gap:.4rem .8rem}.checkout-information dt{font-weight:700}.checkout-information dd{margin:0}.checkout-information a{color:#075b72;text-decoration:underline}.checkout-information a:focus-visible{outline:2px solid #075b72;outline-offset:3px}
 @media(max-width:520px){.checkout-information dl{grid-template-columns:1fr}.checkout-information dd{margin-bottom:.4rem}}
 </style>

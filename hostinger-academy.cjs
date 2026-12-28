@@ -63,6 +63,31 @@ function mountHostingerAcademy(app, express, env = process.env) {
     return databases.get(production);
   };
   const parseBody = express.raw({ type: 'application/json', limit: 15000, inflate: false });
+  // Consumer contract declarations: independent of login and sale readiness.
+  // No charge, refund or subscription mutation here; a declaration is durably
+  // recorded before either transactional acknowledgement is attempted.
+  let rightsInit;
+  app.all(/^\/api\/academy\/contract-rights\/(?:config|request)$/, (req,res,next)=>{
+    if(req.hostname!=='daninihub.com'||env.HOSTINGER_COMMERCE_RIGHTS_ENABLED!=='true'||!connectionOptions)return res.sendStatus(404);
+    if(!['GET','POST'].includes(req.method))return res.sendStatus(405);
+    if(req.method==='POST'&&req.get('origin')!=='https://daninihub.com')return res.status(403).json({error:'invalid_origin'});
+    if(req.method==='GET')return next();
+    return parseBody(req,res,error=>error?res.sendStatus(error.status===413?413:400):next());
+  },async(req,res)=>{
+    try{
+      const rights=await import('./src/academy/contract-rights.mjs');
+      if(!rights.rightsConfigured(env))return res.sendStatus(404);
+      const {pool}=await getConnection(true);
+      if(!rightsInit)rightsInit=pool.execute(rights.rightsSchema).catch(e=>{rightsInit=null;throw e;});
+      await rightsInit;
+      const headers=new Headers();for(const name of ['origin','content-type','content-length']){const value=req.get(name);if(value)headers.set(name,value);}
+      const request=new Request('https://daninihub.com'+req.path,{method:req.method,headers,...(req.method==='POST'?{body:req.body}:{})});
+      const response=await rights.contractRightsRoute(request,env,{store:rights.rightsStore(pool,env.HOSTINGER_ACADEMY_PUBLIC_SECRET),send:rights.makeRightsMailer(env),ip:req.ip});
+      res.set(Object.fromEntries(response.headers));
+      return res.status(response.status).send(await response.text());
+    }catch{return res.status(503).json({error:'temporarily_unavailable'});}
+  });
+
   const send = async (req, res) => {
     const ctx = academyContext(env, req.hostname);
     if (!ctx) return res.sendStatus(404);

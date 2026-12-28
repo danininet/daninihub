@@ -27,6 +27,9 @@ function academyContext(env, hostname) {
     // RFQ remains off unless separately approved; staging and live are independent.
     ACADEMY_RFQ_ENABLED: (staging ? env.HOSTINGER_RFQ_TEST_ENABLED : env.HOSTINGER_RFQ_PUBLIC_ENABLED) === 'true' ? 'true' : 'false',
     ACADEMY_BUSINESS_PRO_ENABLED: staging && env.HOSTINGER_RFQ_TEST_ENABLED === 'true' && env.HOSTINGER_BUSINESS_PRO_TEST_ENABLED === 'true' ? 'true' : 'false',
+    ACADEMY_OFFICE_ENTITLEMENT_ENABLED: publicRegistration && env.HOSTINGER_BUSINESS_PRO_LIVE_APPROVED==='true' ? 'true':'false',
+    ACADEMY_OFFICE_PRICE: env.HOSTINGER_BUSINESS_PRO_STRIPE_LIVE_PRICE,
+    ACADEMY_OFFICE_ACCOUNT: env.HOSTINGER_BUSINESS_PRO_STRIPE_LIVE_ACCOUNT,
     ACADEMY_INVITE_ONLY: publicRegistration ? 'false' : 'true',
     ACADEMY_PUBLIC_REGISTRATION_APPROVED: publicRegistration ? 'true':'false',
     ACADEMY_AUTH_SECRET: secret,

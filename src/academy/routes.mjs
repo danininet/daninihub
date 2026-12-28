@@ -1,6 +1,7 @@
 /** DORMANT public Academy Builder endpoints behind ACADEMY_AUTH_ENABLED. */
 import {STEPS,createProject,deleteProject,getProject,listProjects,saveStep} from './workspace.mjs';
-import {requestLogin,verifyLogin,authenticate,logout,deleteAccount,isConfigured,clearCookie} from './auth.mjs';
+import {requestLogin,verifyLogin,authenticate,workspaceSessionKey,logout,deleteAccount,isConfigured,clearCookie} from './auth.mjs';
+import {activeMembership} from './membership.mjs';
 import {listRfq,saveRfq,deleteRfq} from './rfq.mjs';
 const PATH='/api/academy/';
 const responseHeaders={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};
@@ -37,7 +38,10 @@ export async function academyRoute(request,env){
   if(pathname===PATH+'rfq'||pathname.startsWith(PATH+'rfq/')){
    if(env.ACADEMY_RFQ_ENABLED!=='true')return error(404,'not_found');
    const actor=await authenticate(request,env);
-   if(pathname===PATH+'rfq'&&method==='GET')return result({cases:await listRfq(env.DANINI_DB,actor),...(env.ACADEMY_BUSINESS_PRO_ENABLED==='true'?{capabilities:{businessPro:true}}:{})});
+   if(pathname===PATH+'rfq'&&method==='GET'){
+    const office=env.ACADEMY_BUSINESS_PRO_ENABLED==='true'||(env.ACADEMY_OFFICE_ENTITLEMENT_ENABLED==='true'&&env.ACADEMY_PUBLIC_REGISTRATION_APPROVED==='true'&&await activeMembership(env.DANINI_DB,actor,'BUS-PRO',env.ACADEMY_OFFICE_PRICE,env.ACADEMY_OFFICE_ACCOUNT));
+    return result({cases:await listRfq(env.DANINI_DB,actor),...(office?{capabilities:{businessPro:true},workspaceKey:await workspaceSessionKey(request,env)}:{})});
+   }
    const match=pathname.match(/^\/api\/academy\/rfq\/([0-9a-f-]{36})$/i);
    if(!match)return error(405,'method_not_allowed');
    if(method==='PUT')return result({case:await saveRfq(env.DANINI_DB,actor,match[1],await jsonBody(request,4096))});

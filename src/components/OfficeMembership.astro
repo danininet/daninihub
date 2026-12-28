@@ -1,4 +1,5 @@
 ---
+import CommercialCheckoutInfo from "./CommercialCheckoutInfo.astro";
 import type {Locale} from '../lib/content';
 const {locale,sku='BUS-PRO'}=Astro.props as {locale:Locale;sku?:'BUS-PRO'|'TEAM'};
 const team=sku==='TEAM',plan=team?'team':'office',amount=team?'79,90':'29,90';
@@ -7,6 +8,7 @@ const de=locale==='de';
 <div id={plan+"-membership"} data-office-membership data-sku={sku} data-locale={locale}>
  <p data-office-unavailable class="pd-member-unavailable">{de?'Derzeit nicht buchbar. Keine Abbuchung.':'Trenutno nije moguće ugovoriti. Nema naplate.'}</p>
  <div data-office-ready hidden>
+ <CommercialCheckoutInfo locale={locale} sku={sku} />
  <p data-office-status role="status" aria-live="polite"></p>
  <a data-office-login hidden href={'/'+locale+'/akademija/builder/?purchase='+plan+'#account'}>{de?'Anmelden oder Konto erstellen':'Prijavite se ili otvorite nalog'}</a>
  <button data-office-checkout hidden type="button">{de?'Monatsabo abschließen – '+amount+' €':'Ugovorite mesečnu pretplatu – '+amount+' €'}</button>

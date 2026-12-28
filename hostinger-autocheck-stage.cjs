@@ -26,7 +26,7 @@ function stageConfig(env,ctx){
  const candidateCredentials=candidateGeneration?{token:env.HOSTINGER_AUTOCHECK_OPENROUTER_KEY,identitySecret:env.DANINI_TURNSTILE_SECRET}:null;
  return {secret,candidateCredentials,config:Object.freeze({...qa,aiCandidateGenerationApproved:candidateGeneration,aiCandidateApproved:candidateReview,aiCandidateDeliveryApproved:candidateReview,mode:'sandbox',production:false,enabled:true,fixtureOnly:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret})};
 }
-async function createStageDependencies(pool,s){
+async function createStageDependencies(pool,s,confirmation){
  // Trusted server assets only; no paths supplied by user and no network font loads.
  const dir=path.join(__dirname,'private','autocheck-assets');
  const {daniniBrandLogo}=await import('./src/lib/danini-brand-logo.ts');
@@ -47,7 +47,7 @@ async function createStageDependencies(pool,s){
    return createOpenRouterAutoCheck({token:s.candidateCredentials.token,approved:true,reserve}).suggest(facts);
   }};
  }
- return {store:createSandboxOrderStore(pool,s.config,{candidateProvider}),client,config:s.config,assets:{logo,regular,bold}};
+ return {store:createSandboxOrderStore(pool,s.config,{candidateProvider,confirmation}),client,config:s.config,assets:{logo,regular,bold}};
 }
 async function sendStageResponse(res,response){
  res.set(Object.fromEntries(response.headers));

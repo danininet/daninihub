@@ -19,7 +19,7 @@ const idOf=x=>typeof x==='string'?x:x?.id;
 const fail=()=>{throw Error('membership_payment_unverified')};
 export async function verifyMembershipPurchase(stripe,config,order,now=Date.now()){
  const {sku,amount,priceId,account}=config||{},owner=order?.ownerId,subId=order?.subscriptionId;
- if(!skuSet.includes(sku)||config?.mode!=='live'||amount!==prices[sku]||!UUID.test(owner||'')||!/^sub_[A-Za-z0-9_]+$/.test(subId||'')||!/^price_[A-Za-z0-9_]+$/.test(priceId||'')||!/^acct_[A-Za-z0-9_]+$/.test(account||''))fail();
+ if(!skuSet.includes(sku)||config?.mode!=='live'||typeof order?.id!=='string'||!order.id||amount!==prices[sku]||!UUID.test(owner||'')||!/^sub_[A-Za-z0-9_]+$/.test(subId||'')||!/^price_[A-Za-z0-9_]+$/.test(priceId||'')||!/^acct_[A-Za-z0-9_]+$/.test(account||''))fail();
  const merchant=await stripe.accounts.retrieveCurrent();
  if(merchant?.id!==account||merchant.charges_enabled!==true)fail();
  const sub=await stripe.subscriptions.retrieve(subId,{expand:['items.data.price']});
@@ -36,4 +36,47 @@ export async function verifyMembershipPurchase(stripe,config,order,now=Date.now(
  const charge=pi?.latest_charge;
  if(pi?.id!==piId||pi.livemode!==true||pi.status!=='succeeded'||pi.amount_received!==amount||pi.currency!=='eur'||idOf(pi.customer)!==idOf(sub.customer)||typeof charge!=='object'||charge.livemode!==true||charge.paid!==true||charge.refunded!==false||charge.amount_refunded!==0||charge.disputed!==false)fail();
  return Object.freeze({owner_user_id:owner,sku,status:'active',currency:'eur',amount_cents:amount,subscription_id:subId,invoice_id:invoiceId,price_id:priceId,account_id:account,valid_until:item.current_period_end*1000});
+}
+
+export function membershipCheckoutParams(config,order,language){
+ if(config?.mode!=='live'||config.sku!=='BUS-PRO'||config.amount!==prices['BUS-PRO']||config.origin!=='https://daninihub.com'||!UUID.test(order?.ownerId||'')||!UUID.test(order?.id||'')||!['de','sr'].includes(language))fail();
+ const metadata={owner_id:order.ownerId,order_id:order.id,sku:config.sku};
+ const page=config.origin+'/'+language+'/wissen/produkte/';
+ return {mode:'subscription',line_items:[{price:config.priceId,quantity:1}],automatic_tax:{enabled:false},payment_method_types:['card'],locale:language==='de'?'de':'auto',client_reference_id:order.id,metadata,subscription_data:{metadata},consent_collection:{terms_of_service:'required'},success_url:page+'?membership_order='+order.id+'#office-membership',cancel_url:page+'#office-membership'};
+}
+export async function membershipPriceReady(stripe,c){
+ const [account,p]=await Promise.all([stripe.accounts.retrieveCurrent(),stripe.prices.retrieve(c.priceId)]);
+ return account?.id===c.account&&account.charges_enabled===true&&p?.id===c.priceId&&p.active===true&&p.livemode===true&&p.currency==='eur'&&p.unit_amount===c.amount&&p.tax_behavior==='unspecified'&&p.type==='recurring'&&p.recurring?.interval==='month'&&p.recurring.interval_count===1&&p.metadata?.danini_sku===c.sku&&p.metadata?.environment==='live';
+}
+function sessionMatches(s,c,o){
+ return s?.livemode===true&&s.mode==='subscription'&&s.currency==='eur'&&s.amount_total===c.amount&&s.automatic_tax?.enabled===false&&s.total_details?.amount_tax===0&&s.metadata?.owner_id===o.ownerId&&s.metadata?.sku===c.sku&&s.metadata?.order_id===o.id&&s.client_reference_id===o.id&&/^cs_live_[A-Za-z0-9_]+$/.test(s.id||'');
+}
+export function membershipSessionUrl(s,c,o){
+ if(!sessionMatches(s,c,o)||s.status!=='open'||s.payment_status!=='unpaid')fail();
+ const url=new URL(s.url);
+ if(url.origin!=='https://checkout.stripe.com'||url.username||url.password||!['/c/pay/'+s.id,'/g/pay/'+s.id].includes(url.pathname))fail();
+ return url.href;
+}
+export async function completeMembershipSession(stripe,c,o,sessionId,now=Date.now()){
+ if(!/^cs_live_[A-Za-z0-9_]+$/.test(sessionId||''))fail();
+ const s=await stripe.checkout.sessions.retrieve(sessionId);
+ if(!sessionMatches(s,c,o)||s.id!==sessionId||s.status!=='complete'||s.payment_status!=='paid'||s.consent?.terms_of_service!=='accepted')fail();
+ const subscriptionId=idOf(s.subscription);
+ return verifyMembershipPurchase(stripe,c,{...o,subscriptionId},now);
+}
+
+// Existing Academy MySQL database, no second identity or checkout service.
+async function transaction(pool,fn){const c=await pool.getConnection();try{await c.beginTransaction();const value=await fn(c);await c.commit();return value;}catch(e){try{await c.rollback()}catch{}throw e;}finally{c.release();}}
+const asOrder=r=>r?{id:r.id,ownerId:r.owner_user_id,sku:r.sku,state:r.state,sessionId:r.session_id,subscriptionId:r.subscription_id,createdAt:Number(r.created_at)}:null;
+export function membershipStore(pool,config){
+ const read=async(c,owner,lock=false)=>{const [rows]=await c.execute('SELECT * FROM academy_membership_orders WHERE owner_user_id=? AND sku=?'+(lock?' FOR UPDATE':''),[owner,config.sku]);return asOrder(rows[0]);};
+ return {
+  async read(owner){return read(pool,owner);},
+  async byId(id){const [rows]=await pool.execute('SELECT * FROM academy_membership_orders WHERE id=? AND sku=?',[id,config.sku]);return asOrder(rows[0]);},
+  async bySubscription(id){const [rows]=await pool.execute('SELECT * FROM academy_membership_orders WHERE subscription_id=? AND sku=?',[id,config.sku]);return asOrder(rows[0]);},
+  async reserve(owner){return transaction(pool,async c=>{const [users]=await c.execute('SELECT id FROM academy_users WHERE id=? FOR UPDATE',[owner]);if(users.length!==1)fail();const existing=await read(c,owner,true);if(existing)return existing;const id=crypto.randomUUID(),now=Date.now();await c.execute('INSERT INTO academy_membership_orders(id,owner_user_id,sku,created_at,state) VALUES (?,?,?,?,?)',[id,owner,config.sku,now,'pending']);return {id,ownerId:owner,sku:config.sku,state:'pending',sessionId:null,subscriptionId:null,createdAt:now};});},
+  async bindSession(o,sessionId){return transaction(pool,async c=>{const r=await read(c,o.ownerId,true);if(r?.id!==o.id||(r.sessionId&&r.sessionId!==sessionId))fail();await c.execute('UPDATE academy_membership_orders SET session_id=? WHERE id=?',[sessionId,o.id]);});},
+  async grant(o,proof){return transaction(pool,async c=>{const r=await read(c,o.ownerId,true);if(r?.id!==o.id||!r.sessionId||r.sessionId!==o.sessionId||(r.subscriptionId&&r.subscriptionId!==proof.subscription_id)||proof.owner_user_id!==o.ownerId||proof.sku!==config.sku||proof.price_id!==config.priceId||proof.account_id!==config.account)fail();const [bound]=await c.execute('SELECT owner_user_id,sku,subscription_id FROM academy_memberships WHERE subscription_id=? OR (owner_user_id=? AND sku=?) FOR UPDATE',[proof.subscription_id,o.ownerId,config.sku]);if(bound.some(x=>x.owner_user_id!==o.ownerId||x.sku!==config.sku||x.subscription_id!==proof.subscription_id))fail();await c.execute('INSERT INTO academy_memberships(owner_user_id,sku,status,currency,amount_cents,subscription_id,invoice_id,price_id,account_id,valid_until) VALUES (?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE status=VALUES(status),invoice_id=VALUES(invoice_id),valid_until=VALUES(valid_until)',[proof.owner_user_id,proof.sku,proof.status,proof.currency,proof.amount_cents,proof.subscription_id,proof.invoice_id,proof.price_id,proof.account_id,proof.valid_until]);await c.execute('UPDATE academy_membership_orders SET subscription_id=?,state=? WHERE id=?',[proof.subscription_id,'active',o.id]);});},
+  async revoke(o){return transaction(pool,async c=>{const r=await read(c,o.ownerId,true);if(r?.id!==o.id)return;await c.execute('UPDATE academy_memberships SET status=? WHERE owner_user_id=? AND sku=? AND subscription_id=?',['revoked',o.ownerId,config.sku,r.subscriptionId]);});}
+ };
 }

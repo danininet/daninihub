@@ -1,0 +1,22 @@
+---
+import type {Locale} from '../lib/content';
+const {locale}=Astro.props as {locale:Locale};
+const de=locale==='de';
+---
+<div id="office-membership" data-office-membership data-locale={locale}>
+ <p data-office-unavailable class="pd-member-unavailable">{de?'Derzeit nicht buchbar. Keine Abbuchung.':'Trenutno nije moguće ugovoriti. Nema naplate.'}</p>
+ <div data-office-ready hidden>
+ <p data-office-status role="status" aria-live="polite"></p>
+ <a data-office-login hidden href={'/'+locale+'/akademija/builder/?purchase=office#account'}>{de?'Anmelden oder Konto erstellen':'Prijavite se ili otvorite nalog'}</a>
+ <button data-office-checkout hidden type="button">{de?'Monatsabo abschließen – 29,90 €':'Ugovorite mesečnu pretplatu – 29,90 €'}</button>
+ <a data-office-use hidden href={'/'+locale+'/business/#offer-draft'}>{de?'Arbeitsbereich öffnen':'Otvorite radni prostor'}</a>
+ <button data-office-cancel hidden type="button">{de?'Zum Periodenende kündigen':'Otkažite na kraju plaćenog perioda'}</button>
+ </div>
+</div>
+<style>
+#office-membership [hidden]{display:none!important}#office-membership button,#office-membership a{display:inline-flex;min-height:44px;align-items:center;margin:5px 0;padding:10px 14px;border:1px solid #0f766e;border-radius:8px;color:#fff;background:#0f766e;font-weight:700;text-decoration:none}#office-membership :is(button,a):focus-visible{outline:3px solid #075b72;outline-offset:3px}#office-membership [data-office-cancel]{background:#fff;color:#123747}#office-membership [data-office-status]{color:#19394a}
+</style>
+<script>
+import {connectOfficeMembership} from '../lib/office-membership-client.mjs';
+for(const root of document.querySelectorAll<HTMLElement>('[data-office-membership]'))void connectOfficeMembership(root);
+</script>

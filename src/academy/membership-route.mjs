@@ -1,0 +1,76 @@
+import {authenticate,isConfigured} from './auth.mjs';
+import {membershipCheckoutParams,membershipPriceReady,membershipSessionUrl,completeMembershipSession,verifyMembershipPurchase} from './membership.mjs';
+const PREFIX='/api/academy/office-membership/';
+const headers={'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff','x-robots-tag':'noindex, nofollow'};
+const result=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
+const notFound=()=>result({error:'not_found'},404);
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const providerId=(x,p)=>typeof x==='string'&&x.startsWith(p)&&x.length<=200;
+const valid=(o,actor,c)=>o?.ownerId===actor.userId&&o.sku===c.sku;
+async function body(req){
+ if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))throw Error('invalid_input');
+ const t=await req.text();if(t.length>1000)throw Error('invalid_input');return JSON.parse(t);
+}
+async function reconcile(o,store,stripe,c){
+ if(!o?.sessionId)return false;
+ try{
+  const proof=o.subscriptionId?await verifyMembershipPurchase(stripe,c,o):await completeMembershipSession(stripe,c,o,o.sessionId);
+  await store.grant(o,proof);return true;
+ }catch(e){if(e.message==='membership_payment_unverified'){await store.revoke(o);return false;}throw e;}
+}
+export async function freshOfficeEntitlement(store,stripe,c,actor){
+ try{const o=await store.read(actor.userId);return valid(o,actor,c)&&await reconcile(o,store,stripe,c);}catch{return false;}
+}
+export async function membershipRoute(req,env,{store,stripe,config:c}={}){
+ const u=new URL(req.url),p=u.pathname,method=req.method;
+ if(!isConfigured(env)||!store||!stripe||c?.mode!=='live'||c.sku!=='BUS-PRO'||u.origin!==c.origin||env.SITE_ORIGIN!==c.origin||!p.startsWith(PREFIX))return notFound();
+ try{
+  if(p===PREFIX+'webhook'&&method==='POST'){
+   const raw=Buffer.from(await req.arrayBuffer()),sig=req.headers.get('stripe-signature')||'';if(raw.length>100000||!sig||sig.length>2048)return result({error:'signature_invalid'},400);
+   let event;try{event=stripe.webhooks.constructEvent(raw,sig,c.signingSecret,300)}catch{return result({error:'signature_invalid'},400)}
+   if(event.livemode!==true||(event.account!=null&&event.account!==c.account))return result({error:'event_mismatch'},400);
+   const v=event.data?.object;
+   if(event.type==='checkout.session.completed'){
+    if(v?.mode!=='subscription'||v.metadata?.sku!==c.sku)return result({received:true,ignored:true});
+    const id=v.metadata?.order_id;if(!UUID.test(id||''))return result({error:'event_mismatch'},400);
+    const o=await store.byId(id);
+    if(!o||o.ownerId!==v.metadata.owner_id||o.sku!==c.sku||o.sessionId!==v.id)return result({error:'reconciliation_required'},503);
+    if(!await reconcile(o,store,stripe,c))return result({error:'reconciliation_required'},503);
+   }else if(['customer.subscription.updated','customer.subscription.deleted','invoice.paid','invoice.payment_failed'].includes(event.type)){
+    const subId=event.type.startsWith('customer.subscription.')?v?.id:(v?.parent?.subscription_details?.subscription||v?.subscription);
+    if(!providerId(subId,'sub_'))return result({received:true,ignored:true});
+    const o=await store.bySubscription(subId);if(o)await reconcile(o,store,stripe,c);
+   }
+   // Refund/dispute access also fails immediately on each authorized read by current provider reconciliation.
+   return result({received:true});
+  }
+  if(req.headers.has('origin')&&req.headers.get('origin')!==c.origin)return result({error:'invalid_origin'},403);
+  if(p===PREFIX+'public-config'&&method==='GET')return await membershipPriceReady(stripe,c)?result({enabled:true,mode:'live',sku:c.sku,amount:c.amount,currency:'eur',interval:'month'}):notFound();
+  if(method!=='GET'&&req.headers.get('origin')!==c.origin)return result({error:'invalid_origin'},403);
+  const actor=await authenticate(req,env);
+  if(p===PREFIX+'config'&&method==='GET'){
+   const o=await store.read(actor.userId);if(!o)return result({enabled:true,active:false,state:'none'});
+   const active=await reconcile(o,store,stripe,c);return result({enabled:true,active,state:active?'active':o.state,cancellable:!!o.subscriptionId});
+  }
+  if(p===PREFIX+'checkout'&&method==='POST'){
+   const b=await body(req);if(!['de','sr'].includes(b?.language)||Object.keys(b).length!==1)return result({error:'invalid_input'},400);
+   if(!await membershipPriceReady(stripe,c))return notFound();
+   const o=await store.reserve(actor.userId);
+   if(!valid(o,actor,c)||o.subscriptionId||o.state==='active')return result({error:'existing_membership'},409);
+   // One checkout per local order. Do not silently mint a new session after provider idempotency expiration.
+   if(!o.sessionId&&Date.now()-o.createdAt>23*3600000)return result({error:'reconciliation_required'},409);
+   const s=o.sessionId?await stripe.checkout.sessions.retrieve(o.sessionId):await stripe.checkout.sessions.create(membershipCheckoutParams(c,o,b.language),{idempotencyKey:'danini-office:'+o.id});
+   const url=membershipSessionUrl(s,c,o);await store.bindSession(o,s.id);return result({url});
+  }
+  if(p===PREFIX+'cancel'&&method==='POST'){
+   const b=await body(req);if(b?.confirm!==true||Object.keys(b).length!==1)return result({error:'invalid_input'},400);
+   const o=await store.read(actor.userId);if(!valid(o,actor,c)||!o.subscriptionId)return notFound();
+   const current=await stripe.subscriptions.retrieve(o.subscriptionId);
+   if(current.id!==o.subscriptionId||current.livemode!==true||current.metadata?.owner_id!==actor.userId||current.metadata?.sku!==c.sku||current.metadata?.order_id!==o.id)return notFound();
+   const s=await stripe.subscriptions.update(o.subscriptionId,{cancel_at_period_end:true},{idempotencyKey:'danini-office-cancel:'+o.subscriptionId});
+   if(s.id!==o.subscriptionId||s.cancel_at_period_end!==true)return result({error:'cancellation_unconfirmed'},503);
+   return result({cancelAtPeriodEnd:true});
+  }
+  return notFound();
+ }catch(e){if(e.status===401)return result({error:'login_required'},401);if(e.message==='invalid_input'||e instanceof SyntaxError)return result({error:'invalid_input'},400);return result({error:'membership_unavailable'},503);}
+}

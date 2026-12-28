@@ -1,7 +1,6 @@
 /** DORMANT public Academy Builder endpoints behind ACADEMY_AUTH_ENABLED. */
 import {STEPS,createProject,deleteProject,getProject,listProjects,saveStep} from './workspace.mjs';
 import {requestLogin,verifyLogin,authenticate,workspaceSessionKey,logout,deleteAccount,isConfigured,clearCookie} from './auth.mjs';
-import {activeMembership} from './membership.mjs';
 import {listRfq,saveRfq,deleteRfq} from './rfq.mjs';
 const PATH='/api/academy/';
 const responseHeaders={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};
@@ -39,7 +38,7 @@ export async function academyRoute(request,env){
    if(env.ACADEMY_RFQ_ENABLED!=='true')return error(404,'not_found');
    const actor=await authenticate(request,env);
    if(pathname===PATH+'rfq'&&method==='GET'){
-    const office=env.ACADEMY_BUSINESS_PRO_ENABLED==='true'||(env.ACADEMY_OFFICE_ENTITLEMENT_ENABLED==='true'&&env.ACADEMY_PUBLIC_REGISTRATION_APPROVED==='true'&&await activeMembership(env.DANINI_DB,actor,'BUS-PRO',env.ACADEMY_OFFICE_PRICE,env.ACADEMY_OFFICE_ACCOUNT));
+    const office=env.ACADEMY_BUSINESS_PRO_ENABLED==='true'||(env.ACADEMY_OFFICE_ENTITLEMENT_ENABLED==='true'&&env.ACADEMY_PUBLIC_REGISTRATION_APPROVED==='true'&&typeof env.ACADEMY_OFFICE_VERIFY==='function'&&await env.ACADEMY_OFFICE_VERIFY(actor));
     return result({cases:await listRfq(env.DANINI_DB,actor),...(office?{capabilities:{businessPro:true},workspaceKey:await workspaceSessionKey(request,env)}:{})});
    }
    const match=pathname.match(/^\/api\/academy\/rfq\/([0-9a-f-]{36})$/i);
@@ -69,6 +68,7 @@ export async function academyRoute(request,env){
   if(pathname===PATH+'account'&&method==='DELETE'){
    const body=await jsonBody(request,1000);
    if(body?.confirm!=='DELETE')return error(400,'delete_confirmation_required');
+   if(typeof env.ACADEMY_MEMBERSHIP_DELETE_ALLOWED==='function'&&!await env.ACADEMY_MEMBERSHIP_DELETE_ALLOWED(actor))return error(409,'membership_cancellation_required');
    const out=await deleteAccount(env.DANINI_DB,actor);
    return result(out,200,{'set-cookie':clearCookie()});
   }

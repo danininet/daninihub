@@ -14,6 +14,14 @@ const schema = [
     PRIMARY KEY(owner_user_id,sku),
     FOREIGN KEY(owner_user_id) REFERENCES academy_users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS academy_membership_orders (
+    id CHAR(36) NOT NULL PRIMARY KEY, owner_user_id CHAR(36) NOT NULL, sku VARCHAR(32) NOT NULL,
+    session_id VARCHAR(200) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
+    subscription_id VARCHAR(200) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
+    created_at BIGINT NOT NULL, state VARCHAR(16) NOT NULL,
+    UNIQUE KEY membership_owner_sku (owner_user_id,sku),
+    FOREIGN KEY(owner_user_id) REFERENCES academy_users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS academy_projects (
     id CHAR(36) PRIMARY KEY, owner_user_id CHAR(36) NOT NULL, title VARCHAR(120) NOT NULL,
     language CHAR(2) NOT NULL, status VARCHAR(12) NOT NULL DEFAULT 'draft',
@@ -165,7 +173,7 @@ function createAcademyDatabase(pool) {
 function academyTableScope(pool, production = false) {
   if (!production) return pool;
   const map = sql => sql
-    .replace(/\bacademy_(users|memberships|projects|project_steps|rfq_cases|login_challenges|sessions|rate_buckets)\b/g, 'danini_public_academy_$1')
+    .replace(/\bacademy_(users|memberships|membership_orders|projects|project_steps|rfq_cases|login_challenges|sessions|rate_buckets)\b/g, 'danini_public_academy_$1')
     .replace(/\bacademy_autocheck_sandbox_(orders|events|candidates)\b/g, 'danini_public_commerce_$1')
     .replace(/\bdanini_sandbox_credit_(accounts|events)\b/g, 'danini_public_commerce_credit_$1')
     // Keep financial transaction evidence when a customer closes their account.

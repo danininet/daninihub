@@ -6,6 +6,7 @@ const { stageConfig, createStageDependencies, sendStageResponse } = require('./h
 const { stageRfqCreditConfig, createRfqCreditStageDependencies } = require('./hostinger-rfq-credit-stage.cjs');
 const { stageStarterPackConfig, createStarterPackStageDependencies } = require('./hostinger-starter-pack-stage.cjs');
 const {sandboxConnection}=require('./hostinger-commerce-qa.cjs');
+const {officeConfig}=require('./hostinger-membership.cjs');
 const HOST = 'gleaming-orangered-crow-58.hostingersite.com';
 const ORIGIN = 'https://' + HOST;
 
@@ -80,8 +81,11 @@ function mountHostingerAcademy(app, express, env = process.env) {
       if(typeof req.ip==='string')headers.set('cf-connecting-ip',req.ip);
       const method = req.method === 'HEAD' ? 'GET' : req.method;
       const request = new Request(ctx.origin + req.path, { method, headers, ...(['GET','HEAD'].includes(method) ? {} : {body: req.body}) });
-      const { db } = await getConnection(ctx.production);
-      const response = await academyRoute(request, { ...academyEnv, DANINI_DB: db });
+      const { db,pool } = await getConnection(ctx.production);
+      let officeVerify,membershipDeleteAllowed;const office=officeConfig(env,ctx);
+      if(ctx.production&&req.path==='/api/academy/account'&&method==='DELETE'){membershipDeleteAllowed=async actor=>{const [rows]=await pool.execute('SELECT subscription_id,session_id FROM academy_membership_orders WHERE owner_user_id=?',[actor.userId]);if(!rows.length)return true; if(!office)return false;const Stripe=require('stripe'),stripe=new Stripe(office.secret,{timeout:10000,maxNetworkRetries:0});for(const row of rows){if(row.subscription_id){const sub=await stripe.subscriptions.retrieve(row.subscription_id);if(sub.metadata?.owner_id!==actor.userId||sub.livemode!==true||!(['canceled','incomplete_expired'].includes(sub.status)))return false;}else if(row.session_id){const session=await stripe.checkout.sessions.retrieve(row.session_id);if(session.metadata?.owner_id!==actor.userId||session.livemode!==true||session.status!=='expired')return false;}else return false;}return true;};}
+      if(office&&req.path==='/api/academy/rfq'){const {membershipStore}=await import('./src/academy/membership.mjs');const {freshOfficeEntitlement}=await import('./src/academy/membership-route.mjs');const Stripe=require('stripe');const stripe=new Stripe(office.secret,{timeout:10000,maxNetworkRetries:0});officeVerify=actor=>freshOfficeEntitlement(membershipStore(pool,office.config),stripe,office.config,actor);}
+      const response = await academyRoute(request, { ...academyEnv, DANINI_DB: db, ACADEMY_OFFICE_VERIFY:officeVerify, ACADEMY_MEMBERSHIP_DELETE_ALLOWED:membershipDeleteAllowed });
       res.set(Object.fromEntries(response.headers));
       return res.status(response.status).send(await response.text());
     } catch {
@@ -181,6 +185,23 @@ function mountHostingerAcademy(app, express, env = process.env) {
     const parser=hook?parseRawHook:parseBody;
     return parser(req,res,error=>error?res.status(error.status===413?413:400).json({error:error.status===413?'too_large':'invalid_body'}):next());
   },rfqCreditSend);
+  app.all(/^\/api\/academy\/office-membership\/(?:public-config|config|checkout|cancel|webhook)$/, (req,res,next)=>{
+    const ctx=academyContext(env,req.hostname);if(!officeConfig(env,ctx)||!connectionOptions)return res.sendStatus(404);
+    const hook=req.path.endsWith('/webhook');
+    if(hook&&req.method!=='POST'||!hook&&!['GET','POST'].includes(req.method))return res.sendStatus(405);
+    if(!hook&&req.method==='POST'&&req.get('origin')!==ctx.origin)return res.sendStatus(403);
+    return (hook?parseRawHook:parseBody)(req,res,error=>error?res.sendStatus(error.status===413?413:400):next());
+  },async(req,res)=>{
+    const ctx=academyContext(env,req.hostname),office=officeConfig(env,ctx);
+    try{
+      const {isConfigured}=await import('./src/academy/auth.mjs');if(!isConfigured({...ctx.env,DANINI_DB:true}))return res.sendStatus(404);
+      const {db,pool}=await getConnection(true);const {membershipStore}=await import('./src/academy/membership.mjs');const {membershipRoute}=await import('./src/academy/membership-route.mjs');
+      const Stripe=require('stripe');const stripe=new Stripe(office.secret,{timeout:10000,maxNetworkRetries:0});
+      const headers=new Headers();for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){const v=req.get(name);if(v)headers.set(name,v);}
+      const request=new Request(ctx.origin+req.path,{method:req.method,headers,...(req.method==='POST'?{body:req.body}:{})});
+      return sendStageResponse(res,await membershipRoute(request,{...ctx.env,DANINI_DB:db},{store:membershipStore(pool,office.config),stripe,config:office.config}));
+    }catch{return res.status(503).json({error:'membership_unavailable'});}
+  });
   app.all(/^\/api\/academy\/(?:config|auth\/(?:start|verify)|session|logout|account|rfq(?:\/[0-9a-f-]{36})?|projects(?:\/[0-9a-f-]{36}(?:\/export|\/steps\/[a-z_]+)?)?)$/, (req, res, next) => {
     const ctx = academyContext(env, req.hostname);
     if (!ctx) return res.sendStatus(404);

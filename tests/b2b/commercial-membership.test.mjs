@@ -34,3 +34,18 @@ test('recurring entitlement requires real provider proof of current paid unrever
  const f=fixture();mutate(f);await assert.rejects(verifyMembershipPurchase(f.client,config,order,now),/membership_payment_unverified/);
  }
 });
+test('Office recurring checkout binds authenticated order, price, locale and validated Stripe destination',async()=>{
+ const {membershipCheckoutParams,membershipSessionUrl,membershipPriceReady}=await import('../../src/academy/membership.mjs');
+ const {officeConfig}=await import('../../hostinger-membership.cjs');
+ const origin='https://daninihub.com',ctx={production:true,hostname:'daninihub.com',origin};
+ const env={HOSTINGER_COMMERCE_LIVE_ENABLED:'true',HOSTINGER_COMMERCE_PUBLIC_REGISTRATION_APPROVED:'true',HOSTINGER_COMMERCE_LEGAL_APPROVED:'true',HOSTINGER_BUSINESS_PRO_LIVE_APPROVED:'true',HOSTINGER_BUSINESS_PRO_LIVE_TAX_APPROVED:'true',HOSTINGER_BUSINESS_PRO_LIVE_TAX_MODE:'none',HOSTINGER_BUSINESS_PRO_DELIVERY_APPROVED:'true',HOSTINGER_RFQ_PUBLIC_ENABLED:'true',HOSTINGER_BUSINESS_PRO_STRIPE_LIVE_KEY:'sk_live_fixture',HOSTINGER_BUSINESS_PRO_STRIPE_LIVE_WEBHOOK_SECRET:'whsec_fixture',HOSTINGER_BUSINESS_PRO_STRIPE_LIVE_ACCOUNT:'acct_real',HOSTINGER_BUSINESS_PRO_STRIPE_LIVE_PRICE:'price_real',HOSTINGER_BUSINESS_PRO_LIVE_AMOUNT_CENTS:'2990'};
+ const c=officeConfig(env,ctx).config,o={id:actor.userId,ownerId:actor.userId,sku:'BUS-PRO'};
+ for(const v of [{HOSTINGER_BUSINESS_PRO_DELIVERY_APPROVED:'false'},{HOSTINGER_BUSINESS_PRO_LIVE_AMOUNT_CENTS:'1'},{HOSTINGER_BUSINESS_PRO_STRIPE_LIVE_KEY:'sk_test_example'}])assert.equal(officeConfig({...env,...v},ctx),null);
+ assert.equal(officeConfig(env,{...ctx,hostname:'example.invalid'}),null);
+ const p=membershipCheckoutParams(c,o,'sr');assert.equal(p.mode,'subscription');assert.deepEqual(p.line_items,[{price:'price_real',quantity:1}]);assert.match(p.success_url,/\/sr\/wissen\/produkte\//);assert.equal(p.subscription_data.metadata.owner_id,actor.userId);
+ const stripe={accounts:{retrieveCurrent:async()=>({id:c.account,charges_enabled:true})},prices:{retrieve:async()=>({id:c.priceId,active:true,livemode:true,currency:'eur',unit_amount:2990,tax_behavior:'unspecified',type:'recurring',recurring:{interval:'month',interval_count:1},metadata:{danini_sku:c.sku,environment:'live'}})}};
+ assert.equal(await membershipPriceReady(stripe,c),true);
+ const s={id:'cs_live_example',livemode:true,mode:'subscription',currency:'eur',amount_total:2990,automatic_tax:{enabled:false},total_details:{amount_tax:0},metadata:p.metadata,client_reference_id:o.id,status:'open',payment_status:'unpaid',url:'https://checkout.stripe.com/c/pay/cs_live_example'};
+ assert.equal(membershipSessionUrl(s,c,o),s.url);assert.throws(()=>membershipSessionUrl({...s,url:'https://evil.invalid/c/pay/cs_live_example'},c,o));assert.throws(()=>membershipSessionUrl({...s,livemode:false},c,o));
+ const {officeOffer,officeCheckoutUrl}=await import('../../src/lib/office-membership-client.mjs');assert.equal(officeOffer({enabled:true,mode:'live',sku:'BUS-PRO',amount:2990,currency:'eur',interval:'month'}),true);assert.equal(officeOffer({enabled:true,mode:'live',sku:'TEAM',amount:2990,currency:'eur',interval:'month'}),false);assert.equal(officeCheckoutUrl({url:s.url}),s.url);assert.throws(()=>officeCheckoutUrl({url:'https://checkout.stripe.com/c/pay/cs_test_example'}));
+});

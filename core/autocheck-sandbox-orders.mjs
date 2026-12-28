@@ -96,9 +96,10 @@ function candidateResult(r,language){
  return r;
 }
 async function loadCandidate(c,id){const [rows]=await c.execute('SELECT * FROM '+candidateTable+' WHERE order_id=? FOR UPDATE',[id]);return rows[0];}
-export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
+export function createSandboxOrderStore(pool,config,{candidateProvider,confirmation}={}){
  requireSandbox(config);config=Object.freeze({...config});const product=sandboxProductPolicy(config); // server-only configuration, no caller-supplied mode
  return {
+  async prepareContract(o){if(config.mode!=='live'||!confirmation)fail('contract_confirmation_required');return confirmation.prepare(o);},
   // Server-only and opt-in. The paid order row is the serialization lock;
   // never hold a DB transaction open over a model request. No automatic retry
   // after an uncertain provider response, crash or validation error.
@@ -225,6 +226,13 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    });
   },
   async verifyPay(id,client,input){
+   // The mail receipt has its own durable state. Do not hold the order lock over email.
+   if(config.mode==='live'){
+    if(!confirmation)fail('contract_confirmation_required');
+    const current=await load(pool,id,config);if(current.status==='revoked')fail('revoked');
+    const verified=await verifySandboxCheckout({stripe:client,config,order:current,rawBody:input?.rawBody,signature:input?.signature});
+    await confirmation.confirm(current,verified.contract);
+   }
    return tx(pool,async c=>{
     const o=await load(c,id,config,null,true);if(o.status==='revoked')fail('revoked');
     const proof=await verifySandboxCheckout({stripe:client,config,order:o,rawBody:input?.rawBody,signature:input?.signature});

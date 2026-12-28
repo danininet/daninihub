@@ -65,16 +65,30 @@ export async function completeMembershipSession(stripe,c,o,sessionId,now=Date.no
  return verifyMembershipPurchase(stripe,c,{...o,subscriptionId},now);
 }
 
+// A replacement is allowed only after the provider confirms the previous
+// session or subscription is terminal. A timeout, unpaid invoice or unknown state
+// is never evidence that a replacement is safe.
+export async function membershipCanReplace(stripe,c,o){
+ if(!o?.sessionId||o.sku!==c.sku)return false;
+ const s=await stripe.checkout.sessions.retrieve(o.sessionId);
+ if(!sessionMatches(s,c,o)||s.id!==o.sessionId)return false;
+ if(s.status==='expired'&&!o.subscriptionId&&!s.subscription&&s.payment_status==='unpaid')return true;
+ const subId=idOf(s.subscription);
+ if(s.status!=='complete'||!/^sub_[A-Za-z0-9_]+$/.test(subId||'')||(o.subscriptionId&&subId!==o.subscriptionId))return false;
+ const sub=await stripe.subscriptions.retrieve(subId);
+ return sub?.id===subId&&sub.livemode===true&&sub.metadata?.owner_id===o.ownerId&&sub.metadata?.sku===c.sku&&sub.metadata?.order_id===o.id&&['canceled','incomplete_expired'].includes(sub.status);
+}
+
 // Existing Academy MySQL database, no second identity or checkout service.
 async function transaction(pool,fn){const c=await pool.getConnection();try{await c.beginTransaction();const value=await fn(c);await c.commit();return value;}catch(e){try{await c.rollback()}catch{}throw e;}finally{c.release();}}
 const asOrder=r=>r?{id:r.id,ownerId:r.owner_user_id,sku:r.sku,state:r.state,sessionId:r.session_id,subscriptionId:r.subscription_id,createdAt:Number(r.created_at)}:null;
 export function membershipStore(pool,config){
- const read=async(c,owner,lock=false)=>{const [rows]=await c.execute('SELECT * FROM academy_membership_orders WHERE owner_user_id=? AND sku=?'+(lock?' FOR UPDATE':''),[owner,config.sku]);return asOrder(rows[0]);};
+ const read=async(c,owner,lock=false)=>{const [rows]=await c.execute('SELECT * FROM academy_membership_orders WHERE owner_user_id=? AND sku=? AND state<>? ORDER BY created_at DESC LIMIT 1'+(lock?' FOR UPDATE':''),[owner,config.sku,'retired']);return asOrder(rows[0]);};
  return {
   async read(owner){return read(pool,owner);},
   async byId(id){const [rows]=await pool.execute('SELECT * FROM academy_membership_orders WHERE id=? AND sku=?',[id,config.sku]);return asOrder(rows[0]);},
   async bySubscription(id){const [rows]=await pool.execute('SELECT * FROM academy_membership_orders WHERE subscription_id=? AND sku=?',[id,config.sku]);return asOrder(rows[0]);},
-  async reserve(owner){return transaction(pool,async c=>{const [users]=await c.execute('SELECT id FROM academy_users WHERE id=? FOR UPDATE',[owner]);if(users.length!==1)fail();const existing=await read(c,owner,true);if(existing)return existing;const id=crypto.randomUUID(),now=Date.now();await c.execute('INSERT INTO academy_membership_orders(id,owner_user_id,sku,created_at,state) VALUES (?,?,?,?,?)',[id,owner,config.sku,now,'pending']);return {id,ownerId:owner,sku:config.sku,state:'pending',sessionId:null,subscriptionId:null,createdAt:now};});},
+  async reserve(owner,replacedId=null){return transaction(pool,async c=>{const [users]=await c.execute('SELECT id FROM academy_users WHERE id=? FOR UPDATE',[owner]);if(users.length!==1)fail();const existing=await read(c,owner,true);if(existing&&existing.id!==replacedId)return existing;if(existing){await c.execute('UPDATE academy_membership_orders SET state=? WHERE id=?',['retired',existing.id]);if(existing.subscriptionId)await c.execute('DELETE FROM academy_memberships WHERE owner_user_id=? AND sku=? AND subscription_id=?',[owner,config.sku,existing.subscriptionId]);}const id=crypto.randomUUID(),now=Date.now();await c.execute('INSERT INTO academy_membership_orders(id,owner_user_id,sku,created_at,state) VALUES (?,?,?,?,?)',[id,owner,config.sku,now,'pending']);return {id,ownerId:owner,sku:config.sku,state:'pending',sessionId:null,subscriptionId:null,createdAt:now};});},
   async bindSession(o,sessionId){return transaction(pool,async c=>{const r=await read(c,o.ownerId,true);if(r?.id!==o.id||(r.sessionId&&r.sessionId!==sessionId))fail();await c.execute('UPDATE academy_membership_orders SET session_id=? WHERE id=?',[sessionId,o.id]);});},
   async grant(o,proof){return transaction(pool,async c=>{const r=await read(c,o.ownerId,true);if(r?.id!==o.id||!r.sessionId||r.sessionId!==o.sessionId||(r.subscriptionId&&r.subscriptionId!==proof.subscription_id)||proof.owner_user_id!==o.ownerId||proof.sku!==config.sku||proof.price_id!==config.priceId||proof.account_id!==config.account)fail();const [bound]=await c.execute('SELECT owner_user_id,sku,subscription_id FROM academy_memberships WHERE subscription_id=? OR (owner_user_id=? AND sku=?) FOR UPDATE',[proof.subscription_id,o.ownerId,config.sku]);if(bound.some(x=>x.owner_user_id!==o.ownerId||x.sku!==config.sku||x.subscription_id!==proof.subscription_id))fail();await c.execute('INSERT INTO academy_memberships(owner_user_id,sku,status,currency,amount_cents,subscription_id,invoice_id,price_id,account_id,valid_until) VALUES (?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE status=VALUES(status),invoice_id=VALUES(invoice_id),valid_until=VALUES(valid_until)',[proof.owner_user_id,proof.sku,proof.status,proof.currency,proof.amount_cents,proof.subscription_id,proof.invoice_id,proof.price_id,proof.account_id,proof.valid_until]);await c.execute('UPDATE academy_membership_orders SET subscription_id=?,state=? WHERE id=?',[proof.subscription_id,'active',o.id]);});},
   async revoke(o){return transaction(pool,async c=>{const r=await read(c,o.ownerId,true);if(r?.id!==o.id)return;await c.execute('UPDATE academy_memberships SET status=? WHERE owner_user_id=? AND sku=? AND subscription_id=?',['revoked',o.ownerId,config.sku,r.subscriptionId]);});}

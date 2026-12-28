@@ -50,7 +50,7 @@ test('Academy production schema and transactions use separate physical tables',a
  assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_team_members")&&sql.includes("REFERENCES danini_public_academy_projects(id) ON DELETE CASCADE")));
  assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_team_invites")&&sql.includes("token_hash CHAR(64)")));
  assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_memberships")&&sql.includes("REFERENCES danini_public_academy_users(id) ON DELETE CASCADE")));
- assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_membership_orders")&&sql.includes("UNIQUE KEY membership_owner_sku (owner_user_id,sku)")));
+ assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_membership_orders")&&sql.includes("INDEX membership_owner_sku (owner_user_id,sku,state,created_at)")));
  assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_rfq_cases")&&sql.includes("REFERENCES danini_public_academy_users(id) ON DELETE CASCADE")));
  for(const {sql} of calls){assert.match(sql,/CREATE TABLE IF NOT EXISTS danini_public_academy_/);assert.doesNotMatch(sql,/REFERENCES academy_/);}
  await db.prepare('SELECT id FROM academy_users WHERE email_hash=?').bind('academy_projects').first();

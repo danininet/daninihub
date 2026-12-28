@@ -1,5 +1,5 @@
 import {authenticate,isConfigured} from './auth.mjs';
-import {membershipCheckoutParams,membershipPriceReady,membershipSessionUrl,completeMembershipSession,verifyMembershipPurchase} from './membership.mjs';
+import {membershipCheckoutParams,membershipPriceReady,membershipSessionUrl,completeMembershipSession,verifyMembershipPurchase,membershipCanReplace} from './membership.mjs';
 const prefix=c=>'/api/academy/'+(c.sku==='TEAM'?'team-membership':'office-membership')+'/';
 const headers={'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff','x-robots-tag':'noindex, nofollow'};
 const result=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
@@ -12,7 +12,7 @@ async function body(req){
  const t=await req.text();if(t.length>1000)throw Error('invalid_input');return JSON.parse(t);
 }
 async function reconcile(o,store,stripe,c){
- if(!o?.sessionId)return false;
+ if(!o?.sessionId||o.state==='retired')return false;
  try{
   const proof=o.subscriptionId?await verifyMembershipPurchase(stripe,c,o):await completeMembershipSession(stripe,c,o,o.sessionId);
   await store.grant(o,proof);return true;
@@ -35,6 +35,7 @@ export async function membershipRoute(req,env,{store,stripe,config:c}={}){
     const id=v.metadata?.order_id;if(!UUID.test(id||''))return result({error:'event_mismatch'},400);
     const o=await store.byId(id);
     if(!o||o.ownerId!==v.metadata.owner_id||o.sku!==c.sku||o.sessionId!==v.id)return result({error:'reconciliation_required'},503);
+    if(o.state==='retired')return result({received:true,ignored:true});
     if(!await reconcile(o,store,stripe,c))return result({error:'reconciliation_required'},503);
    }else if(['customer.subscription.updated','customer.subscription.deleted','invoice.paid','invoice.payment_failed'].includes(event.type)){
     const subId=event.type.startsWith('customer.subscription.')?v?.id:(v?.parent?.subscription_details?.subscription||v?.subscription);
@@ -50,12 +51,14 @@ export async function membershipRoute(req,env,{store,stripe,config:c}={}){
   const actor=await authenticate(req,env);
   if(p===PREFIX+'config'&&method==='GET'){
    const o=await store.read(actor.userId);if(!o)return result({enabled:true,active:false,state:'none'});
-   const active=await reconcile(o,store,stripe,c);return result({enabled:true,active,state:active?'active':o.state,cancellable:!!o.subscriptionId});
+   const active=await reconcile(o,store,stripe,c);const replaceable=!active&&await membershipCanReplace(stripe,c,o);return result({enabled:true,active,state:active?'active':replaceable?'replaceable':o.state,cancellable:!replaceable&&!!o.subscriptionId});
   }
   if(p===PREFIX+'checkout'&&method==='POST'){
    const b=await body(req);if(!['de','sr'].includes(b?.language)||Object.keys(b).length!==1)return result({error:'invalid_input'},400);
    if(!await membershipPriceReady(stripe,c))return notFound();
-   const o=await store.reserve(actor.userId);
+   const previous=await store.read(actor.userId);
+   const replaceable=previous&&await membershipCanReplace(stripe,c,previous);
+   const o=await store.reserve(actor.userId,replaceable?previous.id:null);
    if(!valid(o,actor,c)||o.subscriptionId||o.state==='active')return result({error:'existing_membership'},409);
    // One checkout per local order. Do not silently mint a new session after provider idempotency expiration.
    if(!o.sessionId&&Date.now()-o.createdAt>23*3600000)return result({error:'reconciliation_required'},409);

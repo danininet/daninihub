@@ -19,7 +19,7 @@ const schema = [
     session_id VARCHAR(200) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
     subscription_id VARCHAR(200) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
     created_at BIGINT NOT NULL, state VARCHAR(16) NOT NULL,
-    UNIQUE KEY membership_owner_sku (owner_user_id,sku),
+    INDEX membership_owner_sku (owner_user_id,sku,state,created_at),
     FOREIGN KEY(owner_user_id) REFERENCES academy_users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS academy_projects (

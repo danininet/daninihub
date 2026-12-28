@@ -49,3 +49,18 @@ test('Office recurring checkout binds authenticated order, price, locale and val
  assert.equal(membershipSessionUrl(s,c,o),s.url);assert.throws(()=>membershipSessionUrl({...s,url:'https://evil.invalid/c/pay/cs_live_example'},c,o));assert.throws(()=>membershipSessionUrl({...s,livemode:false},c,o));
  const {officeOffer,officeCheckoutUrl}=await import('../../src/lib/office-membership-client.mjs');assert.equal(officeOffer({enabled:true,mode:'live',sku:'BUS-PRO',amount:2990,currency:'eur',interval:'month'}),true);assert.equal(officeOffer({enabled:true,mode:'live',sku:'TEAM',amount:2990,currency:'eur',interval:'month'}),false);assert.equal(officeCheckoutUrl({url:s.url}),s.url);assert.throws(()=>officeCheckoutUrl({url:'https://checkout.stripe.com/c/pay/cs_test_example'}));
 });
+test('expired checkout or terminated subscription can be replaced; unverified, active, unpaid or mismatched orders cannot',async()=>{
+ const {membershipCanReplace}=await import('../../src/academy/membership.mjs');
+ const c={sku:'TEAM',amount:7990},o={id:'order_real',ownerId:actor.userId,sku:'TEAM',sessionId:'cs_live_example',subscriptionId:null};
+ const s={id:o.sessionId,livemode:true,mode:'subscription',currency:'eur',amount_total:7990,automatic_tax:{enabled:false},total_details:{amount_tax:0},metadata:{owner_id:o.ownerId,sku:o.sku,order_id:o.id},client_reference_id:o.id,status:'expired',payment_status:'unpaid',subscription:null};
+ const sub={id:'sub_real',livemode:true,status:'canceled',metadata:s.metadata};
+ const stripe={checkout:{sessions:{retrieve:async()=>s}},subscriptions:{retrieve:async()=>sub}};
+ assert.equal(await membershipCanReplace(stripe,c,o),true);
+ s.status='open';assert.equal(await membershipCanReplace(stripe,c,o),false);
+ s.status='complete';s.subscription=sub.id;s.payment_status='paid';
+ const paid={...o,subscriptionId:sub.id};
+ assert.equal(await membershipCanReplace(stripe,c,paid),true);
+ assert.equal(await membershipCanReplace(stripe,c,o),true); // prior webhook may never have bound the subscription
+ for(const status of ['active','past_due','incomplete','unpaid']){sub.status=status;assert.equal(await membershipCanReplace(stripe,c,paid),false)}
+ sub.status='canceled';s.metadata={...s.metadata,owner_id:'other'};assert.equal(await membershipCanReplace(stripe,c,paid),false);
+});

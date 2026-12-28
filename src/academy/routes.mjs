@@ -48,6 +48,20 @@ export async function academyRoute(request,env){
    return error(405,'method_not_allowed');
   }
   const actor=await authenticate(request,env);
+  if(pathname.startsWith(PATH+'team/')){
+   const team=env.ACADEMY_TEAM_ACCESS;if(!team)return error(404,'not_found');
+   if(pathname===PATH+'team/shared'&&method==='GET')return result({projects:await team.shared(actor)});
+   if(pathname===PATH+'team/accept'&&method==='POST'){const input=await jsonBody(request,1024);if(Object.keys(input||{}).length!==1)return error(400,'invalid_input');return result(await team.accept(actor,input.token));}
+   const m=pathname.match(/^\/api\/academy\/team\/projects\/([0-9a-f-]{36})(?:\/(members|invite|revoke|steps\/[a-z_]+))?$/i);
+   if(!m)return error(404,'not_found');
+   const [,id,action]=m;
+   if(!action&&method==='GET')return result(await team.readShared(actor,id));
+   if(action?.startsWith('steps/')&&method==='PUT'){const input=await jsonBody(request,14000);if(Object.keys(input||{}).length!==1)return error(400,'invalid_input');return result(await team.saveSharedStep(actor,id,action.slice(6),input.fields));}
+   if(action==='members'&&method==='GET')return result({members:await team.list(actor,id)});
+   if(action==='invite'&&method==='POST'){const input=await jsonBody(request,1024);if(Object.keys(input||{}).length!==1)return error(400,'invalid_input');return result(await team.invite(actor,id,input.role));}
+   if(action==='revoke'&&method==='POST'){const input=await jsonBody(request,1024);if(Object.keys(input||{}).length!==1)return error(400,'invalid_input');return result(await team.revoke(actor,id,input.memberId));}
+   return error(405,'method_not_allowed');
+  }
   if(pathname===PATH+'projects'){
    if(method==='GET')return result({projects:await listProjects(env.DANINI_DB,actor)});
    if(method==='POST')return result({project:await createProject(env.DANINI_DB,actor,await jsonBody(request,1024))},201);

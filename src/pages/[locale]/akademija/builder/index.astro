@@ -74,6 +74,23 @@ const de=locale==="de";
     <p id="account-products-status" role="status" aria-live="polite"></p>
     <div id="account-products-list" class="bb-purchase-grid"></div>
   </section>
+  <section class="bb-card" id="team-workspace" hidden aria-labelledby="team-workspace-title">
+    <h3 id="team-workspace-title">{de?"DANINI Team – gemeinsame Projekte":"DANINI Team – zajednički projekti"}</h3>
+    <p>{de?"Teilen Sie einzelne Projekte mit Leserechten oder Bearbeitungsrechten. Einladungen sind einmalig und 24 Stunden gültig.":"Podeli pojedinačni projekat sa pravom čitanja ili uređivanja. Pozivnica je jednokratna i važi 24 sata."}</p>
+    <button class="bb-outline" type="button" id="team-refresh">{de?"Projekte aktualisieren":"Osveži projekte"}</button>
+    <form id="team-accept"><label for="team-token">{de?"Einladungscode":"Kod pozivnice"}</label><input id="team-token" autocomplete="off" type="password" maxlength="64" pattern="[a-f0-9]{64}" required/><button class="bb-btn" type="submit">{de?"Einladung annehmen":"Prihvati pozivnicu"}</button></form>
+    <h4>{de?"Für mich freigegebene Projekte":"Projekti podeljeni sa mnom"}</h4>
+    <div id="team-shared"></div><div id="team-shared-editor"></div>
+    <form id="team-invite" hidden>
+      <h4>{de?"Zugriff auf eigenes Projekt verwalten":"Upravljaj pristupom svom projektu"}</h4>
+      <label for="team-own-project">{de?"Projekt":"Projekat"}</label><select id="team-own-project" required></select>
+      <label for="team-role">{de?"Berechtigung":"Dozvola"}</label><select id="team-role"><option value="viewer">{de?"Lesen":"Čitanje"}</option><option value="editor">{de?"Bearbeiten":"Uređivanje"}</option></select>
+      <button class="bb-btn" type="submit">{de?"Einladungscode erstellen":"Kreiraj kod pozivnice"}</button>
+      <div id="team-invite-code" hidden><label for="team-code-output">{de?"Einmaliger Code – nur an die gewünschte Person weitergeben":"Jednokratni kod – prosledi samo izabranoj osobi"}</label><input id="team-code-output" readonly autocomplete="off"/></div>
+      <div id="team-members"></div>
+    </form>
+    <p id="team-status" role="status" aria-live="polite"></p>
+  </section>
   <div class="bb-top"><h2>{de?"Meine Projekte":"Moji projekti"}</h2><button type="button" id="logout" class="bb-outline">{de?"Abmelden":"Odjavi se"}</button></div>
   <form id="new-project" class="bb-card bb-new"><label for="project-title">{de?"Projektname":"Naziv projekta"}</label><input id="project-title" name="title" required maxlength="120" placeholder={de?"z. B. Online-Büroservice":"npr. Online administrativna podrška"} /><button class="bb-btn" type="submit">{de?"Projekt erstellen":"Kreiraj projekat"}</button></form>
   <div class="bb-layout"><nav id="project-list" class="bb-card" aria-label={de?"Gespeicherte Projekte":"Sačuvani projekti"}></nav>

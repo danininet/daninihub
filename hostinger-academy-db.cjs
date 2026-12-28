@@ -29,6 +29,20 @@ const schema = [
     INDEX academy_owner_updated (owner_user_id, updated_at),
     FOREIGN KEY (owner_user_id) REFERENCES academy_users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS academy_team_members (
+    project_id CHAR(36) NOT NULL, owner_user_id CHAR(36) NOT NULL, member_user_id CHAR(36) NOT NULL, role VARCHAR(12) NOT NULL,
+    PRIMARY KEY(project_id,member_user_id), INDEX team_owner_member(owner_user_id,member_user_id),
+    FOREIGN KEY(project_id) REFERENCES academy_projects(id) ON DELETE CASCADE,
+    FOREIGN KEY(owner_user_id) REFERENCES academy_users(id) ON DELETE CASCADE,
+    FOREIGN KEY(member_user_id) REFERENCES academy_users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS academy_team_invites (
+    token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, project_id CHAR(36) NOT NULL,
+    owner_user_id CHAR(36) NOT NULL, role VARCHAR(12) NOT NULL, expires_at BIGINT NOT NULL, consumed_at BIGINT,
+    INDEX team_invite_owner(owner_user_id,expires_at),
+    FOREIGN KEY(project_id) REFERENCES academy_projects(id) ON DELETE CASCADE,
+    FOREIGN KEY(owner_user_id) REFERENCES academy_users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS academy_project_steps (
     project_id CHAR(36) NOT NULL, step VARCHAR(24) NOT NULL,
     content_json TEXT NOT NULL, updated_at BIGINT NOT NULL,
@@ -173,7 +187,7 @@ function createAcademyDatabase(pool) {
 function academyTableScope(pool, production = false) {
   if (!production) return pool;
   const map = sql => sql
-    .replace(/\bacademy_(users|memberships|membership_orders|projects|project_steps|rfq_cases|login_challenges|sessions|rate_buckets)\b/g, 'danini_public_academy_$1')
+    .replace(/\bacademy_(users|memberships|membership_orders|team_members|team_invites|projects|project_steps|rfq_cases|login_challenges|sessions|rate_buckets)\b/g, 'danini_public_academy_$1')
     .replace(/\bacademy_autocheck_sandbox_(orders|events|candidates)\b/g, 'danini_public_commerce_$1')
     .replace(/\bdanini_sandbox_credit_(accounts|events)\b/g, 'danini_public_commerce_credit_$1')
     // Keep financial transaction evidence when a customer closes their account.

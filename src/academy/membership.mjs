@@ -39,10 +39,10 @@ export async function verifyMembershipPurchase(stripe,config,order,now=Date.now(
 }
 
 export function membershipCheckoutParams(config,order,language){
- if(config?.mode!=='live'||config.sku!=='BUS-PRO'||config.amount!==prices['BUS-PRO']||config.origin!=='https://daninihub.com'||!UUID.test(order?.ownerId||'')||!UUID.test(order?.id||'')||!['de','sr'].includes(language))fail();
+ if(config?.mode!=='live'||!skuSet.includes(config.sku)||config.amount!==prices[config.sku]||config.origin!=='https://daninihub.com'||!UUID.test(order?.ownerId||'')||!UUID.test(order?.id||'')||!['de','sr'].includes(language))fail();
  const metadata={owner_id:order.ownerId,order_id:order.id,sku:config.sku};
- const page=config.origin+'/'+language+'/wissen/produkte/';
- return {mode:'subscription',line_items:[{price:config.priceId,quantity:1}],automatic_tax:{enabled:false},payment_method_types:['card'],locale:language==='de'?'de':'auto',client_reference_id:order.id,metadata,subscription_data:{metadata},consent_collection:{terms_of_service:'required'},success_url:page+'?membership_order='+order.id+'#office-membership',cancel_url:page+'#office-membership'};
+ const page=config.origin+'/'+language+'/wissen/produkte/',anchor=config.sku==='TEAM'?'#team-membership':'#office-membership';
+ return {mode:'subscription',line_items:[{price:config.priceId,quantity:1}],automatic_tax:{enabled:false},payment_method_types:['card'],locale:language==='de'?'de':'auto',client_reference_id:order.id,metadata,subscription_data:{metadata},consent_collection:{terms_of_service:'required'},success_url:page+'?membership_order='+order.id+anchor,cancel_url:page+anchor};
 }
 export async function membershipPriceReady(stripe,c){
  const [account,p]=await Promise.all([stripe.accounts.retrieveCurrent(),stripe.prices.retrieve(c.priceId)]);

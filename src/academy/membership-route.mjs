@@ -1,6 +1,6 @@
 import {authenticate,isConfigured} from './auth.mjs';
 import {membershipCheckoutParams,membershipPriceReady,membershipSessionUrl,completeMembershipSession,verifyMembershipPurchase} from './membership.mjs';
-const PREFIX='/api/academy/office-membership/';
+const prefix=c=>'/api/academy/'+(c.sku==='TEAM'?'team-membership':'office-membership')+'/';
 const headers={'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff','x-robots-tag':'noindex, nofollow'};
 const result=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const notFound=()=>result({error:'not_found'},404);
@@ -22,8 +22,8 @@ export async function freshOfficeEntitlement(store,stripe,c,actor){
  try{const o=await store.read(actor.userId);return valid(o,actor,c)&&await reconcile(o,store,stripe,c);}catch{return false;}
 }
 export async function membershipRoute(req,env,{store,stripe,config:c}={}){
- const u=new URL(req.url),p=u.pathname,method=req.method;
- if(!isConfigured(env)||!store||!stripe||c?.mode!=='live'||c.sku!=='BUS-PRO'||u.origin!==c.origin||env.SITE_ORIGIN!==c.origin||!p.startsWith(PREFIX))return notFound();
+ const u=new URL(req.url),p=u.pathname,method=req.method,PREFIX=c?prefix(c):'';
+ if(!isConfigured(env)||!store||!stripe||c?.mode!=='live'||!['BUS-PRO','TEAM'].includes(c.sku)||u.origin!==c.origin||env.SITE_ORIGIN!==c.origin||!p.startsWith(PREFIX))return notFound();
  try{
   if(p===PREFIX+'webhook'&&method==='POST'){
    const raw=Buffer.from(await req.arrayBuffer()),sig=req.headers.get('stripe-signature')||'';if(raw.length>100000||!sig||sig.length>2048)return result({error:'signature_invalid'},400);
@@ -59,7 +59,7 @@ export async function membershipRoute(req,env,{store,stripe,config:c}={}){
    if(!valid(o,actor,c)||o.subscriptionId||o.state==='active')return result({error:'existing_membership'},409);
    // One checkout per local order. Do not silently mint a new session after provider idempotency expiration.
    if(!o.sessionId&&Date.now()-o.createdAt>23*3600000)return result({error:'reconciliation_required'},409);
-   const s=o.sessionId?await stripe.checkout.sessions.retrieve(o.sessionId):await stripe.checkout.sessions.create(membershipCheckoutParams(c,o,b.language),{idempotencyKey:'danini-office:'+o.id});
+   const s=o.sessionId?await stripe.checkout.sessions.retrieve(o.sessionId):await stripe.checkout.sessions.create(membershipCheckoutParams(c,o,b.language),{idempotencyKey:'danini-membership:'+c.sku+':'+o.id});
    const url=membershipSessionUrl(s,c,o);await store.bindSession(o,s.id);return result({url});
   }
   if(p===PREFIX+'cancel'&&method==='POST'){
@@ -67,7 +67,7 @@ export async function membershipRoute(req,env,{store,stripe,config:c}={}){
    const o=await store.read(actor.userId);if(!valid(o,actor,c)||!o.subscriptionId)return notFound();
    const current=await stripe.subscriptions.retrieve(o.subscriptionId);
    if(current.id!==o.subscriptionId||current.livemode!==true||current.metadata?.owner_id!==actor.userId||current.metadata?.sku!==c.sku||current.metadata?.order_id!==o.id)return notFound();
-   const s=await stripe.subscriptions.update(o.subscriptionId,{cancel_at_period_end:true},{idempotencyKey:'danini-office-cancel:'+o.subscriptionId});
+   const s=await stripe.subscriptions.update(o.subscriptionId,{cancel_at_period_end:true},{idempotencyKey:'danini-membership-cancel:'+c.sku+':'+o.subscriptionId});
    if(s.id!==o.subscriptionId||s.cancel_at_period_end!==true)return result({error:'cancellation_unconfirmed'},503);
    return result({cancelAtPeriodEnd:true});
   }

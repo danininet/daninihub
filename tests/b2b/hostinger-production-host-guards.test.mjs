@@ -46,7 +46,9 @@ test('Academy production schema and transactions use separate physical tables',a
  const connection={execute:async(sql,args)=>{calls.push({sql,args});return [[{id:'mock'}]];},beginTransaction:async()=>{},commit:async()=>{},rollback:async()=>{},release:()=>{}};
  const pool={...connection,getConnection:async()=>connection};
  const db=await academyDB.initializeAcademy(pool,true);
- assert.equal(calls.length,9);
+ assert.equal(calls.length,11);
+ assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_team_members")&&sql.includes("REFERENCES danini_public_academy_projects(id) ON DELETE CASCADE")));
+ assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_team_invites")&&sql.includes("token_hash CHAR(64)")));
  assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_memberships")&&sql.includes("REFERENCES danini_public_academy_users(id) ON DELETE CASCADE")));
  assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_membership_orders")&&sql.includes("UNIQUE KEY membership_owner_sku (owner_user_id,sku)")));
  assert.ok(calls.some(({sql})=>sql.includes("CREATE TABLE IF NOT EXISTS danini_public_academy_rfq_cases")&&sql.includes("REFERENCES danini_public_academy_users(id) ON DELETE CASCADE")));

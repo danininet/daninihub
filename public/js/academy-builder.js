@@ -445,6 +445,54 @@ if(root){
   }finally{if(generation===accountProductsGeneration)$('account-products-refresh').disabled=false;}
  }
  $('account-products-refresh').addEventListener('click',refreshAccountProducts);
+ // The Team workspace uses the current authenticated Academy session only.
+ let teamGeneration=0,teamBusy=false;
+ const tmsg=(a,b)=>de?a:b;
+ function clearTeam(){
+  teamGeneration++;teamBusy=false;$('team-workspace').hidden=true;$('team-invite').hidden=true;$('team-invite-code').hidden=true;
+  $('team-code-output').value='';$('team-token').value='';$('team-status').textContent='';
+  for(const id of ['team-shared','team-shared-editor','team-members','team-own-project'])$(id).replaceChildren();
+ }
+ function teamCurrent(g){return g===teamGeneration&&!$('dashboard').hidden}
+ function teamError(e){return e?.message==='team_seat_limit'?tmsg('Alle Team-Plätze sind belegt.','Sva timska mesta su zauzeta.'):tmsg('Die Aktion ist fehlgeschlagen oder der Zugriff ist nicht mehr verfügbar.','Radnja nije uspela ili pristup više nije dostupan.')}
+ const teamRole=r=>r==='editor'?tmsg('Bearbeiten','Uređivanje'):tmsg('Lesen','Čitanje');
+ async function teamMembers(g){
+  const pid=$('team-own-project').value;if(!pid)return;
+  $('team-members').replaceChildren();const data=await api('team/projects/'+pid+'/members');
+  if(!teamCurrent(g)||$('team-own-project').value!==pid)return;
+  for(const m of data.members){const row=append('p',m.memberId.slice(0,8)+' · '+teamRole(m.role)+' ');const b=append('button',tmsg('Zugriff entziehen','Ukini pristup'),'bb-outline');b.type='button';
+   b.onclick=()=>teamAction(async n=>{await api('team/projects/'+pid+'/revoke','POST',{memberId:m.memberId});if(teamCurrent(n))await teamMembers(n)});row.append(b);$('team-members').append(row)}
+ }
+ async function teamAction(fn){
+  if(teamBusy||$('dashboard').hidden)return;teamBusy=true;const g=teamGeneration;$('team-status').textContent='';
+  try{await fn(g)}catch(e){if(teamCurrent(g))$('team-status').textContent=teamError(e)}finally{if(teamCurrent(g))teamBusy=false}
+ }
+ async function openSharedTeam(pid,g){
+  const data=await api('team/projects/'+pid);if(!teamCurrent(g))return;
+  const panel=$('team-shared-editor');panel.replaceChildren(append('h4',data.project.title+' · '+teamRole(data.role)));
+  for(const [index,id] of ids.entries()){
+   const f=document.createElement('form');f.append(append('h5',i18n.labels[index][0]));const step=data.steps.find(x=>x.step===id);
+   for(const [j,key] of ['a','b','c'].entries()){const label=append('label',i18n.labels[index][j+1]);const input=document.createElement('textarea');input.name=key;input.maxLength=1500;input.value=step?.fields?.[key]||'';input.readOnly=data.role!=='editor';label.append(input);f.append(label)}
+   if(data.role==='editor'){const save=append('button',tmsg('Arbeitsschritt speichern','Sačuvaj korak'),'bb-btn');save.type='submit';f.append(save);
+    f.onsubmit=e=>{e.preventDefault();teamAction(async n=>{const fields=Object.fromEntries([...new FormData(f)].filter(([,v])=>v.trim()));if(!Object.keys(fields).length)throw Error('invalid_input');await api('team/projects/'+pid+'/steps/'+id,'PUT',{fields});if(teamCurrent(n))$('team-status').textContent=i18n.saved})}}
+   panel.append(f);
+  }
+ }
+ async function refreshTeamWorkspace(){
+  if($('dashboard').hidden)return;clearTeam();const g=teamGeneration;
+  try{
+   const data=await api('team/shared');if(!teamCurrent(g))return;$('team-workspace').hidden=false;
+   for(const p of data.projects){const b=append('button',p.title+' · '+teamRole(p.role),'bb-outline');b.type='button';b.onclick=()=>teamAction(n=>openSharedTeam(p.id,n));$('team-shared').append(b)}
+   const c=await api('team-membership/config');if(!teamCurrent(g)||c.active!==true)return;
+   const own=await api('projects');if(!teamCurrent(g))return;
+   for(const p of own.projects){const o=append('option',p.title);o.value=p.id;$('team-own-project').append(o)}
+   if(own.projects.length){$('team-invite').hidden=false;await teamMembers(g)}
+  }catch(e){if(teamCurrent(g)&&!$('team-workspace').hidden)$('team-status').textContent=teamError(e)}
+ }
+ $('team-refresh').onclick=refreshTeamWorkspace;
+ $('team-own-project').onchange=()=>{ $('team-code-output').value='';$('team-invite-code').hidden=true;teamAction(teamMembers)};
+ $('team-accept').onsubmit=e=>{e.preventDefault();teamAction(async g=>{await api('team/accept','POST',{token:$('team-token').value.trim()});if(teamCurrent(g))await refreshTeamWorkspace()})};
+ $('team-invite').onsubmit=e=>{e.preventDefault();teamAction(async g=>{const pid=$('team-own-project').value;const r=await api('team/projects/'+pid+'/invite','POST',{role:$('team-role').value});if(teamCurrent(g)&&$('team-own-project').value===pid){$('team-code-output').value=r.token;$('team-invite-code').hidden=false;$('team-status').textContent=tmsg('Einladung erstellt.','Pozivnica je kreirana.')}})};
  async function loadTurnstile(){
   const widget=await ensureTurnstile();
   if(turnstileId!==null){widget.reset(turnstileId);return}
@@ -496,7 +544,7 @@ if(root){
   pending:'Sačekaj da se učita bezbednosna provera.'
  };
  let pilotLoading=false,pilotReady=false,publicRegistration=false;
- const purchaseReturn=()=>{const params=new URLSearchParams(location.search),key=params.get('purchase'),paths={office:'wissen/produkte/',academy:'akademija/starter-pack/',rfq:'business/',autocheck:'auto-check/','auto-kit-sr':'wissen/produkte/auto-kit-sr/','auto-kit-de':'wissen/produkte/auto-kit-de/','digitalna-prodaja-lokacije':'wissen/produkte/digitalna-prodaja-lokacije/'},anchors={office:'office-membership',academy:'starter-pack-sandbox',rfq:'rfq-credit-sandbox',autocheck:'autocheck-sandbox','auto-kit-sr':'starter-pack-sandbox','auto-kit-de':'starter-pack-sandbox','digitalna-prodaja-lokacije':'starter-pack-sandbox'};const ownerQA=location.origin==='https://daninihub.com'&&params.get('danini_qa')==='1',stage=location.origin==='https://gleaming-orangered-crow-58.hostingersite.com';if((publicRegistration||ownerQA||stage)&&Object.hasOwn(paths,key)){location.assign('/'+(de?'de':'sr')+'/'+paths[key]+(ownerQA?'?danini_qa=1':'')+'#'+anchors[key]);return true;}return false;};
+ const purchaseReturn=()=>{const params=new URLSearchParams(location.search),key=params.get('purchase'),paths={team:'wissen/produkte/',office:'wissen/produkte/',academy:'akademija/starter-pack/',rfq:'business/',autocheck:'auto-check/','auto-kit-sr':'wissen/produkte/auto-kit-sr/','auto-kit-de':'wissen/produkte/auto-kit-de/','digitalna-prodaja-lokacije':'wissen/produkte/digitalna-prodaja-lokacije/'},anchors={team:'team-membership',office:'office-membership',academy:'starter-pack-sandbox',rfq:'rfq-credit-sandbox',autocheck:'autocheck-sandbox','auto-kit-sr':'starter-pack-sandbox','auto-kit-de':'starter-pack-sandbox','digitalna-prodaja-lokacije':'starter-pack-sandbox'};const ownerQA=location.origin==='https://daninihub.com'&&params.get('danini_qa')==='1',stage=location.origin==='https://gleaming-orangered-crow-58.hostingersite.com';if((publicRegistration||ownerQA||stage)&&Object.hasOwn(paths,key)){location.assign('/'+(de?'de':'sr')+'/'+paths[key]+(ownerQA?'?danini_qa=1':'')+'#'+anchors[key]);return true;}return false;};
  function customerCopy(){
   if(!publicRegistration)return;
   $('pilot-login-heading').textContent=de?'Ihr DANINI-Konto':'Vaš DANINI nalog';
@@ -528,7 +576,7 @@ if(root){
    siteKey=config.siteKey;publicRegistration=config.publicRegistration===true;customerCopy();
    const session=await api('session');
    if(session.authenticated){
-    if(purchaseReturn())return;show('signin',false);show('dashboard',true);refreshAccountProducts();await refresh();notice(i18n.ready);await resumeProjectHandoff();return;
+    if(purchaseReturn())return;show('signin',false);show('dashboard',true);refreshAccountProducts();await refresh();refreshTeamWorkspace();notice(i18n.ready);await resumeProjectHandoff();return;
    }
    show('signin',true);
    try{await loadTurnstile()}
@@ -657,12 +705,12 @@ if(root){
   event.preventDefault();if(loginBusy)return;
   loginBusy=true;const button=$('verify-form').querySelector('button[type="submit"]');button.disabled=true;
   try{
-   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});if(purchaseReturn())return;show('signin',false);show('dashboard',true);refreshAccountProducts();await refresh();notice(i18n.ready);await resumeProjectHandoff();
+   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});if(purchaseReturn())return;show('signin',false);show('dashboard',true);refreshAccountProducts();await refresh();refreshTeamWorkspace();notice(i18n.ready);await resumeProjectHandoff();
   }catch(error){loginFeedback(error);$('verify-feedback').textContent=$('login-feedback').textContent}
   finally{loginBusy=false;button.disabled=false}
  });
  $('new-project').addEventListener('submit',async event=>{event.preventDefault();if(!canLeaveEditor())return;try{
-  const r=await api('projects','POST',{title:$('project-title').value.trim(),language:de?'de':'sr'});$('project-title').value='';await refresh();await openProject(r.project.id);notice(i18n.created);
+  const r=await api('projects','POST',{title:$('project-title').value.trim(),language:de?'de':'sr'});$('project-title').value='';await refresh();refreshTeamWorkspace();await openProject(r.project.id);notice(i18n.created);
  }catch{notice(i18n.generic)}});
  $('step-prev').addEventListener('click',()=>{const index=ids.indexOf(stage);if(index>0)changeEditorStage(ids[index-1])});
  $('step-form').addEventListener('submit',async event=>{event.preventDefault();if(!selected||savingStep)return;
@@ -727,16 +775,16 @@ if(root){
   const href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=append('a');link.href=href;link.download='danini-project-'+selected.id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
  }catch{notice(i18n.generic)}});
  $('delete-project').addEventListener('click',async()=>{if(savingStep||!selected||!confirm(i18n.confirmDelete))return;try{
-  await api('projects/'+selected.id,'DELETE');teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;show('editor',false);await refresh();notice(i18n.deleted);
+  await api('projects/'+selected.id,'DELETE');teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;show('editor',false);await refresh();refreshTeamWorkspace();notice(i18n.deleted);
  }catch{notice(i18n.generic)}});
- $('logout').addEventListener('click',async()=>{if(!canLeaveEditor())return;try{await api('logout','POST',{});teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;clearAccountProducts();show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await initializePilot()}catch{notice(i18n.generic)}});
+ $('logout').addEventListener('click',async()=>{if(!canLeaveEditor())return;try{await api('logout','POST',{});teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;clearAccountProducts();clearTeam();show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await initializePilot()}catch{notice(i18n.generic)}});
  $('delete-account').addEventListener('click',async()=>{
   const message=de?'Konto und alle gespeicherten Projekte unwiderruflich löschen? Exportieren Sie vorher Ihre Daten.':'Trajno obrisati nalog i sve sačuvane projekte? Prvo izvezi potrebne podatke.';
   if(!confirm(message))return;
   // Second, typed confirmation avoids accidental irreversible deletion.
   const phrase=prompt(de?'Zum Löschen DELETE eingeben:':'Za brisanje upiši DELETE:');
   if(phrase!=='DELETE')return;
-  try{await api('account','DELETE',{confirm:'DELETE'});teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;clearAccountProducts();show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await loadTurnstile();notice(de?'Konto und Projekte gelöscht.':'Nalog i projekti su obrisani.')}
+  try{await api('account','DELETE',{confirm:'DELETE'});teamPlanController?.reset();proController?.invalidate(true);proProjectId=null;selected=null;clearAccountProducts();clearTeam();show('dashboard',false);show('editor',false);show('signin',true);show('verify-form',false);await loadTurnstile();notice(de?'Konto und Projekte gelöscht.':'Nalog i projekti su obrisani.')}
   catch{notice(i18n.generic)}
  });
  initialize();

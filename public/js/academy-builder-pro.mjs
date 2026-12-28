@@ -1,7 +1,7 @@
 // Deterministic extension of the existing Builder dossier. No external calls,
 // private persistence, automatic translation, paid entitlement or public checkout.
 const STAGE='https://gleaming-orangered-crow-58.hostingersite.com';
-export const isBuilderProStage=origin=>origin===STAGE;
+export const isBuilderProStage=(origin,configured=globalThis.document?.querySelector?.('meta[name=danini-test-origin]')?.content)=>origin===STAGE||(typeof configured==='string'&&/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,62})\.hostingersite\.com$/.test(configured)&&origin===configured);
 const IDS=['niche','market','offer','online_presence','operations','validation'];
 const KEYS=['a','b','c'];
 const MONEY=['price','variable','fixed','initial'];

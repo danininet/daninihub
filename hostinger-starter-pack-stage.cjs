@@ -6,6 +6,7 @@ const fs=require('node:fs/promises');
 const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
 const {sandboxHostPolicy,liveProductConfig}=require('./hostinger-commerce-qa.cjs');
 const prefix=(s,p)=>typeof s==='string'&&s.startsWith(p)&&s.length>p.length&&s.length<=200;
+const catalogPrices=require('./core/commercial-prices.json');
 const packagePrefixes={'ACADEMY-STARTER':'HOSTINGER_STARTER_PACK','AUTO-KIT-SR':'HOSTINGER_AUTO_KIT_SR','AUTO-KIT-DE':'HOSTINGER_AUTO_KIT_DE','DPL-SR':'HOSTINGER_DPL_SR'};
 function stageStarterPackConfig(env,ctx,sku='ACADEMY-STARTER'){
  const key=packagePrefixes[sku];if(!key)return null;
@@ -14,17 +15,17 @@ function stageStarterPackConfig(env,ctx,sku='ACADEMY-STARTER'){
   if(!live||typeof privateZipPath!=='string'||!path.isAbsolute(privateZipPath))return null;
   return {...live,config:Object.freeze({...live.config,privateZipPath})};
  }
- if(sku!=='ACADEMY-STARTER')return null;
  const qa=sandboxHostPolicy(env,ctx,STAGING_ORIGIN);
+ if(sku!=='ACADEMY-STARTER'&&qa?.isolatedTest!==true)return null;
  if(!qa||
-  env.HOSTINGER_STARTER_PACK_SANDBOX_ENABLED!=='true'||env.HOSTINGER_STARTER_PACK_SANDBOX_APPROVED!=='true'||
-  env.HOSTINGER_STARTER_PACK_SANDBOX_TAX_APPROVED!=='true'||env.HOSTINGER_STARTER_PACK_SANDBOX_TAX_MODE!=='none')return null;
- const secret=env.HOSTINGER_STARTER_PACK_STRIPE_TEST_KEY,account=env.HOSTINGER_STARTER_PACK_STRIPE_ACCOUNT,
- priceId=env.HOSTINGER_STARTER_PACK_STRIPE_TEST_PRICE,signingSecret=env.HOSTINGER_STARTER_PACK_STRIPE_WEBHOOK_SECRET,
- rawAmount=env.HOSTINGER_STARTER_PACK_TEST_AMOUNT_CENTS,amount=Number(rawAmount),privateZipPath=env.HOSTINGER_STARTER_PACK_PRIVATE_ZIP;
+  env[key+'_SANDBOX_ENABLED']!=='true'||env[key+'_SANDBOX_APPROVED']!=='true'||
+  env[key+'_SANDBOX_TAX_APPROVED']!=='true'||env[key+'_SANDBOX_TAX_MODE']!=='none')return null;
+ const secret=env[key+'_STRIPE_TEST_KEY'],account=env[key+'_STRIPE_ACCOUNT'],
+ priceId=env[key+'_STRIPE_TEST_PRICE'],signingSecret=env[key+'_STRIPE_WEBHOOK_SECRET'],
+ rawAmount=env[key+'_TEST_AMOUNT_CENTS'],amount=Number(rawAmount),privateZipPath=env[key+'_PRIVATE_ZIP'];
  if(!prefix(secret,'sk_test_')||!prefix(account,'acct_')||!prefix(priceId,'price_')||!prefix(signingSecret,'whsec_')||
-  !/^\d{1,6}$/.test(rawAmount||'')||!Number.isSafeInteger(amount)||amount<1||amount>100000||typeof privateZipPath!=='string'||!path.isAbsolute(privateZipPath))return null;
- return {secret,config:Object.freeze({...qa,sku:'ACADEMY-STARTER',amount,mode:'sandbox',production:false,enabled:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret,privateZipPath})};
+  !/^\d{1,6}$/.test(rawAmount||'')||!Number.isSafeInteger(amount)||amount<1||amount>100000||(sku!=='ACADEMY-STARTER'&&amount!==catalogPrices[sku])||typeof privateZipPath!=='string'||!path.isAbsolute(privateZipPath))return null;
+ return {secret,config:Object.freeze({...qa,sku,amount,mode:'sandbox',production:false,enabled:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret,privateZipPath})};
 }
 async function createStarterPackStageDependencies(pool,s){
  const {readStarterPackZip}=await import('./core/academy-starter-pack.mjs');

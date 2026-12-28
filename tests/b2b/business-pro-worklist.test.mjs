@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildWorklist,filterWorklist,renderWorklistCsv,renderWorklistHtml,WORKLIST_STATES} from '../../src/lib/business-pro-worklist.mjs';
+import {buildWorklist,filterWorklist,renderWorklistCsv,renderWorklistHtml,WORKLIST_STATES,freshOfficeWorklist} from '../../src/lib/business-pro-worklist.mjs';
 const a=(id,fields={})=>({id,updatedAt:1700000000000,fields:{language:'sr',service:'CNC-Drehteile',quantity:'10',unit:'',extra:'0',destination:'',requestedDate:'Freitag',...fields}});
 test('triages saved requests by missing facts, calculation, and draft review only',()=>{
  const w=buildWorklist([a('1'),a('2',{destination:'Köln'}),a('3',{destination:'Köln',unit:'15.50'}),a('4',{service:'',quantity:'',destination:'Köln'}),a('5',{unit:'-5',destination:'Köln'})],'de');
@@ -62,6 +62,8 @@ test('premium worklist requires explicit staging flag, authenticated exact owner
   const response=await academyRoute(new Request(url,{headers:{cookie:'danini_academy_session='+token}}),env);
   assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
   const data=await response.json();assert.equal(data.cases.length,1);assert.equal(data.cases[0].fields.service,'CNC-Drehteile');
-  assert.equal(data.capabilities?.businessPro,host===stage?true:undefined);
+  assert.equal(data.capabilities?.businessPro,host===stage?true:undefined);if(host===stage)assert.equal(data.workspaceKey,createHmac('sha256',context.ACADEMY_AUTH_SECRET).update('rfq-workspace-session:'+token).digest('hex'));else assert.equal(data.workspaceKey,undefined);
  }
 });
+
+test('Office export uses only fresh same-session authorized records',async()=>{const key='a'.repeat(64),other='b'.repeat(64),cases=[{id:'fresh'}];assert.deepEqual(await freshOfficeWorklist(async()=>({capabilities:{businessPro:true},workspaceKey:key,cases}),key),cases);for(const data of [{capabilities:{businessPro:false},workspaceKey:key,cases},{capabilities:{businessPro:true},workspaceKey:other,cases},{capabilities:{businessPro:true},workspaceKey:key},{capabilities:{businessPro:true},workspaceKey:key,cases:{}}])await assert.rejects(freshOfficeWorklist(async()=>data,key),/workspace_changed/);await assert.rejects(freshOfficeWorklist(async()=>{throw Object.assign(Error('revoked'),{status:401})},key),/revoked/);await assert.rejects(freshOfficeWorklist(async()=>{throw Error('must not fetch')},''),/workspace_changed/);});

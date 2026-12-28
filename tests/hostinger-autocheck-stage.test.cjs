@@ -16,13 +16,14 @@ test('mount registers actual stage path with bounded raw middleware, rejects pub
   if(name==='./importos-store.js')return {createImportOSStore:()=>({connectionOptions:{}})};
   if(name==='./hostinger-academy-db.cjs')return {initializeAcademy:()=>{throw Error('must not DB before gating')}};
   if(name==='./hostinger-assets.cjs')return {publicDomainEnabled:()=>true};
+  if(name==='./hostinger-test-origin.cjs')return require('../hostinger-test-origin.cjs');
   if(name==='./hostinger-commerce-qa.cjs')return require('../hostinger-commerce-qa.cjs');
   if(name==='./hostinger-starter-pack-stage.cjs')return {stageStarterPackConfig,createStarterPackStageDependencies:()=>{throw Error('must not stage deps before gate')}};
   if(name==='./hostinger-rfq-credit-stage.cjs')return {stageRfqCreditConfig,createRfqCreditStageDependencies:()=>{throw Error('must not RFQ stage deps before gate')}};
   if(name==='./hostinger-autocheck-stage.cjs')return {stageConfig,createStageDependencies:()=>{throw Error('must not stage deps before gate')},sendStageResponse};
   throw Error('unexpected '+name);
  };
- vm.runInNewContext(source,{require:fakeRequire,module:mod,exports:mod.exports,Headers,Request,Response,Map,Promise,process});
+ vm.runInNewContext(source,{require:fakeRequire,module:mod,exports:mod.exports,Headers,Request,Response,Map,Promise,process,URL});
  const app={all(pattern,...handlers){registrations.push({pattern,handlers})}},parsed=[];
  const express={raw(opts){return (req,res,next)=>{parsed.push(opts);next()}}};
  mod.exports.mountHostingerAcademy(app,express,{...env,HOSTINGER_STARTER_PACK_SANDBOX_ENABLED:'true',HOSTINGER_STARTER_PACK_SANDBOX_APPROVED:'true',HOSTINGER_STARTER_PACK_SANDBOX_TAX_APPROVED:'true',HOSTINGER_STARTER_PACK_SANDBOX_TAX_MODE:'none',HOSTINGER_STARTER_PACK_STRIPE_TEST_KEY:'sk_test_example',HOSTINGER_STARTER_PACK_STRIPE_ACCOUNT:'acct_fixture',HOSTINGER_STARTER_PACK_STRIPE_TEST_PRICE:'price_fixture_starter',HOSTINGER_STARTER_PACK_STRIPE_WEBHOOK_SECRET:'whsec_fixture',HOSTINGER_STARTER_PACK_TEST_AMOUNT_CENTS:'1234',HOSTINGER_STARTER_PACK_PRIVATE_ZIP:'/var/lib/danini/pack.zip',HOSTINGER_ACADEMY_TEST_ENABLED:'true',MAIL_TEST_RECIPIENT:'test@example.invalid',ACADEMY_AUTH_SECRET:'x'.repeat(50)});

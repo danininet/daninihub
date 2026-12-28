@@ -91,7 +91,7 @@ function candidateFacts(o){
 }
 function candidateResult(r,language){
  const exact=(v,ks)=>v&&Object.getPrototypeOf(v)===Object.prototype&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
- if(!exact(r,['mode','language','questions','model','usage'])||r.mode!=='AI_CANDIDATE'||r.language!==language||typeof r.model!=='string'||r.model.length>160||!r.model.endsWith(':free')||!exact(r.usage,['cost','promptTokens','completionTokens'])||r.usage.cost!==0||![r.usage.promptTokens,r.usage.completionTokens].every(n=>Number.isSafeInteger(n)&&n>=0)||r.usage.completionTokens>350||!Array.isArray(r.questions)||r.questions.length<1||r.questions.length>3)fail('invalid_model_result');
+ if(!exact(r,['mode','language','questions','model','usage'])||r.mode!=='AI_CANDIDATE'||r.language!==language||typeof r.model!=='string'||r.model.length>160||!/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+:free$/.test(r.model)||!exact(r.usage,['cost','promptTokens','completionTokens'])||r.usage.cost!==0||![r.usage.promptTokens,r.usage.completionTokens].every(n=>Number.isSafeInteger(n)&&n>=0)||r.usage.promptTokens<1||r.usage.promptTokens>4096||r.usage.completionTokens<1||r.usage.completionTokens>350||!Array.isArray(r.questions)||r.questions.length<1||r.questions.length>3)fail('invalid_model_result');
  const seen=new Set();for(const q of r.questions){if(!exact(q,['field','text'])||!candidateFields.includes(q.field)||seen.has(q.field)||typeof q.text!=='string'||!q.text.trim()||q.text.length>250||/[\x00-\x1f\x7f]/.test(q.text))fail('invalid_model_result');seen.add(q.field);}
  return r;
 }

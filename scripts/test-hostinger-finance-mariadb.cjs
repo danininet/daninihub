@@ -11,6 +11,7 @@ const {initializeBudgetAlerts}=require('../hostinger-budget-alerts.cjs');
 const {observeBudget}=require('../hostinger-budget-observer.cjs');
 const {dispatchBudgetAlerts}=require('../hostinger-budget-mail.cjs');
 const {readFinance}=require('../hostinger-owner-finance.cjs');
+const {runNativeJob}=require('../hostinger-native-job.cjs');
 async function main(){
  if(process.env.CI!=='true'||process.env.DANINI_FINANCE_CI!=='true'||!/^\d{1,5}$/.test(process.env.DANINI_FINANCE_CI_PORT||''))throw Error('isolated_ci_required');
  const pool=mysql.createPool({host:'127.0.0.1',port:Number(process.env.DANINI_FINANCE_CI_PORT),user:'danini_ci',password:'isolated-ci-only',database:'danini_finance_ci',connectionLimit:8,connectTimeout:5000});
@@ -58,6 +59,34 @@ async function main(){
   const finance=await readFinance(pool,config);
   assert.equal(finance.daily.reservedMicroEur,80);assert.equal(finance.daily.state,'warning_80');assert.equal(finance.sandbox.refunded,1);assert.equal(finance.sandbox.held,1);assert.equal(finance.alerts.items[0].state,'accepted');
   console.log('PASS real MariaDB deduplicated alert and finance readback; mocked Brevo');
+  // Reuse the same isolated MariaDB service, not another runtime or scheduler.
+  const noMail={...config,HOSTINGER_BUDGET_MAIL_ENABLED:'false',HOSTINGER_BUDGET_MAIL_APPROVED:'false'};
+  let begin,release;const entered=new Promise(r=>begin=r),finish=new Promise(r=>release=r);
+  const firstNative=runNativeJob(pool,'budget-observer',async(db,now)=>{begin();await finish;await observeBudget(db,noMail,now);return dispatchBudgetAlerts(db,noMail,{now,fetcher:()=>assert.fail('external send forbidden')});});
+  await entered;
+  try{const overlapping=await runNativeJob(pool,'budget-observer',()=>assert.fail('duplicate job executed'));assert.equal(overlapping.status,'busy');}finally{release();}
+  const nativeDone=await firstNative;assert.equal(nativeDone.status,'success');assert.equal(nativeDone.result.attempted,0);
+  assert.equal((await runNativeJob(pool,'budget-observer',()=>assert.fail('cooldown job executed'))).status,'cooldown');
+  // Simulate process loss with real MySQL connection termination and a durable running row.
+  const crashed=await pool.getConnection();
+  const lockSql="SELECT GET_LOCK(CONCAT('danini:job:',LEFT(SHA2(CONCAT(DATABASE(),':',?),256),48)),0) AS acquired";
+  assert.equal(Number((await crashed.execute(lockSql,['budget-observer']))[0][0].acquired),1);
+  await crashed.execute("UPDATE danini_native_job_runs SET status='running',started_at=UNIX_TIMESTAMP()-301,finished_at=NULL WHERE job_name=? AND idempotency_key=?",['budget-observer',nativeDone.idempotency_key]);
+  crashed.destroy();
+  let recovered;
+  for(let tries=0;tries<20;tries++){recovered=await runNativeJob(pool,'budget-observer',async(db,now)=>{await observeBudget(db,noMail,now);return dispatchBudgetAlerts(db,noMail,{now,fetcher:()=>assert.fail('external send forbidden')});});if(recovered.status!=='busy')break;await new Promise(r=>setTimeout(r,25));}
+  assert.equal(recovered.status,'success');assert.equal(recovered.recovered,true);assert.equal(recovered.attempt,2);assert.equal(recovered.idempotency_key,nativeDone.idempotency_key);
+  const {createDurableCoreTaskRunner}=await import('../core/danini-core-tasks.mjs');
+  const durable=createDurableCoreTaskRunner(pool);const dt={task_id:'ci-native-core-'+randomUUID(),correlation_id:'ci-native-correlation',task_type:'business.tender.assess',input:{answers:Array(5).fill('yes')}};const dp={subject:'ci-existing-principal',role:'ci-existing-role',permissions:['core:tender:assess']};
+  const coreResults=await Promise.all(Array.from({length:5},()=>durable(dt,dp)));assert.equal(coreResults.filter(x=>x.status==='success').length,1);assert.equal(coreResults.find(x=>x.status==='success').result.usage.ai_calls,0);assert.equal((await durable(dt,dp)).status,'duplicate');
+  assert.equal(durable(dt,{...dp,permissions:[]}).status,'denied');
+  console.log('PASS real MariaDB native lease, concurrent exclusion, crash recovery, durable Core duplicate, zero external sends');
+
+  const {pilot}=await import('./hostinger-native-test-pilot.mjs');
+  const pilotId=randomUUID();const first=await pilot(pool,'danini_finance_ci',pilotId);assert.equal(first.successes,1);
+  const repeat=await pilot(pool,'danini_finance_ci',pilotId);assert.equal(repeat.successes,0);assert.equal(repeat.readback,'duplicate');
+  console.log('PASS private TEST pilot on MariaDB: persisted dedup after repeated CLI-equivalent invocation, zero AI/external sends');
+
   // Product-specific RFQ-10 fixture: actual persistent ledger, synthetic capture only.
   const c={authenticated:true,userId:randomUUID()};
   const orderId='CI-RFQ10-ORDER',ref='CI-RFQ10-REF';

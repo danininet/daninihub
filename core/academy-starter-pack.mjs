@@ -52,8 +52,12 @@ export function sandboxProductPolicy(config){
   return {sku:'AUTO-CHECK',amount:2900};
  }
  if(config?.sku==='RFQ-10'){
-  if(config.amount!==1234||config.taxMode!=='none'||config.taxApproved!==true)fail('sandbox_required');
-  return {sku:'RFQ-10',amount:1234};
+  if(config.amount!==1990||config.taxMode!=='none'||config.taxApproved!==true)fail('sandbox_required');
+  return {sku:'RFQ-10',amount:1990};
+ }
+ if(Object.hasOwn(livePackagePrices,config.sku)){
+  if(config.mode!=='sandbox'||config.production!==false||config.isolatedTest!==true||config.amount!==livePackagePrices[config.sku]||config.taxMode!=='none'||config.taxApproved!==true)fail('sandbox_required');
+  return {sku:config.sku,amount:config.amount};
  }
  if(config.sku!==STARTER_PACK_SKU||!Number.isSafeInteger(config.amount)||config.amount<1||config.amount>100000||config.taxMode!=='none'||config.taxApproved!==true)fail('sandbox_required');
  return {sku:STARTER_PACK_SKU,amount:config.amount};

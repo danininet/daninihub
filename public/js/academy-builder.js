@@ -2,6 +2,7 @@ const root=document.getElementById('builder');
 if(root){
  const de=root.dataset.locale==='de';
  const $=id=>document.getElementById(id);
+ const isConfiguredBuilderStage=()=>location.origin==='https://gleaming-orangered-crow-58.hostingersite.com'||(location.origin===document.querySelector('meta[name=danini-test-origin]')?.content&&/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,62})\.hostingersite\.com$/.test(location.origin));
  const i18n=de?{
   unavailable:'Der kostenlose Business Builder ist jetzt nutzbar: sechs Schritte, persönliches Startpaket, Text-/JSON-Export und Drucken/PDF. Ohne Anmeldung; Ihre Angaben verlassen diesen Browser-Tab nicht.',ready:'Geschützter Pilot. Anmeldung per E-Mail-Code.',
   generic:'Die Aktion konnte nicht abgeschlossen werden. Bitte später erneut versuchen.',sent:'Bitte prüfen Sie Ihre E-Mails und geben Sie den einmaligen Code ein.',saved:'Arbeitsschritt gespeichert.',created:'Projekt erstellt.',deleted:'Projekt gelöscht.',
@@ -496,7 +497,7 @@ if(root){
   pending:'Sačekaj da se učita bezbednosna provera.'
  };
  let pilotLoading=false,pilotReady=false,publicRegistration=false;
- const purchaseReturn=()=>{const params=new URLSearchParams(location.search),key=params.get('purchase'),paths={academy:'akademija/starter-pack/',rfq:'business/',autocheck:'auto-check/','auto-kit-sr':'wissen/produkte/auto-kit-sr/','auto-kit-de':'wissen/produkte/auto-kit-de/','digitalna-prodaja-lokacije':'wissen/produkte/digitalna-prodaja-lokacije/'},anchors={academy:'starter-pack-sandbox',rfq:'rfq-credit-sandbox',autocheck:'autocheck-sandbox','auto-kit-sr':'starter-pack-sandbox','auto-kit-de':'starter-pack-sandbox','digitalna-prodaja-lokacije':'starter-pack-sandbox'};const ownerQA=location.origin==='https://daninihub.com'&&params.get('danini_qa')==='1',stage=location.origin==='https://gleaming-orangered-crow-58.hostingersite.com';if((publicRegistration||ownerQA||stage)&&Object.hasOwn(paths,key)){location.assign('/'+(de?'de':'sr')+'/'+paths[key]+(ownerQA?'?danini_qa=1':'')+'#'+anchors[key]);return true;}return false;};
+ const purchaseReturn=()=>{const params=new URLSearchParams(location.search),key=params.get('purchase'),paths={academy:'akademija/starter-pack/',rfq:'business/',autocheck:'auto-check/','auto-kit-sr':'wissen/produkte/auto-kit-sr/','auto-kit-de':'wissen/produkte/auto-kit-de/','digitalna-prodaja-lokacije':'wissen/produkte/digitalna-prodaja-lokacije/'},anchors={academy:'starter-pack-sandbox',rfq:'rfq-credit-sandbox',autocheck:'autocheck-sandbox','auto-kit-sr':'starter-pack-sandbox','auto-kit-de':'starter-pack-sandbox','digitalna-prodaja-lokacije':'starter-pack-sandbox'};const ownerQA=location.origin==='https://daninihub.com'&&params.get('danini_qa')==='1',stage=isConfiguredBuilderStage();if((publicRegistration||ownerQA||stage)&&Object.hasOwn(paths,key)){location.assign('/'+(de?'de':'sr')+'/'+paths[key]+(ownerQA?'?danini_qa=1':'')+'#'+anchors[key]);return true;}return false;};
  function customerCopy(){
   if(!publicRegistration)return;
   $('pilot-login-heading').textContent=de?'Ihr DANINI-Konto':'Vaš DANINI nalog';
@@ -569,7 +570,7 @@ if(root){
  function syncBuilderPro(){
   // Additional paid-product draft remains a private test-host feature; public
   // Builder is unchanged and never loads this module or sends payment requests.
-  if(location.origin!=='https://gleaming-orangered-crow-58.hostingersite.com'||!$('builder-pro')||!selected)return;
+  if(!isConfiguredBuilderStage()||!$('builder-pro')||!selected)return;
   const switched=proProjectId!==selected.id;proProjectId=selected.id;
   if(proController){proController.invalidate(switched);return;}
   if(proSetup)return;
@@ -580,7 +581,7 @@ if(root){
  }
  let teamPlanController=null,teamPlanSetup=null;
  function syncTeamWorkplan(){
-  if(location.origin!=='https://gleaming-orangered-crow-58.hostingersite.com'||!$('team-plan')||!selected)return;
+  if(!isConfiguredBuilderStage()||!$('team-plan')||!selected)return;
   if(teamPlanController){teamPlanController.sync(selected.id);return;}
   if(teamPlanSetup)return;
   teamPlanSetup=import('/js/academy-team-plan.mjs').then(({connectTeamWorkplan})=>{

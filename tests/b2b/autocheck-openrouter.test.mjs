@@ -44,7 +44,7 @@ test('missing approval, malformed facts, invalid locale, raw payload and exhaust
 });
 test('paid/unknown cost, malicious model, wrong language, duplicate or unapproved questions, truncation are rejected; no retry',async()=>{
  for(const bad of [
- {...reply,usage:{...reply.usage,cost:0.01}},{...reply,usage:{prompt_tokens:123}},{...reply,model:'paid/model'},
+ {...reply,usage:{...reply.usage,cost:0.01}},{...reply,usage:{prompt_tokens:123}},{...reply,model:'paid/model'},{...reply,model:'malformed:free'},{...reply,usage:{...reply.usage,prompt_tokens:4097}},{...reply,usage:{...reply.usage,prompt_tokens:0}},{...reply,usage:{...reply.usage,completion_tokens:0}},
  {...reply,choices:[{finish_reason:'length',message:reply.choices[0].message}]},
  ...[{language:'de',questions:[{field:'documents',text:'Frage?'}]},
  {language:'sr',questions:[{field:'documents',text:'Prvo?'},{field:'documents',text:'Drugo?'}]},

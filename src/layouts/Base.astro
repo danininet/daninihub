@@ -19,6 +19,7 @@ interface Props {
   articleDate?: string;
 }
 const { title, description, locale, slug = "", noindex = false, alternateLocales = true, ogImage, article = false, articleDate = "2026-12-08" } = Astro.props;
+const testOrigin = process.env.DANINI_NATIVE_TEST_PILOT === "true" && process.env.HOSTINGER_PUBLIC_DOMAIN_ENABLED !== "true" && process.env.HOSTINGER_COMMERCE_LIVE_ENABLED !== "true" && /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,62})\.hostingersite\.com$/.test(process.env.DANINI_HOSTINGER_TEST_ORIGIN || "") ? process.env.DANINI_HOSTINGER_TEST_ORIGIN : undefined;
 const hostingerPreview = process.env.DANINI_HOSTINGER_PREVIEW === "true";
 const canonical = new URL(
   `/${locale}/${slug ? slug + "/" : ""}`,
@@ -39,6 +40,7 @@ const localizedSlug = (language: "de" | "sr") => {
 <html lang={locale}>
   <head>
     <meta charset="utf-8" />
+    {testOrigin && <meta name="danini-test-origin" content={testOrigin} />}
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     {slug === "" && <link rel="preload" as="font" type="font/woff2" href={interLatin} crossorigin="anonymous" />}
     {slug === "" && <link rel="preload" as="font" type="font/woff2" href={interLatinExt} crossorigin="anonymous" />}

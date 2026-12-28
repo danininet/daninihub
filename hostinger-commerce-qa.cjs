@@ -2,10 +2,15 @@
 // Private owner-only Stripe TEST transport on the existing public host.
 // Never enables LIVE billing or changes the public Academy workspace.
 const PUBLIC='https://daninihub.com';
+const {testOrigin,LEGACY}=require('./hostinger-test-origin.cjs');
 const CATALOG_PRICES=require('./core/commercial-prices.json');
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 function sandboxHostPolicy(env,ctx,stagingOrigin){
- if(ctx?.production===false&&ctx.origin===stagingOrigin)return {};
+ const configured=testOrigin(env);
+ if(ctx?.production===false&&configured&&ctx.origin===configured){
+  if(configured===LEGACY)return ctx.origin===stagingOrigin?{}:null;
+  return {sandboxOrigin:configured,isolatedTest:true};
+ }
  const owner=env.HOSTINGER_COMMERCE_QA_OWNER_ID,actor=env.HOSTINGER_COMMERCE_QA_ACTOR_ID;
  if(ctx?.production!==true||ctx.hostname!=='daninihub.com'||ctx.origin!==PUBLIC||env.HOSTINGER_COMMERCE_QA_ON_PUBLIC_HOST!=='true'||!UUID.test(owner||'')||!UUID.test(actor||'')||owner.toLowerCase()===actor.toLowerCase())return null;
  return {sandboxOrigin:PUBLIC,qaOwnerId:owner.toLowerCase(),qaActorId:actor.toLowerCase()};

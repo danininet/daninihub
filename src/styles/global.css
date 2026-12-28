@@ -909,8 +909,8 @@ body:has(.auto-hero) .auto-inspection .button {
 .contract-doc .note{color:#334155}
 
 /* Purchase panels are light even when the global theme is dark. */
-:is(#autocheck-purchase,#autocheck-sandbox) :is(a.button,button.button){background:#0f766e;color:#fff;border:2px solid #0f766e;font-weight:750;opacity:1;min-height:44px}
-:is(#autocheck-purchase,#autocheck-sandbox) :is(a.button,button.button).secondary{background:#fff;color:#123747;border-color:#526274}
-:is(#autocheck-purchase,#autocheck-sandbox) :is(a.button,button.button):hover:not(:disabled){background:#115e59;color:#fff;border-color:#115e59}
-:is(#autocheck-purchase,#autocheck-sandbox) :is(a.button,button.button):focus-visible{outline:3px solid #075b72;outline-offset:3px}
-:is(#autocheck-purchase,#autocheck-sandbox) button.button:disabled{background:#374151;color:#fff;border-color:#374151;opacity:1;cursor:not-allowed}
+:is(#autocheck-purchase,#autocheck-sandbox,#starter-pack-sandbox) :is(a.button,button.button){background:#0f766e;color:#fff;border:2px solid #0f766e;font-weight:750;opacity:1;min-height:44px}
+:is(#autocheck-purchase,#autocheck-sandbox,#starter-pack-sandbox) :is(a.button,button.button).secondary{background:#fff;color:#123747;border-color:#526274}
+:is(#autocheck-purchase,#autocheck-sandbox,#starter-pack-sandbox) :is(a.button,button.button):hover:not(:disabled){background:#115e59;color:#fff;border-color:#115e59}
+:is(#autocheck-purchase,#autocheck-sandbox,#starter-pack-sandbox) :is(a.button,button.button):focus-visible{outline:3px solid #075b72;outline-offset:3px}
+:is(#autocheck-purchase,#autocheck-sandbox,#starter-pack-sandbox) button.button:disabled{background:#374151;color:#fff;border-color:#374151;opacity:1;cursor:not-allowed}

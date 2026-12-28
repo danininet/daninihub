@@ -43,7 +43,7 @@ function createServices(env,production=false){
  const options={...connectionOptions,connectTimeout:5000,queueLimit:16};
  const dataPool=createPool({...options,connectionLimit:5});
  const lockPool=createPool({...options,connectionLimit:3});
- return {storage:createStorage(dataPool,production),withLock:createQaLock(lockPool,production),
+ return {pool:dataPool,storage:createStorage(dataPool,production),withLock:createQaLock(lockPool,production),
   close:()=>Promise.all([dataPool.end(),lockPool.end()])};
 }
 function createB2BContext(env,hostname,{qa,production,loadCore}={}){

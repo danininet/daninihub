@@ -15,6 +15,7 @@ async function reconcile(o,store,stripe,c){
  if(!o?.sessionId||o.state==='retired')return false;
  try{
   const proof=o.subscriptionId?await verifyMembershipPurchase(stripe,c,o):await completeMembershipSession(stripe,c,o,o.sessionId);
+  await store.confirmContract(o,stripe);
   await store.grant(o,proof);return true;
  }catch(e){if(e.message==='membership_payment_unverified'){await store.revoke(o);return false;}throw e;}
 }
@@ -62,7 +63,9 @@ export async function membershipRoute(req,env,{store,stripe,config:c}={}){
    if(!valid(o,actor,c)||o.subscriptionId||o.state==='active')return result({error:'existing_membership'},409);
    // One checkout per local order. Do not silently mint a new session after provider idempotency expiration.
    if(!o.sessionId&&Date.now()-o.createdAt>23*3600000)return result({error:'reconciliation_required'},409);
-   const s=o.sessionId?await stripe.checkout.sessions.retrieve(o.sessionId):await stripe.checkout.sessions.create(membershipCheckoutParams(c,o,b.language),{idempotencyKey:'danini-membership:'+c.sku+':'+o.id});
+   const contractHash=await store.prepareContract(o,b.language);
+   const s=o.sessionId?await stripe.checkout.sessions.retrieve(o.sessionId):await stripe.checkout.sessions.create(membershipCheckoutParams(c,o,b.language,contractHash),{idempotencyKey:'danini-membership:'+c.sku+':'+o.id});
+   if(s.metadata?.contract_snapshot!==contractHash||s.metadata?.contract_language!==b.language)return result({error:'contract_confirmation_required'},503);
    const url=membershipSessionUrl(s,c,o);await store.bindSession(o,s.id);return result({url});
   }
   if(p===PREFIX+'cancel'&&method==='POST'){

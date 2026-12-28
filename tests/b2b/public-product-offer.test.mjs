@@ -61,8 +61,17 @@ test('catalog highlights all three single-purchase packages and account choices 
  }
  assert.match(p,/sku="AUTO-CHECK" href=\{root\+"auto-check\/#autocheck-purchase"\}/);
  assert.match(p,/Business Office Pro/);assert.match(p,/DANINI Team/);assert.match(p,/catalogPrice\(locale,"BUS-PRO"\)/);assert.match(p,/catalogPrice\(locale,"TEAM"\)/);
- assert.match(p,/Keine kostenpflichtige Mitgliedschaft buchbar/);
- assert.match(p,/Plaćeno članstvo nije dostupno za ugovaranje/);
+ assert.match(p,/<OfficeMembership locale=\{locale\}\/>/);
+ assert.match(p,/<OfficeMembership locale=\{locale\} sku="TEAM"\/>/);
+ const member=readFileSync(new URL('../../src/components/OfficeMembership.astro',import.meta.url),'utf8');
+ assert.match(member,/data-office-unavailable/);assert.match(member,/Keine Abbuchung/);assert.match(member,/Nema naplate/);
+ assert.match(member,/data-office-ready hidden/);assert.match(member,/data-office-checkout hidden/);
+ const {officeOffer}=await import('../../src/lib/office-membership-client.mjs');
+ for(const [sku,amount] of [['BUS-PRO',2990],['TEAM',7990]]){
+  const live={enabled:true,mode:'live',sku,amount,currency:'eur',interval:'month'};
+  assert.equal(officeOffer(live,sku),true);
+  for(const payload of [{...live,enabled:false},{...live,mode:'test'},{...live,amount:0},{...live,sku:'RFQ-10'},{...live,interval:'year'},null])assert.equal(officeOffer(payload,sku),false);
+ }
  assert.match(p,/akademija\/builder\/#account/);
  assert.match(p,/Einzelkauf ohne Abonnement/);
  assert.match(p,/Jednokratna kupovina bez pretplate/);

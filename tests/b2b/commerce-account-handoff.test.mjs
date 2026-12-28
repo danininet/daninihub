@@ -21,3 +21,9 @@ test('each new ZIP package returns to its own localized purchase page after acco
  const panel=readFileSync('src/lib/starter-pack-sandbox-client.mjs','utf8');
  assert.equal((panel.match(/commerceAccountLink\(de\?'de':'sr',purchaseKey,/g)||[]).length,2);
 });
+test('Office sign-in returns to its own localized purchase section only on authorized public account',()=>{
+ for(const locale of ['de','sr']){
+  assert.deepEqual(back(hub,'?purchase=office',locale==='de',true),{result:true,target:'/'+locale+'/wissen/produkte/#office-membership'});
+  assert.equal(back(hub,'?purchase=office',locale==='de',false).result,false);
+ }
+});

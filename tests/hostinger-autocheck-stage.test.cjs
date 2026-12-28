@@ -16,6 +16,7 @@ test('mount registers actual stage path with bounded raw middleware, rejects pub
   if(name==='./importos-store.js')return {createImportOSStore:()=>({connectionOptions:{}})};
   if(name==='./hostinger-academy-db.cjs')return {initializeAcademy:()=>{throw Error('must not DB before gating')}};
   if(name==='./hostinger-assets.cjs')return {publicDomainEnabled:()=>true};
+  if(name==='./hostinger-membership.cjs')return require('../hostinger-membership.cjs');
   if(name==='./hostinger-commerce-qa.cjs')return require('../hostinger-commerce-qa.cjs');
   if(name==='./hostinger-starter-pack-stage.cjs')return {stageStarterPackConfig,createStarterPackStageDependencies:()=>{throw Error('must not stage deps before gate')}};
   if(name==='./hostinger-rfq-credit-stage.cjs')return {stageRfqCreditConfig,createRfqCreditStageDependencies:()=>{throw Error('must not RFQ stage deps before gate')}};
@@ -40,6 +41,7 @@ test('mount registers actual stage path with bounded raw middleware, rejects pub
  assert.equal(invoke('/api/academy/starter-pack/webhook','gleaming-orangered-crow-58.hostingersite.com','POST',null,starter).called,1);assert.equal(parsed.at(-1).limit,100000);
  const rfq=registrations.find(x=>x.pattern.test('/api/academy/rfq-credit/webhook'));assert.ok(rfq);
  const prevRfq=parsed.length;assert.equal(invoke('/api/academy/rfq-credit/webhook','daninihub.com','POST',null,rfq).res.code,404);assert.equal(invoke('/api/academy/rfq-credit/webhook','gleaming-orangered-crow-58.hostingersite.com','POST',null,rfq).res.code,404);assert.equal(parsed.length,prevRfq);
+ for(const plan of ['office','team']){const path='/api/academy/'+plan+'-membership/webhook';const route=registrations.find(x=>x.pattern.test(path));assert.ok(route);assert.equal(invoke(path,'daninihub.com','POST',null,route).res.code,404);assert.equal(invoke(path,'gleaming-orangered-crow-58.hostingersite.com','POST',null,route).res.code,404);}
  assert.equal(registrations.filter(x=>x.pattern.test('/api/academy/projects')).length,1);assert.equal(registrations.filter(x=>x.pattern.test('/api/academy/rfq')).length,1);
 });
 test('private AI candidate review requires independent opt-in and cannot be mounted on production',()=>{assert.equal(stageConfig(env,ctx).config.aiCandidateDeliveryApproved,false);const e={...env,HOSTINGER_AUTOCHECK_AI_CANDIDATE_REVIEW_APPROVED:'true'};assert.equal(stageConfig(e,ctx).config.aiCandidateDeliveryApproved,true);assert.equal(stageConfig(e,ctx).config.aiCandidateApproved,true);assert.equal(stageConfig(e,{...ctx,production:true}),null);});

@@ -61,12 +61,13 @@ async function checkout(store,client,c,actor,id){
  const live=c.mode==='live';const p=sandboxProductPolicy(c);if(o.mode!==c.mode||o.sku!==p.sku||o.amount!==p.amount||o.currency!=='eur')fail('checkout_response_invalid',503);
  const acct=await client.accounts.retrieveCurrent();
  if(acct?.id!==c.account||(live&&acct.charges_enabled!==true))fail('account_mismatch',503);
+ const contractHash=live?await store.prepareContract(o):undefined;
  let session;
  if(o.sessionId){session=await client.checkout.sessions.retrieve(o.sessionId);}
  else {
   const price=await client.prices.retrieve(c.priceId);
   if(price?.id!==c.priceId||price.active!==true||price.livemode!==live||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==o.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==o.sku||price.metadata?.environment!==c.mode)fail('price_configuration_invalid',503);
-  const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku,...(live?{digital_delivery_consent:'yes'}:{})};
+  const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku,...(live?{digital_delivery_consent:'yes',contract_snapshot:contractHash}:{})};
   const starter=o.sku==='ACADEMY-STARTER',rfq=o.sku==='RFQ-10',pkg=staticPackage(o.sku);
   const page=sandboxOrigin(c)+'/'+o.language+(starter?'/akademija/starter-pack/':pkg?'/wissen/produkte/'+pkg.slug+'/':rfq?'/business/':'/auto-check/');
   const ref=pkg?'starter_pack_order':rfq?'rfq_credit_order':'autocheck_order',anchor=pkg?'#starter-pack-sandbox':rfq?'#rfq-credit-sandbox':'#autocheck-sandbox';
@@ -77,6 +78,7 @@ async function checkout(store,client,c,actor,id){
    success_url:page+'?'+ref+'='+o.id+'&checkout=returned'+(c.qaOwnerId?'&danini_qa=1':'')+anchor,cancel_url:page+'?'+ref+'='+o.id+'&checkout=cancelled'+(c.qaOwnerId?'&danini_qa=1':'')+anchor},
    {idempotencyKey:(pkg?'starter-pack-sandbox:':rfq?'rfq-credit-sandbox:':'autocheck-sandbox:')+o.id});
  }
+ if(live&&session?.metadata?.contract_snapshot!==contractHash)fail('contract_confirmation_required',503);
  const url=checkSession(session,o);await store.bindCheckout(actor,id,session.id);
  return {sessionId:session.id,url}; // checkout return is not proof of payment
 }

@@ -2,7 +2,7 @@
 import type { Locale } from '../lib/content';
 import {catalogPrice} from '../lib/public-product-offer.mjs';
 const {locale,sku,href,compact=false}=Astro.props as {
- locale:Locale, sku:'AUTO-CHECK'|'ACADEMY-STARTER'|'RFQ-10', href:string, compact?:boolean
+ locale:Locale, sku:'AUTO-CHECK'|'ACADEMY-STARTER'|'RFQ-10'|'AUTO-KIT-SR'|'AUTO-KIT-DE'|'DPL-SR', href:string, compact?:boolean
 };
 const de=locale==='de';
 ---

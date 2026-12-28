@@ -69,3 +69,18 @@ test('rendered history marks test mode, exposes only protected paid file URLs an
   assert.ok(all(root,n=>n.className==='bb-purchase-credit')[0].textContent.match(/gesperrt|blokirani/));
  }
 });
+test('new digital packages remain individually accessible in purchased history, only for paid verified SKU',async()=>{
+ const catalog={'auto-kit-sr':['AUTO-KIT-SR',990],'auto-kit-de':['AUTO-KIT-DE',1990],'digitalna-prodaja-lokacije':['DPL-SR',2900]};
+ const items=await loadAccountProducts(async path=>{
+  const [id,action]=path.split('/'); const entry=catalog[id]; if(!entry)throw Error('not_found');
+  if(action==='config')return {enabled:true,mode:'live',sku:entry[0],amount:entry[1],currency:'eur'};
+  return {orders:[row(a,id==='auto-kit-de'?'revoked':'paid')]};
+ });
+ for(const lang of ['de','sr']){
+  const root=element('div');renderAccountProducts(root,items,lang);
+  const links=all(root,n=>n.tag==='a');
+  const downloads=links.filter(n=>Object.hasOwn(n.attrs,'download')).map(n=>n.href);
+  assert.deepEqual(downloads,['/api/academy/auto-kit-sr/orders/'+a+'/download','/api/academy/digitalna-prodaja-lokacije/orders/'+a+'/download']);
+  for(const id of Object.keys(catalog))assert.ok(links.some(n=>n.href==='/'+lang+'/wissen/produkte/'+id+'/#starter-pack-sandbox'));
+ }
+});

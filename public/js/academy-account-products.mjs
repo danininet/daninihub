@@ -4,6 +4,9 @@ export const ACCOUNT_PRODUCTS=Object.freeze([
  Object.freeze({id:'autocheck',sku:'AUTO-CHECK',title:'AUTO-CHECK',path:'auto-check/#autocheck-sandbox',download:'PDF'}),
  Object.freeze({id:'rfq-credit',sku:'RFQ-10',title:'RFQ-10',path:'business/#rfq-credit-sandbox'}),
  Object.freeze({id:'starter-pack',sku:'ACADEMY-STARTER',title:'Academy Starter Pack',path:'akademija/starter-pack/#starter-pack-sandbox',download:'ZIP'}),
+ Object.freeze({id:'auto-kit-sr',sku:'AUTO-KIT-SR',title:'AutoDanini Kit SR',path:'wissen/produkte/auto-kit-sr/#starter-pack-sandbox',download:'ZIP'}),
+ Object.freeze({id:'auto-kit-de',sku:'AUTO-KIT-DE',title:'AutoDanini Kit DE',path:'wissen/produkte/auto-kit-de/#starter-pack-sandbox',download:'ZIP'}),
+ Object.freeze({id:'digitalna-prodaja-lokacije',sku:'DPL-SR',title:'Digitalna prodaja lokacije',path:'wissen/produkte/digitalna-prodaja-lokacije/#starter-pack-sandbox',download:'ZIP'}),
 ]);
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const validOrder=o=>o&&UUID.test(o.id)&&['de','sr'].includes(o.language)&&['pending','paid','revoked'].includes(o.status)&&Number.isSafeInteger(o.createdAt)&&o.createdAt>=0&&o.createdAt<=8640000000000000;

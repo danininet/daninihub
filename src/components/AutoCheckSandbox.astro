@@ -1,4 +1,5 @@
 ---
+import CommercialCheckoutInfo from "./CommercialCheckoutInfo.astro";
 import type { Locale } from "../lib/content";
 import sectors from "../../docs/launch/autodanini-de/sectors.cjs";
 const { locale } = Astro.props as { locale: Locale };
@@ -47,8 +48,9 @@ const de = locale === "de";
    <h3 data-live-order-title>{de ? "Mein Testvorgang" : "Moj testni predmet"}</h3>
    <p>{de ? "Bestellreferenz:" : "Referenca narudžbine:"} <code data-order-id></code></p>
    <p><span data-live-price-label>{de ? "Testbetrag (kein echtes Geld):" : "Testni iznos (bez stvarnog novca):"}</span> <strong data-order-amount></strong></p>
+   <CommercialCheckoutInfo locale={locale} sku="AUTO-CHECK" />
    <div class="ac-actions">
-    <label data-live-consent hidden><input type="checkbox" data-consent/> {de?"Ich verlange die sofortige Bereitstellung des digitalen Produkts und bestätige, dass mein Widerrufsrecht bei Beginn der Vertragserfüllung erlischt.":"Zahtevam odmah isporuku digitalnog proizvoda i potvrđujem da pravo na odustanak prestaje početkom izvršenja ugovora."}</label>
+    <label data-live-consent hidden><input type="checkbox" data-consent/> {de?"Ich verlange ausdrücklich den sofortigen Beginn der Leistung. Meine gesetzlichen Widerrufsrechte bleiben nach den gesetzlichen Voraussetzungen bestehen.":"Izričito zahtevam da isporuka započne odmah. Moja zakonska prava na odustanak ostaju u skladu sa zakonskim uslovima."}</label>
     <button data-checkout hidden class="button" type="button">{de ? "Testzahlung öffnen" : "Otvori testno plaćanje"}</button>
     <a data-download hidden class="button" >{de ? "Privates Test-PDF herunterladen" : "Preuzmi privatni testni PDF"}</a>
     <a data-candidate-download hidden class="button">{de ? "Privaten KI-Kandidaten als Test-PDF herunterladen" : "Preuzmi privatni AI kandidat kao testni PDF"}</a>

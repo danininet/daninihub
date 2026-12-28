@@ -15,11 +15,11 @@ function stageRfqCreditConfig(env,ctx){
  if(!prefix(secret,'sk_test_')||!prefix(account,'acct_')||!prefix(priceId,'price_')||!prefix(signingSecret,'whsec_'))return null;
  return {secret,config:Object.freeze({...qa,sku:'RFQ-10',amount:1234,mode:'sandbox',production:false,enabled:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret})};
 }
-async function createRfqCreditStageDependencies(pool,s){
+async function createRfqCreditStageDependencies(pool,s,confirmation){
  const {initializeSandboxOrders,createSandboxOrderStore}=await import('./core/autocheck-sandbox-orders.mjs');
  const Stripe=require('stripe');
  const client=new Stripe(s.secret,{timeout:10000,maxNetworkRetries:0});
  await initializeSandboxOrders(pool,s.config);
- return {store:createSandboxOrderStore(pool,s.config),client,config:s.config,pool};
+ return {store:createSandboxOrderStore(pool,s.config,{confirmation}),client,config:s.config,pool};
 }
 module.exports={stageRfqCreditConfig,createRfqCreditStageDependencies};

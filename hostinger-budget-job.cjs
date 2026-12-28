@@ -20,5 +20,8 @@ async function runBudgetJob({env=process.env,connect=options=>require('mysql2/pr
  }catch{return {status:'error',error:'budget_observation_unavailable',externalSends:0};}
  finally{if(pool)await pool.end().catch(()=>{});}
 }
-if(require.main===module)runBudgetJob().then(r=>{console.log(JSON.stringify({event:'danini_budget_job',...r}));if(['error','not_configured'].includes(r.status))process.exitCode=1;});
+if(require.main===module){
+ require('./hostinger-runtime-env.cjs').loadRuntimeEnv(__dirname);
+ runBudgetJob().then(r=>{console.log(JSON.stringify({event:'danini_budget_job',...r}));if(['error','not_configured'].includes(r.status))process.exitCode=1;});
+}
 module.exports={runBudgetJob};

@@ -14,6 +14,7 @@ async function main(env){
  }finally{await production?.close();}
 }
 
+require('./hostinger-runtime-env.cjs').loadRuntimeEnv(__dirname);
 main(process.env).catch(()=>{
  console.error(JSON.stringify({event:'b2b_recovery',status:'unavailable'}));
  process.exitCode=1;

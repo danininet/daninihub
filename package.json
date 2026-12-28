@@ -32,7 +32,7 @@
     "test:b2b": "node --import tsx --test tests/b2b/*.test.mjs && node --test tests/academy/*.test.mjs tests/academy/hostinger-ai-financial-guard.test.cjs tests/hostinger-native-gmail.test.cjs",
     "dev:b2b": "astro dev --host 0.0.0.0",
     "build:platform": "npm run build:auto-release && npm run build:b2b && node scripts/merge-platform-assets.cjs",
-    "test:hostinger-preview": "node --test tests/hostinger-preview.test.cjs tests/hostinger-staging-health.test.cjs tests/hostinger-layout.test.cjs tests/hostinger-native-gmail.test.cjs"
+    "test:hostinger-preview": "node --test tests/hostinger-preview.test.cjs tests/hostinger-staging-health.test.cjs tests/hostinger-layout.test.cjs tests/hostinger-native-gmail.test.cjs tests/hostinger-runtime-env.test.cjs"
   },
   "keywords": [
     "vehicle-import",
@@ -73,7 +73,9 @@
     },
     "undici@7": "7.30.4",
     "ws": "8.23.2",
-    "css-what": "8.1.0"
+    "css-what": "8.1.0",
+    "css-select": "7.0.0",
+    "domutils": "4.1.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

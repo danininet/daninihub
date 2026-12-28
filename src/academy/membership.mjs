@@ -38,9 +38,9 @@ export async function verifyMembershipPurchase(stripe,config,order,now=Date.now(
  return Object.freeze({owner_user_id:owner,sku,status:'active',currency:'eur',amount_cents:amount,subscription_id:subId,invoice_id:invoiceId,price_id:priceId,account_id:account,valid_until:item.current_period_end*1000});
 }
 
-export function membershipCheckoutParams(config,order,language){
+export function membershipCheckoutParams(config,order,language,contractHash){
  if(config?.mode!=='live'||!skuSet.includes(config.sku)||config.amount!==prices[config.sku]||config.origin!=='https://daninihub.com'||!UUID.test(order?.ownerId||'')||!UUID.test(order?.id||'')||!['de','sr'].includes(language))fail();
- const metadata={owner_id:order.ownerId,order_id:order.id,sku:config.sku};
+ const metadata={owner_id:order.ownerId,order_id:order.id,sku:config.sku,...(contractHash?{contract_snapshot:contractHash,contract_language:language}:{})};
  const page=config.origin+'/'+language+'/wissen/produkte/',anchor=config.sku==='TEAM'?'#team-membership':'#office-membership';
  return {mode:'subscription',line_items:[{price:config.priceId,quantity:1}],automatic_tax:{enabled:false},payment_method_types:['card'],locale:language==='de'?'de':'auto',client_reference_id:order.id,metadata,subscription_data:{metadata},consent_collection:{terms_of_service:'required'},success_url:page+'?membership_order='+order.id+anchor,cancel_url:page+anchor};
 }
@@ -82,9 +82,11 @@ export async function membershipCanReplace(stripe,c,o){
 // Existing Academy MySQL database, no second identity or checkout service.
 async function transaction(pool,fn){const c=await pool.getConnection();try{await c.beginTransaction();const value=await fn(c);await c.commit();return value;}catch(e){try{await c.rollback()}catch{}throw e;}finally{c.release();}}
 const asOrder=r=>r?{id:r.id,ownerId:r.owner_user_id,sku:r.sku,state:r.state,sessionId:r.session_id,subscriptionId:r.subscription_id,createdAt:Number(r.created_at)}:null;
-export function membershipStore(pool,config){
+export function membershipStore(pool,config,confirmation){
  const read=async(c,owner,lock=false)=>{const [rows]=await c.execute('SELECT * FROM academy_membership_orders WHERE owner_user_id=? AND sku=? AND state<>? ORDER BY created_at DESC LIMIT 1'+(lock?' FOR UPDATE':''),[owner,config.sku,'retired']);return asOrder(rows[0]);};
  return {
+  async prepareContract(o,language){if(!confirmation)throw Error('contract_confirmation_required');return confirmation.prepare({...o,amount:config.amount,language,seats:config.seats});},
+  async confirmContract(o,stripe){if(!confirmation)throw Error('contract_confirmation_required');const s=await stripe.checkout.sessions.retrieve(o.sessionId);if(!sessionMatches(s,config,o)||s.id!==o.sessionId||s.status!=='complete'||s.payment_status!=='paid'||s.consent?.terms_of_service!=='accepted')fail();return confirmation.confirm({...o,amount:config.amount,language:s.metadata?.contract_language},{sessionId:s.id,snapshotHash:s.metadata?.contract_snapshot,termsAccepted:true,email:s.customer_details?.email,paidAt:Date.now()});},
   async read(owner){return read(pool,owner);},
   async byId(id){const [rows]=await pool.execute('SELECT * FROM academy_membership_orders WHERE id=? AND sku=?',[id,config.sku]);return asOrder(rows[0]);},
   async bySubscription(id){const [rows]=await pool.execute('SELECT * FROM academy_membership_orders WHERE subscription_id=? AND sku=?',[id,config.sku]);return asOrder(rows[0]);},

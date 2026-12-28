@@ -33,5 +33,5 @@ export async function verifySandboxCheckout({stripe,config,order,rawBody,signatu
      pi.amount_received!==order.amount||pi.currency!==order.currency||typeof charge!=='object'||charge?.livemode!==live||
      !nonempty(charge.id)||charge.paid!==true||charge.refunded!==false||charge.amount_refunded!==0)fail('checkout_mismatch');
   return Object.freeze({mode:config.mode,eventId:event.id,account:config.account,orderId:order.id,ownerId:order.ownerId,
-    sku:order.sku,priceId:config.priceId,amount:order.amount,currency:order.currency,sessionId:s.id,intent:pi.id,charge:charge.id});
+    sku:order.sku,priceId:config.priceId,amount:order.amount,currency:order.currency,sessionId:s.id,intent:pi.id,charge:charge.id,...(live?{contract:{sessionId:s.id,snapshotHash:s.metadata?.contract_snapshot,termsAccepted:s.consent?.terms_of_service==='accepted',immediateDeliveryConsent:s.metadata?.digital_delivery_consent==='yes',email:s.customer_details?.email,paidAt:Date.now()}}:{})});
 }

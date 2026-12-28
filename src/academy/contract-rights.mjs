@@ -39,12 +39,19 @@ export function rightsStore(pool,secret,now=Date.now){
   async reserve(d,ip){return tx(async c=>{const fp=fingerprint(d), p=now(), id=randomUUID(), receipt=rightsReceipt(d,id,p);const [r]=await c.execute('INSERT IGNORE INTO '+stateTable+'(request_id,receipt_id,fingerprint,request_json,receipt_text,received_at) VALUES (?,?,?,?,?,?)',[d.requestId,id,fp,JSON.stringify(d),receipt,p]);const [rows]=await c.execute('SELECT * FROM '+stateTable+' WHERE request_id=? FOR UPDATE',[d.requestId]);const row=rows[0];if(!row||row.fingerprint!==fp)throw Object.assign(Error('request_conflict'),{status:409});if(r.affectedRows===1){const t=Math.floor(p/1000);await bump(c,'contract-rights-email:'+hash(secret,d.email),10,t);await bump(c,'contract-rights-ip:'+hash(secret,ip||'unknown'),60,t);}return row;});},
   async claim(id,audience){if(!['customer','owner'].includes(audience))throw Error('invalid_audience');const col=audience+'_mail',ts=audience+'_claimed_at',t=now();const [r]=await pool.execute('UPDATE '+stateTable+' SET '+col+'=?, '+ts+'=? WHERE request_id=? AND ('+col+'=? OR ('+col+'=? AND '+ts+'<?))',['sending',t,id,'pending','sending',t-120000]);return r.affectedRows===1;},
   async finish(id,audience,success){if(!['customer','owner'].includes(audience))throw Error('invalid_audience');const col=audience+'_mail';await pool.execute('UPDATE '+stateTable+' SET '+col+'=? WHERE request_id=? AND '+col+'=?',[success?'sent':'pending',id,'sending']);},
-  async read(id){const [rows]=await pool.execute('SELECT * FROM '+stateTable+' WHERE request_id=?',[id]);return rows[0];}
+  async read(id){const [rows]=await pool.execute('SELECT * FROM '+stateTable+' WHERE request_id=?',[id]);return rows[0];},
+  async pending(limit=10){if(!Number.isSafeInteger(limit)||limit<1||limit>20)throw Error('invalid_limit');const stale=now()-120000;const [rows]=await pool.execute('SELECT * FROM '+stateTable+" WHERE customer_mail='pending' OR owner_mail='pending' OR (customer_mail='sending' AND customer_claimed_at<?) OR (owner_mail='sending' AND owner_claimed_at<?) ORDER BY GREATEST(COALESCE(customer_claimed_at,0),COALESCE(owner_claimed_at,0)),received_at LIMIT "+limit,[stale,stale]);return rows;}
  };
+}
+async function deliverRights({store,send,row,data}){let sent=0,failed=0;for(const audience of ['customer','owner']){if(!await store.claim(data.requestId,audience))continue;let ok=false;try{await send({audience,email:data.email,language:data.language,receipt:row.receipt_text,receiptId:row.receipt_id});ok=true;}catch{}await store.finish(data.requestId,audience,ok);if(ok)sent++;else failed++;}return {sent,failed};}
+export async function retryRightsReceipts({store,send,limit=10}){
+ const rows=await store.pending(limit);let sent=0,failed=0;
+ for(const row of rows){try{const data=validateRightsRequest(JSON.parse(row.request_json));if(data.requestId!==row.request_id||fingerprint(data)!==row.fingerprint)throw Error('invalid_record');const out=await deliverRights({store,send,row,data});sent+=out.sent;failed+=out.failed;}catch{failed++;}}
+ return {examined:rows.length,sent,failed};
 }
 export async function submitRights({body,ip,store,send}){
  const data=validateRightsRequest(body), row=await store.reserve(data,ip); // Commit before sending any mail.
- for(const audience of ['customer','owner']){if(!await store.claim(data.requestId,audience))continue;let ok=false;try{await send({audience,email:data.email,language:data.language,receipt:row.receipt_text,receiptId:row.receipt_id});ok=true;}catch{}await store.finish(data.requestId,audience,ok);}
+ await deliverRights({store,send,row,data});
  const current=await store.read(data.requestId);return {received:true,receiptId:row.receipt_id,receivedAt:new Date(Number(row.received_at)).toISOString(),receipt:row.receipt_text,emailConfirmation:current?.customer_mail==='sent'?'sent':'pending'};
 }
 export function makeRightsMailer(env,fetcher=fetch){

@@ -12,11 +12,11 @@ async function request(API,path,body){
  if(!r.ok)throw Object.assign(Error('request_failed'),{status:r.status});return r.json();
 }
 export async function connectStarterPackPanel(root){
- const sku=root.dataset.sku||'ACADEMY-STARTER';if(!Object.hasOwn(packages,sku))return;const API='/api/academy/'+packages[sku]+'/';const call=(path,body)=>request(API,path,body);
+ const sku=root.dataset.sku||'ACADEMY-STARTER';if(!Object.hasOwn(packages,sku))return;const purchaseKey=sku==='ACADEMY-STARTER'?'academy':packages[sku];const API='/api/academy/'+packages[sku]+'/';const call=(path,body)=>request(API,path,body);
  const testPage=isCommerceTestPage(window.location.origin,window.location.search);if(!testPage&&window.location.origin!=='https://daninihub.com')return;
  const de=root.dataset.locale==='de',pick=(sr,ger)=>de?ger:sr;
  const q=s=>root.querySelector(s),status=q('[data-status]'),orderBox=q('[data-order]'),prepare=q('[data-prepare]'),login=q('[data-login]'),checkout=q('[data-checkout]'),download=q('[data-download]'),refresh=q('[data-refresh]');
- login.href=commerceAccountLink(de?'de':'sr','academy',window.location.origin,window.location.search);
+ login.href=commerceAccountLink(de?'de':'sr',purchaseKey,window.location.origin,window.location.search);
  let order=null,busy=false,mode='sandbox';
  const say=s=>{status.textContent=s};
  const copyLive=()=>{
@@ -26,7 +26,7 @@ export async function connectStarterPackPanel(root){
   root.querySelector('[data-live-price-label]').textContent=pick('Ukupna cena:','Gesamtpreis:');
   prepare.textContent=pick('Naruči paket','Paket bestellen');checkout.textContent=pick('Plati karticom','Mit Karte bezahlen');
   login.textContent=pick('Prijavi se ili otvori nalog','Anmelden oder Konto erstellen');
-  login.href=commerceAccountLink(de?'de':'sr','academy',window.location.origin,window.location.search);
+  login.href=commerceAccountLink(de?'de':'sr',purchaseKey,window.location.origin,window.location.search);
  };
  const consent=q('[data-consent]'),consentRow=q('[data-live-consent]');
  const hideDownload=()=>{download.hidden=true;download.removeAttribute('href')};

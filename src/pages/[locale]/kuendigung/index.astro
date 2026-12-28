@@ -1,0 +1,9 @@
+---
+import Base from "../../../layouts/Base.astro";
+import ContractRightsForm from "../../../components/ContractRightsForm.astro";
+export function getStaticPaths(){return ["de","sr"].map(locale=>({params:{locale}}));}
+const locale=Astro.params.locale as "de"|"sr";
+---
+<Base locale={locale} slug="kuendigung" title={locale==="de"?"Verträge hier kündigen":"Otkaz ugovora"} description={locale==="de"?"Erklärung ohne Anmeldung abgeben":"Podnesite izjavu bez prijave"}>
+ <ContractRightsForm locale={locale} kind="cancellation" />
+</Base>

@@ -8,7 +8,10 @@ export function catalogPrice(locale,sku){
 const endpoints=Object.freeze({
  'AUTO-CHECK':'/api/academy/autocheck/public-config',
  'ACADEMY-STARTER':'/api/academy/starter-pack/public-config',
- 'RFQ-10':'/api/academy/rfq-credit/public-config'
+ 'RFQ-10':'/api/academy/rfq-credit/public-config',
+ 'AUTO-KIT-SR':'/api/academy/auto-kit-sr/public-config',
+ 'AUTO-KIT-DE':'/api/academy/auto-kit-de/public-config',
+ 'DPL-SR':'/api/academy/digitalna-prodaja-lokacije/public-config'
 });
 export function publicOffer(sku,payload){
  if(!Object.hasOwn(endpoints,sku)||!payload||payload.enabled!==true||

@@ -45,6 +45,10 @@ async function scenario(browser, language, width) {
     else if(path==='rfq-credit/config'&&method==='GET')body={enabled:true,mode:'live',sku:'RFQ-10',currency:'eur',amount:1234,balance:3,refundReviewRequired:true};
     else if(path==='rfq-credit/orders'&&method==='GET')body={orders:[purchase(paidOrder,'paid')]};
     else if(path==='starter-pack/config'&&method==='GET'){code=404;body={error:'not_found'}}
+    else if(path==='auto-kit-sr/config'&&method==='GET')body={enabled:true,mode:'live',sku:'AUTO-KIT-SR',currency:'eur',amount:990};
+    else if(path==='auto-kit-sr/orders'&&method==='GET')body={orders:[purchase(paidOrder,'paid')]};
+    else if(path==='auto-kit-de/config'&&method==='GET')body={enabled:true,mode:'live',sku:'AUTO-KIT-DE',currency:'eur',amount:1990};
+    else if(path==='auto-kit-de/orders'&&method==='GET')body={orders:[purchase(revokedOrder,'revoked')]};
     else if(path==='projects'&&method==='GET')body={projects:[...projects.values()].map(p=>({id:p.id,title:p.title,language:p.language,status:'draft'}))};
     else if(path==='projects'&&method==='POST'){
       const p={id:randomUUID(),title:input.title,language:input.language,steps:[]};projects.set(p.id,p);body={project:p};code=201;
@@ -90,11 +94,14 @@ async function scenario(browser, language, width) {
   await page.locator('#verify-form button').click();
   await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(submittedOtp,1);
-  await page.waitForFunction(()=>document.querySelectorAll('[data-account-product]').length===3);
+  await page.waitForFunction(()=>document.querySelectorAll('[data-account-product]').length===6);
   assert.equal(await page.locator('[data-account-product=autocheck]').getAttribute('data-mode'),'sandbox');
   assert.match(await page.locator('[data-account-product=autocheck]').innerText(),/TEST/);
-  assert.equal(await page.locator('#account-products-list a[download]').count(),1);
-  assert.equal(await page.locator('#account-products-list a[download]').getAttribute('href'),'/api/academy/autocheck/orders/'+paidOrder+'/download');
+  assert.equal(await page.locator('#account-products-list a[download]').count(),2);
+  assert.equal(await page.locator('[data-account-product=autocheck] a[download]').getAttribute('href'),'/api/academy/autocheck/orders/'+paidOrder+'/download');
+  assert.equal(await page.locator('[data-account-product=auto-kit-sr] a[download]').getAttribute('href'),'/api/academy/auto-kit-sr/orders/'+paidOrder+'/download');
+  assert.equal(await page.locator('[data-account-product=auto-kit-de] a[download]').count(),0);
+  assert.equal(await page.locator('[data-account-product=digitalna-prodaja-lokacije]').getAttribute('data-mode'),'unavailable');
   assert.match(await page.locator('[data-account-product=rfq-credit] .bb-purchase-credit').innerText(),/gesperrt|blokirani/);
   assert.equal(await page.locator('[data-account-product=starter-pack]').getAttribute('data-mode'),'unavailable');
   await page.locator('#project-title').fill('Moj online projekat');

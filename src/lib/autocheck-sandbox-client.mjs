@@ -8,7 +8,7 @@ export const isAutoCheckStage=(origin,configured=globalThis.document?.querySelec
 // The URL is only an opt-in to a hidden config probe; the server verifies the owner.
 export const isCommerceTestPage=(origin,search='')=>isAutoCheckStage(origin)||(origin==='https://daninihub.com'&&new URLSearchParams(search).get('danini_qa')==='1');
 export function commerceAccountLink(locale,product,origin,search=''){
- if(!['de','sr'].includes(locale)||!['autocheck','rfq','academy'].includes(product))throw Error('invalid_purchase_context');
+ if(!['de','sr'].includes(locale)||!['autocheck','rfq','academy','auto-kit-sr','auto-kit-de','digitalna-prodaja-lokacije'].includes(product))throw Error('invalid_purchase_context');
  const qa=origin==='https://daninihub.com'&&isCommerceTestPage(origin,search);
  return '/'+locale+'/akademija/builder/?purchase='+product+(qa?'&danini_qa=1':'')+'#account';
 }

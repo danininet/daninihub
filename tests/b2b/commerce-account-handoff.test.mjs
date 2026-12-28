@@ -14,3 +14,13 @@ test('all three products keep TEST context across the same-language shared accou
 test('unrecognized products and foreign QA origins fail closed',()=>{assert.throws(()=>link('de','https://evil.invalid',hub,'?danini_qa=1'));assert.equal(back(hub,'?purchase=https://evil.invalid&danini_qa=1',true,false).result,false);assert.equal(back('https://evil.invalid','?purchase=rfq&danini_qa=1',true,false).result,false);assert.equal(link('sr','rfq','https://evil.invalid','?danini_qa=1'),'/sr/akademija/builder/?purchase=rfq#account');});
 
 test('configured Hostinger origin preserves all product return paths; unconfigured and forged origins fail closed',()=>{const origin='https://sizable-firebrick-fish-32.hostingersite.com';for(const locale of ['de','sr'])for(const [sku,path,anchor] of [['autocheck','auto-check/','autocheck-sandbox'],['rfq','business/','rfq-credit-sandbox'],['academy','akademija/starter-pack/','starter-pack-sandbox']]){assert.deepEqual(back(origin,'?purchase='+sku,locale==='de',false,origin),{result:true,target:'/'+locale+'/'+path+'#'+anchor});assert.equal(back(origin,'?purchase='+sku,locale==='de',false).result,false);assert.equal(back('https://evil.invalid','?purchase='+sku,locale==='de',false,'https://evil.invalid').result,false);}});
+test('each new ZIP package returns to its own localized purchase page after account sign-in',()=>{
+ for(const locale of ['de','sr'])for(const sku of ['auto-kit-sr','auto-kit-de','digitalna-prodaja-lokacije']){
+  const url=link(locale,sku,hub,'');
+  assert.equal(url,'/'+locale+'/akademija/builder/?purchase='+sku+'#account');
+  assert.deepEqual(back(hub,new URL(url,hub).search,locale==='de',true),{result:true,target:'/'+locale+'/wissen/produkte/'+sku+'/#starter-pack-sandbox'});
+  assert.equal(back(hub,new URL(url,hub).search,locale==='de',false).result,false);
+ }
+ const panel=readFileSync('src/lib/starter-pack-sandbox-client.mjs','utf8');
+ assert.equal((panel.match(/commerceAccountLink\(de\?'de':'sr',purchaseKey,/g)||[]).length,2);
+});

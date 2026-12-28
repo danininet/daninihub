@@ -6,7 +6,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {verifySandboxCheckout} from './autocheck-stripe-proof.mjs';
 import creditLedger from '../hostinger-sandbox-credit-ledger.cjs';
 import {validateRfqCreditPrepared} from './rfq-sandbox-product.mjs';
-import {sandboxProductPolicy,STARTER_PACK_SKU,STARTER_PACK_FILENAME,STARTER_PACK_SHA,STARTER_PACK_BYTES,validateStarterPackPrepared,readStarterPackZip} from './academy-starter-pack.mjs';
+import {sandboxProductPolicy,STARTER_PACK_SKU,STARTER_PACK_FILENAME,STARTER_PACK_SHA,STARTER_PACK_BYTES,validateStarterPackPrepared,readStarterPackZip,staticPackage} from './academy-starter-pack.mjs';
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const idPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const isId=x=>typeof x==='string'&&idPattern.test(x);
@@ -153,7 +153,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
   },
   async create(actor,prepared){
    const owner=principal(actor);if(prepared?.ownerId!==owner)fail('not_found');
-   if(product.sku===STARTER_PACK_SKU){validateStarterPackPrepared(actor,prepared);await readStarterPackZip(config.privateZipPath);}
+   if(staticPackage(product.sku)){validateStarterPackPrepared(actor,prepared,product.sku);await readStarterPackZip(config.privateZipPath,product.sku);}
    else if(product.sku==='RFQ-10')validateRfqCreditPrepared(actor,prepared);
    else if(prepared.mode!==(config.mode==='live'?'LIVE_DOSSIER':'MOCK')||prepared.status!=='prepared'||!isId(prepared.id)||!['sr','de'].includes(prepared.language)||prepared.report?.mode!==prepared.mode||prepared.report.schema!==(config.mode==='live'?'autodanini.autocheck.dossier.v1':'autodanini.autocheck.mock.v1')||prepared.report.language!==prepared.language||!Array.isArray(prepared.report.documentation)||prepared.report.documentation.length!==4||!Array.isArray(prepared.report.questions))fail('fixture_only');
    const json=JSON.stringify(prepared.report);if(!json||Buffer.byteLength(json)>120000)fail('invalid_report');
@@ -210,9 +210,10 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    return tx(pool,async c=>{const o=await load(c,id,config,owner,true);
     if(o.status!=='paid')fail('entitlement_required');
     if(product.sku==='RFQ-10')fail('entitlement_required'); // credit packs have no PDF artifact
-    if(product.sku===STARTER_PACK_SKU){
-     if(o.report?.packageSha!==STARTER_PACK_SHA||o.report?.packageBytes!==STARTER_PACK_BYTES||o.report?.mode!=='STATIC_PACKAGE')fail('package_unavailable');
-     return {body:await readStarterPackZip(config.privateZipPath),contentType:'application/zip',cacheControl:'private, no-store',disposition:'attachment; filename="'+STARTER_PACK_FILENAME+'"'};
+    if(staticPackage(product.sku)){
+     const pkg=staticPackage(product.sku);
+     if(o.report?.packageSha!==pkg.sha||o.report?.packageBytes!==pkg.bytes||o.report?.mode!=='STATIC_PACKAGE')fail('package_unavailable');
+     return {body:await readStarterPackZip(config.privateZipPath,product.sku),contentType:'application/zip',cacheControl:'private, no-store',disposition:'attachment; filename="'+pkg.filename+'"'};
     }
     if(config.mode==='live'){
      const candidate=await loadCandidate(c,id);if(candidate?.state!=='complete'||!candidate.result_json)fail('candidate_unavailable');

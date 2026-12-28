@@ -45,3 +45,26 @@ test('AutoDanini prioritizes its commercial flagship before free tools and local
   }
  }finally{rmSync(temp,{recursive:true,force:true});}
 });
+
+test('Purchase buttons on light AUTO-CHECK and Starter Pack panels retain AA contrast in all defined states',()=>{
+ const css=read('src/styles/global.css');
+ const root=':is(#autocheck-purchase,#autocheck-sandbox,#starter-pack-sandbox)';
+ const luminance=hex=>{
+  const h=hex.slice(1);const full=h.length===3?[...h].map(c=>c+c).join(''):h;
+  const [r,g,b]=full.match(/../g).map(c=>parseInt(c,16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
+  return 0.2126*r+0.7152*g+0.0722*b;
+ };
+ const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);};
+ const rule=suffix=>{
+  const start=css.indexOf(root+suffix+'{');assert.ok(start>=0,suffix);
+  const body=css.slice(css.indexOf('{',start)+1,css.indexOf('}',start));
+  return Object.fromEntries([...body.matchAll(/([a-z-]+):([^;}]+)/g)].map(m=>[m[1],m[2]]));
+ };
+ for(const suffix of [' :is(a.button,button.button)',' :is(a.button,button.button).secondary',' :is(a.button,button.button):hover:not(:disabled)',' button.button:disabled']){
+  const d=rule(suffix);const value=ratio(d.color,d.background);
+  assert.ok(value>=4.5,suffix+' contrast '+value.toFixed(2));
+ }
+ const focus=rule(' :is(a.button,button.button):focus-visible');
+ assert.ok(ratio(focus.outline.match(/#[0-9a-f]{6}/i)[0],'#e8f2f3')>=3);
+ assert.equal(rule(' :is(a.button,button.button)').opacity,'1');
+});

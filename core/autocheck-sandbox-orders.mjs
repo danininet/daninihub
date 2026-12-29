@@ -249,7 +249,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider,confirmat
    });
   },
   async verifyRefund(id,client,input){
-   return tx(pool,async c=>{
+   const result=await tx(pool,async c=>{
     const o=await load(c,id,config,null,true);if(!o.intent||!o.charge||!['paid','revoked'].includes(o.status))fail('entitlement_required');
     const proof=await verifyRefundProof(client,config,o,input);
     if(!await record(c,o,proof.id,'refund',hash(input.rawBody)))return {status:o.status,duplicate:true};
@@ -262,6 +262,12 @@ export function createSandboxOrderStore(pool,config,{candidateProvider,confirmat
     }
     return {status:'revoked',duplicate:false};
    });
+   if(config.mode==='live'){
+    if(!confirmation?.settlement)fail('settlement_unverified');
+    const o=await load(pool,id,config,null);const outcome=await confirmation.settlement.refunds(client,config,o,o.charge,o.intent,o.amount);
+    if(outcome.pending)fail('settlement_unverified');
+   }
+   return result;
   }
  };
 }

@@ -1,6 +1,7 @@
 // AUTO-CHECK sandbox-only verification boundary. No order mutation, checkout,
 // refund or result delivery here. Server supplies authorized immutable order
 // and dedicated test Stripe client; caller owns DB transaction and idempotency.
+import {checkoutVatMatches} from './commercial-vat.mjs';
 import {sandboxProductPolicy} from './academy-starter-pack.mjs';
 const fail=code=>{throw Object.assign(new Error(code),{code});};
 const nonempty=v=>typeof v==='string'&&v.length>0&&v.length<=200;
@@ -26,7 +27,7 @@ export async function verifySandboxCheckout({stripe,config,order,rawBody,signatu
   const pi=s?.payment_intent,charge=pi?.latest_charge,lines=s?.line_items;
   const line=lines?.data?.[0],price=line?.price;
   if(s?.id!==order.sessionId||s.livemode!==live||s.status!=='complete'||s.payment_status!=='paid'||
-     s.mode!=='payment'||(live&&s.consent?.terms_of_service!=='accepted')||s.currency!==order.currency||s.amount_total!==order.amount||(config.taxMode==='none'&&(s.automatic_tax?.enabled!==false||s.total_details?.amount_tax!==0))||!metadataMatches(s.metadata,order)||
+     s.mode!=='payment'||(live&&s.consent?.terms_of_service!=='accepted')||s.currency!==order.currency||s.amount_total!==order.amount||!checkoutVatMatches(s,config,{completed:true})||!metadataMatches(s.metadata,order)||
      lines?.has_more!==false||!Array.isArray(lines.data)||lines.data.length!==1||line.quantity!==1||
      price?.id!==config.priceId||price.livemode!==live||price.currency!==order.currency||price.unit_amount!==order.amount||price.type!=='one_time'||
      typeof pi!=='object'||pi?.id!==id(emitted.payment_intent)||pi.livemode!==live||pi.status!=='succeeded'||

@@ -58,7 +58,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
     }
   }
   let contractService;
-  const confirmationFor=async(pool,mode)=>{if(mode!=='live')return undefined;if(!contractService)contractService=import('./src/academy/contract-confirmation.mjs').then(m=>m.liveConfirmation(pool,env)).catch(e=>{contractService=null;throw e;});return contractService;};
+  const confirmationFor=async(pool,mode)=>{if(mode!=='live')return undefined;if(!contractService)contractService=Promise.all([import('./src/academy/contract-confirmation.mjs'),import('./src/academy/contract-settlement.mjs')]).then(async([m,v])=>({...await m.liveConfirmation(pool,env),settlement:await v.liveSettlement(pool,env)})).catch(e=>{contractService=null;throw e;});return contractService;};
   const databases = new Map();
   const getConnection = production => {
     if (!databases.has(production)) databases.set(production, connect(production).catch(error => { databases.delete(production); throw error; }));

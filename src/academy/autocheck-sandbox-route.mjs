@@ -77,6 +77,7 @@ async function checkout(store,client,c,actor,id){
    payment_method_types:['card'],locale:o.language==='de'?'de':'auto',
    client_reference_id:o.id,metadata,payment_intent_data:{metadata,...(live&&c.manualCapture===true?{capture_method:'manual'}:{})},
    ...(live?{consent_collection:{terms_of_service:'required'}}:{}),
+   ...(live&&c.manualCapture===true?{custom_text:{submit:{message:o.language==='de'?'Nur für Kunden mit Rechnungsadresse und Kartenausgabe in Deutschland. Ihr Kartenbetrag wird zunächst reserviert und erst nach erfolgreicher Prüfung eingezogen.':'Samo za kupce sa adresom za račun i karticom izdatom u Nemačkoj. Iznos se prvo rezerviše, a naplaćuje tek nakon uspešne provere.'}}}:{}),
    success_url:page+'?'+ref+'='+o.id+'&checkout=returned'+(c.qaOwnerId?'&danini_qa=1':'')+anchor,cancel_url:page+'?'+ref+'='+o.id+'&checkout=cancelled'+(c.qaOwnerId?'&danini_qa=1':'')+anchor},
    {idempotencyKey:(pkg?'starter-pack-sandbox:':rfq?'rfq-credit-sandbox:':'autocheck-sandbox:')+o.id});
  }
@@ -135,7 +136,7 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
   if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
   if(method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
   const actor=await sandboxActor(req,env,config);
-  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:config.mode,fixtureOnly:config.fixtureOnly,...(config.mode==='live'?{sku:'AUTO-CHECK',amount:config.amount,currency:'eur'}:{}),...(config.aiCandidateApproved===true&&config.aiCandidateGenerationApproved===true&&config.aiCandidateDeliveryApproved===true?{candidateGenerationEnabled:true}:{})});
+  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:config.mode,fixtureOnly:config.fixtureOnly,...(config.mode==='live'?{sku:'AUTO-CHECK',amount:config.amount,currency:'eur',...(config.manualCapture===true?{billingCountry:'DE',paymentAuthorization:'manual'}:{})}:{}),...(config.aiCandidateApproved===true&&config.aiCandidateGenerationApproved===true&&config.aiCandidateDeliveryApproved===true?{candidateGenerationEnabled:true}:{})});
   if(path===P+'orders'&&method==='GET'){
    if(u.search)return error(400,'invalid_input');
    return result({orders:await store.listRecent(actor)});
@@ -177,15 +178,15 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
 const publicReady=new WeakMap();
 export async function commercialPublicConfig(client,c){
  if(c?.mode!=='live'||sandboxOrigin(c)!==QA_ORIGIN||c.enabled!==true)fail('not_found',404);
- const p=sandboxProductPolicy(c),cached=publicReady.get(client);
- if(cached&&cached.key===c.priceId&&cached.until>Date.now())return cached.promise;
+ const p=sandboxProductPolicy(c),cached=publicReady.get(client),cacheKey=[c.priceId,c.taxMode,c.vatPolicy?.taxRateId,c.manualCapture===true].join(':');
+ if(cached&&cached.key===cacheKey&&cached.until>Date.now())return cached.promise;
  const promise=(async()=>{
   const [account,price]=await Promise.all([client.accounts.retrieveCurrent(),client.prices.retrieve(c.priceId)]);
   if(account?.id!==c.account||account.charges_enabled!==true||price?.id!==c.priceId||price.active!==true||price.livemode!==true||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==p.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==p.sku||price.metadata?.environment!=='live')fail('not_found',404);
   await checkoutVatRateReady(client,c);
-  return {enabled:true,mode:'live',sku:p.sku,amount:p.amount,amountCents:p.amount,currency:'eur'};
+  return {enabled:true,mode:'live',sku:p.sku,amount:p.amount,amountCents:p.amount,currency:'eur',...(c.manualCapture===true?{billingCountry:'DE',paymentAuthorization:'manual'}:{})};
  })();
- publicReady.set(client,{key:c.priceId,until:Date.now()+30000,promise});
+ publicReady.set(client,{key:cacheKey,until:Date.now()+30000,promise});
  return promise;
 }
 // Shared signed Stripe checkout primitives; the caller must enforce stage, origin and auth.

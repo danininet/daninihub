@@ -17,6 +17,15 @@ async function main(env){
    console.log(JSON.stringify({event:'contract_rights_recovery',...outcome}));
    if(outcome.failed)process.exitCode=1;
   }catch{console.error(JSON.stringify({event:'contract_rights_recovery',status:'unavailable'}));process.exitCode=1;}
+  const confirmation=await import('./src/academy/contract-confirmation.mjs');
+  if(confirmation.confirmationMailReady(env))try{
+   if(!production?.pool)throw Error('settlement_recovery_unavailable');
+   const {academyTableScope}=require('./hostinger-academy-db.cjs');
+   const pool=academyTableScope(production.pool,true);
+   const v=await import('./src/academy/contract-settlement.mjs');
+   const settlement=await v.liveSettlement(pool,env),outcome=await settlement.retry(10);
+   console.log(JSON.stringify({event:'contract_settlement_recovery',...outcome}));if(outcome.failed)process.exitCode=1;
+  }catch{console.error(JSON.stringify({event:'contract_settlement_recovery',status:'unavailable'}));process.exitCode=1;}
   const context=createB2BContext(env,'daninihub.com',{production,loadCore:()=>require('./hostinger-b2b-core.cjs')});
   if(!context)throw Error('b2b_recovery_disabled');
   const results=await recoverProduction(context);

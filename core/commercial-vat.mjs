@@ -49,3 +49,8 @@ export function invoiceVatMatches(invoice,c){
  return invoice.customer_address?.country===q.country&&invoice.total===q.gross&&invoice.automatic_tax?.enabled===false&&Array.isArray(t)&&t.length===1&&t[0].amount===q.vat&&t[0].tax_behavior==='inclusive'&&t[0].tax_rate_details?.tax_rate===c.vatPolicy.taxRateId;
  }catch{return false;}
 }
+
+export function checkoutVatConfigured(c){
+ if(c?.taxMode==='none')return true;
+ try{return c?.taxMode==='manual_inclusive'&&!!checkoutVatQuote(c);}catch{return false;}
+}

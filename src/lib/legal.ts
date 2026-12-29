@@ -3,7 +3,7 @@ export const legal = {
     impressum: {
       title: "Impressum",
       sections: [
-        ["Anbieter gemäß § 5 DDG", "DANINI · Dragan Zdravković · Fischerstr. 54, 47055 Duisburg, Deutschland. E-Mail: info@daninihub.com."],
+        ["Anbieter gemäß § 5 DDG", "DANINI · Dragan Zdravković · Fischerstr. 54, 47055 Duisburg, Deutschland. E-Mail: info@daninihub.com. Telefon: +4915730916621."],
         ["Verantwortlich gemäß § 18 Abs. 2 MStV", "Für journalistisch-redaktionelle Inhalte, soweit anwendbar: Dragan Zdravković, Fischerstr. 54, 47055 Duisburg, Deutschland."],
         ["Steuer- und Registerangaben", "Eine Umsatzsteuer-Identifikationsnummer oder ein Registereintrag wird nur angegeben, wenn eine solche Kennung tatsächlich besteht und verifiziert ist. DANINI wendet die Regelbesteuerung an. Die Umsatzsteuer richtet sich nach der jeweiligen Leistung und dem maßgeblichen Leistungsort."],
         ["Leistungsabgrenzung", "DANINI stellt im öffentlichen Pilotbetrieb Lernmaterialien, Checklisten und digitale Demonstrationswerkzeuge bereit. Technische und administrative B2B-Unterstützung kann gesondert vereinbart werden. Keine erlaubnispflichtige Rechtsdienstleistung oder individuelle Rechtsberatung nach RDG; keine Steuerberatung nach StBerG; keine Zollvertretung und keine Abgabe von Zollanmeldungen für Dritte gemäß Art. 18 UZK. Verbindliche Prüfungen erfolgen ausschließlich durch hierzu befugte Stellen."],
@@ -151,7 +151,7 @@ export const legal = {
     impressum: {
       title: "Impressum",
       sections: [
-        ["Pružalac digitalne usluge (§ 5 DDG)", "DANINI — Dragan Zdravković, Fischerstr. 54, 47055 Duisburg, Deutschland. Kontakt: info@daninihub.com. DANINI je poslovni naziv fizičkog lica, a ne GmbH."],
+        ["Pružalac digitalne usluge (§ 5 DDG)", "DANINI — Dragan Zdravković, Fischerstr. 54, 47055 Duisburg, Deutschland. Kontakt: info@daninihub.com. Telefon: +4915730916621. DANINI je poslovni naziv fizičkog lica, a ne GmbH."],
         ["Odgovorno lice za urednički sadržaj (§ 18 st. 2 MStV)", "Za novinarsko-uredničke sadržaje, ukoliko je odredba primenljiva: Dragan Zdravković, Fischerstr. 54, 47055 Duisburg, Deutschland."],
         ["Registracija i poreski podaci", "Brojevi registra i identifikacioni brojevi za PDV ne navode se bez utvrđene zakonske obaveze i potvrđenog podatka. DANINI primenjuje redovan režim PDV-a. Obračun poreza zavisi od vrste proizvoda ili usluge i relevantnog mesta prometa."],
         ["Granice poslovnih usluga", "U javnom pilotu DANINI nudi materijale za učenje, kontrolne liste i digitalne demonstracione alate. Tehnička i administrativna B2B podrška može biti posebno ugovorena. Ne pruža individualno pravno ili poresko savetovanje, carinsko zastupanje, zvaničnu regulatornu proveru niti sertifikaciju. Za takve poslove angažuju se ovlašćena lica."],

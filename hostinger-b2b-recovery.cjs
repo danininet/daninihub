@@ -26,6 +26,15 @@ async function main(env){
    const settlement=await v.liveSettlement(pool,env),outcome=await settlement.retry(10);
    console.log(JSON.stringify({event:'contract_settlement_recovery',...outcome}));if(outcome.failed)process.exitCode=1;
   }catch{console.error(JSON.stringify({event:'contract_settlement_recovery',status:'unavailable'}));process.exitCode=1;}
+  if(rights.rightsConfigured(env))try{
+   if(!production?.pool)throw Error('rights_review_unavailable');
+   const {academyTableScope}=require('./hostinger-academy-db.cjs');
+   const pool=academyTableScope(production.pool,true),v=await import('./src/academy/contract-settlement.mjs'),review=await import('./src/academy/contract-rights-review.mjs');
+   await pool.execute(rights.rightsSchema);await pool.execute(confirmation.contractSchema);await pool.execute(v.settlementSchema);await pool.execute(review.rightsReviewSchema);
+   const outcome=await review.reviewContractRights({store:review.rightsReviewStore(pool),limit:20});
+   // Counts only. No applicant or order data in scheduled logs; no automatic closure.
+   console.log(JSON.stringify({event:'contract_rights_review',...outcome}));if(outcome.failed)process.exitCode=1;
+  }catch{console.error(JSON.stringify({event:'contract_rights_review',status:'unavailable'}));process.exitCode=1;}
   const context=createB2BContext(env,'daninihub.com',{production,loadCore:()=>require('./hostinger-b2b-core.cjs')});
   if(!context)throw Error('b2b_recovery_disabled');
   const results=await recoverProduction(context);

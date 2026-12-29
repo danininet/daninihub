@@ -1,5 +1,6 @@
 // Existing Academy principal; only provider-verified, unexpired membership records confer access.
 // No client-selected plan, amount, seat count, or privilege. Existing free workspace unchanged.
+import {checkoutVatParams,checkoutVatRateReady,checkoutVatMatches,invoiceVatMatches} from '../../core/commercial-vat.mjs';
 import prices from '../../core/commercial-prices.json' with {type:'json'};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const skuSet=['BUS-PRO','TEAM'];
@@ -28,7 +29,7 @@ export async function verifyMembershipPurchase(stripe,config,order,now=Date.now(
  const invoice=await stripe.invoices.retrieve(invoiceId);
  const linked=idOf(invoice?.parent?.subscription_details?.subscription)||idOf(invoice?.subscription);
  const line=invoice?.lines?.data?.[0],linePrice=line?.pricing?.price_details?.price||idOf(line?.price);
- if(invoice?.id!==invoiceId||invoice.livemode!==true||invoice.status!=='paid'||invoice.currency!=='eur'||invoice.amount_paid!==amount||invoice.amount_due!==amount||invoice.amount_remaining!==0||linked!==subId||idOf(invoice.customer)!==idOf(sub.customer)||invoice.lines?.has_more!==false||invoice.lines.data.length!==1||linePrice!==priceId||line.period?.end!==item.current_period_end)fail();
+ if(invoice?.id!==invoiceId||invoice.livemode!==true||invoice.status!=='paid'||invoice.currency!=='eur'||invoice.amount_paid!==amount||invoice.amount_due!==amount||invoice.amount_remaining!==0||!invoiceVatMatches(invoice,config)||linked!==subId||idOf(invoice.customer)!==idOf(sub.customer)||invoice.lines?.has_more!==false||invoice.lines.data.length!==1||linePrice!==priceId||line.period?.end!==item.current_period_end)fail();
  const paid=await stripe.invoicePayments.list({invoice:invoiceId,status:'paid',limit:2});
  const payment=paid?.data?.[0],piId=idOf(payment?.payment?.payment_intent);
  if(paid?.has_more!==false||paid.data.length!==1||payment.status!=='paid'||payment.amount_paid!==amount||payment.currency!=='eur'||payment.payment?.type!=='payment_intent'||!piId)fail();
@@ -42,14 +43,15 @@ export function membershipCheckoutParams(config,order,language,contractHash){
  if(config?.mode!=='live'||!skuSet.includes(config.sku)||config.amount!==prices[config.sku]||config.origin!=='https://daninihub.com'||!UUID.test(order?.ownerId||'')||!UUID.test(order?.id||'')||!['de','sr'].includes(language))fail();
  const metadata={owner_id:order.ownerId,order_id:order.id,sku:config.sku,...(contractHash?{contract_snapshot:contractHash,contract_language:language}:{})};
  const page=config.origin+'/'+language+'/wissen/produkte/',anchor=config.sku==='TEAM'?'#team-membership':'#office-membership';
- return {mode:'subscription',line_items:[{price:config.priceId,quantity:1}],automatic_tax:{enabled:false},payment_method_types:['card'],locale:language==='de'?'de':'auto',client_reference_id:order.id,metadata,subscription_data:{metadata},consent_collection:{terms_of_service:'required'},success_url:page+'?membership_order='+order.id+anchor,cancel_url:page+anchor};
+ return {mode:'subscription',...checkoutVatParams(config),payment_method_types:['card'],locale:language==='de'?'de':'auto',client_reference_id:order.id,metadata,subscription_data:{metadata},consent_collection:{terms_of_service:'required'},success_url:page+'?membership_order='+order.id+anchor,cancel_url:page+anchor};
 }
 export async function membershipPriceReady(stripe,c){
  const [account,p]=await Promise.all([stripe.accounts.retrieveCurrent(),stripe.prices.retrieve(c.priceId)]);
+ await checkoutVatRateReady(stripe,c);
  return account?.id===c.account&&account.charges_enabled===true&&p?.id===c.priceId&&p.active===true&&p.livemode===true&&p.currency==='eur'&&p.unit_amount===c.amount&&p.tax_behavior==='unspecified'&&p.type==='recurring'&&p.recurring?.interval==='month'&&p.recurring.interval_count===1&&p.metadata?.danini_sku===c.sku&&p.metadata?.environment==='live';
 }
 function sessionMatches(s,c,o){
- return s?.livemode===true&&s.mode==='subscription'&&s.currency==='eur'&&s.amount_total===c.amount&&s.automatic_tax?.enabled===false&&s.total_details?.amount_tax===0&&s.metadata?.owner_id===o.ownerId&&s.metadata?.sku===c.sku&&s.metadata?.order_id===o.id&&s.client_reference_id===o.id&&/^cs_live_[A-Za-z0-9_]+$/.test(s.id||'');
+ return s?.livemode===true&&s.mode==='subscription'&&s.currency==='eur'&&s.amount_total===c.amount&&checkoutVatMatches(s,c,{completed:s.status==='complete'})&&s.metadata?.owner_id===o.ownerId&&s.metadata?.sku===c.sku&&s.metadata?.order_id===o.id&&s.client_reference_id===o.id&&/^cs_live_[A-Za-z0-9_]+$/.test(s.id||'');
 }
 export function membershipSessionUrl(s,c,o){
  if(!sessionMatches(s,c,o)||s.status!=='open'||s.payment_status!=='unpaid')fail();

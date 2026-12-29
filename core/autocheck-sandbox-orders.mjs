@@ -230,7 +230,16 @@ export function createSandboxOrderStore(pool,config,{candidateProvider,confirmat
    if(config.mode==='live'){
     if(!confirmation)fail('contract_confirmation_required');
     const current=await load(pool,id,config);if(current.status==='revoked')fail('revoked');
-    const verified=await verifySandboxCheckout({stripe:client,config,order:current,rawBody:input?.rawBody,signature:input?.signature});
+    const expectedContractHash=config.manualCapture===true?await confirmation.prepare(current):undefined;
+    const verified=await verifySandboxCheckout({stripe:client,config,order:current,rawBody:input?.rawBody,signature:input?.signature,expectedContractHash,allowCapture:config.manualCapture===true});
+    if(verified.canceled)return tx(pool,async c=>{
+     const o=await load(c,id,config,null,true);
+     if(o.status==='revoked')return {status:'revoked',duplicate:true};
+     if(o.status!=='pending'||o.intent||o.charge)fail('payment_identity_mismatch');
+     await record(c,o,verified.eventId,'authorization_canceled',hash(input.rawBody));
+     await c.execute('UPDATE '+orderTable+' SET state=?,updated_at=? WHERE id=?',['revoked',Date.now(),id]);
+     return {status:'revoked',duplicate:false};
+    });
     await confirmation.confirm(current,verified.contract);
    }
    return tx(pool,async c=>{

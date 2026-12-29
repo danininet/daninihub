@@ -75,7 +75,7 @@ async function checkout(store,client,c,actor,id){
   const ref=pkg?'starter_pack_order':rfq?'rfq_credit_order':'autocheck_order',anchor=pkg?'#starter-pack-sandbox':rfq?'#rfq-credit-sandbox':'#autocheck-sandbox';
   session=await client.checkout.sessions.create({mode:'payment',...checkoutVatParams(c),
    payment_method_types:['card'],locale:o.language==='de'?'de':'auto',
-   client_reference_id:o.id,metadata,payment_intent_data:{metadata},
+   client_reference_id:o.id,metadata,payment_intent_data:{metadata,...(live&&c.manualCapture===true?{capture_method:'manual'}:{})},
    ...(live?{consent_collection:{terms_of_service:'required'}}:{}),
    success_url:page+'?'+ref+'='+o.id+'&checkout=returned'+(c.qaOwnerId?'&danini_qa=1':'')+anchor,cancel_url:page+'?'+ref+'='+o.id+'&checkout=cancelled'+(c.qaOwnerId?'&danini_qa=1':'')+anchor},
    {idempotencyKey:(pkg?'starter-pack-sandbox:':rfq?'rfq-credit-sandbox:':'autocheck-sandbox:')+o.id});

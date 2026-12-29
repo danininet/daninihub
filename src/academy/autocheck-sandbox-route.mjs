@@ -3,6 +3,7 @@
  * verifier; no client-supplied actor, payment amount, price, redirect or report.
  * A real provider sandbox must be separately authorized; no production mode.
  */
+import {checkoutVatParams,checkoutVatRateReady,checkoutVatMatches} from '../../core/commercial-vat.mjs';
 import {authenticate,isConfigured} from './auth.mjs';
 import {sandboxProductPolicy,staticPackage} from '../../core/academy-starter-pack.mjs';
 import {prepareAutoCheckMock,makeAutoCheckFixtureQuestions,prepareAutoCheckCommercial} from '../../core/autocheck-sandbox.mjs';
@@ -44,9 +45,9 @@ async function json(req,max=15000){
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))fail('json_required',415);
  try{return JSON.parse((await bytes(req,max)).toString('utf8'));}catch(e){if(e.status)throw e;fail('invalid_json',400);}
 }
-function checkSession(session,o){
+function checkSession(session,o,c){
  const live=o.mode==='live';
- if(!session||session.livemode!==live||session.mode!=='payment'||session.status!=='open'||session.payment_status!=='unpaid'||session.currency!=='eur'||session.amount_total!==o.amount||session.automatic_tax?.enabled!==false||session.total_details?.amount_tax!==0||typeof session.id!=='string'||!session.id.startsWith(live?'cs_live_':'cs_test_')||session.id.length>200||session.metadata?.order_id!==o.id||session.metadata?.owner_id!==o.ownerId||session.metadata?.sku!==o.sku||(live&&session.metadata?.digital_delivery_consent!=='yes')||(o.sessionId&&session.id!==o.sessionId))fail('checkout_response_invalid',503);
+ if(!session||session.livemode!==live||session.mode!=='payment'||session.status!=='open'||session.payment_status!=='unpaid'||session.currency!=='eur'||session.amount_total!==o.amount||!checkoutVatMatches(session,c)||typeof session.id!=='string'||!session.id.startsWith(live?'cs_live_':'cs_test_')||session.id.length>200||session.metadata?.order_id!==o.id||session.metadata?.owner_id!==o.ownerId||session.metadata?.sku!==o.sku||(live&&session.metadata?.digital_delivery_consent!=='yes')||(o.sessionId&&session.id!==o.sessionId))fail('checkout_response_invalid',503);
  let url;try{url=new URL(session.url)}catch{fail('checkout_response_invalid',503)}
  // Stripe hosted Checkout serves both /c/pay/ and /g/pay/ (observed
  // provider sandbox). Bind either exact path to the server-verified test
@@ -67,19 +68,20 @@ async function checkout(store,client,c,actor,id){
  else {
   const price=await client.prices.retrieve(c.priceId);
   if(price?.id!==c.priceId||price.active!==true||price.livemode!==live||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==o.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==o.sku||price.metadata?.environment!==c.mode)fail('price_configuration_invalid',503);
+  await checkoutVatRateReady(client,c);
   const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku,...(live?{digital_delivery_consent:'yes',contract_snapshot:contractHash}:{})};
   const starter=o.sku==='ACADEMY-STARTER',rfq=o.sku==='RFQ-10',pkg=staticPackage(o.sku);
   const page=sandboxOrigin(c)+'/'+o.language+(starter?'/akademija/starter-pack/':pkg?'/wissen/produkte/'+pkg.slug+'/':rfq?'/business/':'/auto-check/');
   const ref=pkg?'starter_pack_order':rfq?'rfq_credit_order':'autocheck_order',anchor=pkg?'#starter-pack-sandbox':rfq?'#rfq-credit-sandbox':'#autocheck-sandbox';
-  session=await client.checkout.sessions.create({mode:'payment',line_items:[{price:c.priceId,quantity:1}],
-   payment_method_types:['card'],automatic_tax:{enabled:false},locale:o.language==='de'?'de':'auto',
+  session=await client.checkout.sessions.create({mode:'payment',...checkoutVatParams(c),
+   payment_method_types:['card'],locale:o.language==='de'?'de':'auto',
    client_reference_id:o.id,metadata,payment_intent_data:{metadata},
    ...(live?{consent_collection:{terms_of_service:'required'}}:{}),
    success_url:page+'?'+ref+'='+o.id+'&checkout=returned'+(c.qaOwnerId?'&danini_qa=1':'')+anchor,cancel_url:page+'?'+ref+'='+o.id+'&checkout=cancelled'+(c.qaOwnerId?'&danini_qa=1':'')+anchor},
    {idempotencyKey:(pkg?'starter-pack-sandbox:':rfq?'rfq-credit-sandbox:':'autocheck-sandbox:')+o.id});
  }
  if(live&&session?.metadata?.contract_snapshot!==contractHash)fail('contract_confirmation_required',503);
- const url=checkSession(session,o);await store.bindCheckout(actor,id,session.id);
+ const url=checkSession(session,o,c);await store.bindCheckout(actor,id,session.id);
  return {sessionId:session.id,url}; // checkout return is not proof of payment
 }
 async function webhook(req,store,client,c){
@@ -180,6 +182,7 @@ export async function commercialPublicConfig(client,c){
  const promise=(async()=>{
   const [account,price]=await Promise.all([client.accounts.retrieveCurrent(),client.prices.retrieve(c.priceId)]);
   if(account?.id!==c.account||account.charges_enabled!==true||price?.id!==c.priceId||price.active!==true||price.livemode!==true||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==p.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==p.sku||price.metadata?.environment!=='live')fail('not_found',404);
+  await checkoutVatRateReady(client,c);
   return {enabled:true,mode:'live',sku:p.sku,amount:p.amount,amountCents:p.amount,currency:'eur'};
  })();
  publicReady.set(client,{key:c.priceId,until:Date.now()+30000,promise});

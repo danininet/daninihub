@@ -87,6 +87,9 @@ export function membershipStore(pool,config,confirmation){
  return {
   async prepareContract(o,language){if(!confirmation)throw Error('contract_confirmation_required');return confirmation.prepare({...o,amount:config.amount,language,seats:config.seats});},
   async confirmContract(o,stripe){if(!confirmation)throw Error('contract_confirmation_required');const s=await stripe.checkout.sessions.retrieve(o.sessionId);if(!sessionMatches(s,config,o)||s.id!==o.sessionId||s.status!=='complete'||s.payment_status!=='paid'||s.consent?.terms_of_service!=='accepted')fail();return confirmation.confirm({...o,amount:config.amount,language:s.metadata?.contract_language},{sessionId:s.id,snapshotHash:s.metadata?.contract_snapshot,termsAccepted:true,email:s.customer_details?.email,paidAt:Date.now()});},
+  async cancelMembership(o,stripe){if(!confirmation?.settlement)throw Error('settlement_unverified');return confirmation.settlement.cancellation(stripe,config,o,{allowRequest:true});},
+  async confirmCanceled(o,stripe){if(!confirmation?.settlement)throw Error('settlement_unverified');return confirmation.settlement.cancellation(stripe,config,o);},
+  async refundNotice(o,stripe,charge,intent,amount){if(!confirmation?.settlement)throw Error('settlement_unverified');return confirmation.settlement.refunds(stripe,config,o,charge,intent,amount);},
   async read(owner){return read(pool,owner);},
   async byId(id){const [rows]=await pool.execute('SELECT * FROM academy_membership_orders WHERE id=? AND sku=?',[id,config.sku]);return asOrder(rows[0]);},
   async bySubscription(id){const [rows]=await pool.execute('SELECT * FROM academy_membership_orders WHERE subscription_id=? AND sku=?',[id,config.sku]);return asOrder(rows[0]);},

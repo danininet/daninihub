@@ -54,3 +54,11 @@ export function checkoutVatConfigured(c){
  if(c?.taxMode==='none')return true;
  try{return c?.taxMode==='manual_inclusive'&&!!checkoutVatQuote(c);}catch{return false;}
 }
+
+// Owner-approved domestic standard rate, verified active in DANINI Stripe LIVE 2026-12-29.
+// Tax rate IDs are public configuration, not credentials. This is not an
+// authorization to charge; billing-jurisdiction enforcement is still required.
+export function approvedDomesticVatPolicy(sku){
+ if(!['AUTO-CHECK','RFQ-10','BUS-PRO','TEAM'].includes(sku))return null;
+ return Object.freeze({country:'DE',rate:19,taxRateId:'txr_1Us7Ng6iSvUb5eve16km24bX',approved:true,checkoutAuthorized:false});
+}

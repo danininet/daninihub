@@ -11,6 +11,24 @@ async function body(req){
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))throw Error('invalid_input');
  const t=await req.text();if(t.length>1000)throw Error('invalid_input');return JSON.parse(t);
 }
+const idOf=x=>typeof x==='string'?x:x?.id;
+async function subscriptionRefund(v,store,stripe,c){
+ if(v?.currency!=='eur')return;
+ const pi=idOf(v.payment_intent);
+ if(!providerId(v?.id,'ch_')||!providerId(pi,'pi_')||v.livemode!==true||!Number.isSafeInteger(v.amount)||v.amount<=0||!Number.isSafeInteger(v.amount_refunded)||v.amount_refunded<=0||v.amount_refunded>v.amount)throw Error('settlement_unverified');
+ const payments=await stripe.invoicePayments.list({payment:{type:'payment_intent',payment_intent:pi},status:'paid',limit:2});
+ if(payments?.has_more!==false||!Array.isArray(payments.data)||payments.data.length>1)throw Error('settlement_unverified');
+ if(!payments.data.length)return;
+ const p=payments.data[0],invoiceId=idOf(p.invoice);
+ if(p.livemode!==true||p.status!=='paid'||p.currency!=='eur'||p.payment?.type!=='payment_intent'||idOf(p.payment.payment_intent)!==pi||!providerId(invoiceId,'in_'))throw Error('settlement_unverified');
+ const invoice=await stripe.invoices.retrieve(invoiceId),subId=idOf(invoice?.parent?.subscription_details?.subscription||invoice?.subscription);
+ if(!providerId(subId,'sub_'))return;
+ const o=await store.bySubscription(subId);if(!o)return;
+ const sub=await stripe.subscriptions.retrieve(subId),item=invoice?.lines?.data?.[0],linePrice=item?.pricing?.price_details?.price||idOf(item?.price);
+ if(sub?.id!==subId||sub.livemode!==true||sub.metadata?.sku!==c.sku||sub.metadata?.owner_id!==o.ownerId||sub.metadata?.order_id!==o.id||invoice?.id!==invoiceId||invoice.livemode!==true||invoice.status!=='paid'||invoice.currency!=='eur'||invoice.amount_paid!==c.amount||!idOf(invoice.customer)||idOf(invoice.customer)!==idOf(sub.customer)||p.amount_paid!==c.amount||v.amount!==c.amount||invoice.lines?.has_more!==false||invoice.lines.data.length!==1||linePrice!==c.priceId)throw Error('settlement_unverified');
+ const outcome=await store.refundNotice(o,stripe,v.id,pi,v.amount);if(outcome.pending)throw Error('settlement_unverified');
+ await reconcile(o,store,stripe,c);
+}
 async function reconcile(o,store,stripe,c){
  if(!o?.sessionId||o.state==='retired')return false;
  try{
@@ -38,10 +56,12 @@ export async function membershipRoute(req,env,{store,stripe,config:c}={}){
     if(!o||o.ownerId!==v.metadata.owner_id||o.sku!==c.sku||o.sessionId!==v.id)return result({error:'reconciliation_required'},503);
     if(o.state==='retired')return result({received:true,ignored:true});
     if(!await reconcile(o,store,stripe,c))return result({error:'reconciliation_required'},503);
+   }else if(event.type==='charge.refunded'){
+    await subscriptionRefund(v,store,stripe,c);
    }else if(['customer.subscription.updated','customer.subscription.deleted','invoice.paid','invoice.payment_failed'].includes(event.type)){
     const subId=event.type.startsWith('customer.subscription.')?v?.id:(v?.parent?.subscription_details?.subscription||v?.subscription);
     if(!providerId(subId,'sub_'))return result({received:true,ignored:true});
-    const o=await store.bySubscription(subId);if(o)await reconcile(o,store,stripe,c);
+    const o=await store.bySubscription(subId);if(o){if(event.type.startsWith('customer.subscription.'))await store.confirmCanceled(o,stripe);await reconcile(o,store,stripe,c);}
    }
    // Refund/dispute access also fails immediately on each authorized read by current provider reconciliation.
    return result({received:true});
@@ -71,11 +91,9 @@ export async function membershipRoute(req,env,{store,stripe,config:c}={}){
   if(p===PREFIX+'cancel'&&method==='POST'){
    const b=await body(req);if(b?.confirm!==true||Object.keys(b).length!==1)return result({error:'invalid_input'},400);
    const o=await store.read(actor.userId);if(!valid(o,actor,c)||!o.subscriptionId)return notFound();
-   const current=await stripe.subscriptions.retrieve(o.subscriptionId);
-   if(current.id!==o.subscriptionId||current.livemode!==true||current.metadata?.owner_id!==actor.userId||current.metadata?.sku!==c.sku||current.metadata?.order_id!==o.id)return notFound();
-   const s=await stripe.subscriptions.update(o.subscriptionId,{cancel_at_period_end:true},{idempotencyKey:'danini-membership-cancel:'+c.sku+':'+o.subscriptionId});
-   if(s.id!==o.subscriptionId||s.cancel_at_period_end!==true)return result({error:'cancellation_unconfirmed'},503);
-   return result({cancelAtPeriodEnd:true});
+   const receipt=await store.cancelMembership(o,stripe);
+   if(!receipt||!Number.isSafeInteger(receipt.effectiveAt))return result({error:'cancellation_unconfirmed'},503);
+   return result({cancelAtPeriodEnd:true,effectiveAt:receipt.effectiveAt,receipt:receipt.receipt,emailConfirmation:receipt.emailConfirmation});
   }
   return notFound();
  }catch(e){if(e.status===401)return result({error:'login_required'},401);if(e.message==='invalid_input'||e instanceof SyntaxError)return result({error:'invalid_input'},400);return result({error:'membership_unavailable'},503);}

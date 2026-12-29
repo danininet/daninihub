@@ -26,7 +26,7 @@ function stageStarterPackConfig(env,ctx,sku='ACADEMY-STARTER'){
   !/^\d{1,6}$/.test(rawAmount||'')||!Number.isSafeInteger(amount)||amount<1||amount>100000||typeof privateZipPath!=='string'||!path.isAbsolute(privateZipPath))return null;
  return {secret,config:Object.freeze({...qa,sku:'ACADEMY-STARTER',amount,mode:'sandbox',production:false,enabled:true,taxApproved:true,taxMode:'none',account,priceId,signingSecret,privateZipPath})};
 }
-async function createStarterPackStageDependencies(pool,s){
+async function createStarterPackStageDependencies(pool,s,confirmation){
  const {readStarterPackZip}=await import('./core/academy-starter-pack.mjs');
  const real=await fs.realpath(s.config.privateZipPath);
  const app=await fs.realpath(__dirname);
@@ -37,6 +37,6 @@ async function createStarterPackStageDependencies(pool,s){
  const Stripe=require('stripe');
  const client=new Stripe(s.secret,{timeout:10000,maxNetworkRetries:0});
  await initializeSandboxOrders(pool,config);
- return {store:createSandboxOrderStore(pool,config),client,config};
+ return {store:createSandboxOrderStore(pool,config,{confirmation}),client,config};
 }
 module.exports={stageStarterPackConfig,createStarterPackStageDependencies};

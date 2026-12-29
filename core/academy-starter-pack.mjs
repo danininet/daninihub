@@ -1,3 +1,4 @@
+import {checkoutVatConfigured} from './commercial-vat.mjs';
 // Fixed product identity; no customer-selected SKU, amount or file path.
 import {createHash} from 'node:crypto';
 import {open} from 'node:fs/promises';
@@ -44,7 +45,7 @@ const id=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 const fail=code=>{throw Object.assign(Error(code),{code});};
 export function sandboxProductPolicy(config){
  if(config?.mode==='live'){
-  if(config.production!==true||config.liveApproved!==true||config.taxMode!=='none'||config.taxApproved!==true||!(['RFQ-10','AUTO-CHECK'].includes(config.sku)||staticPackage(config.sku))||(config.sku==='AUTO-CHECK'&&config.amount!==2900)||(Object.hasOwn(livePackagePrices,config.sku)&&config.amount!==livePackagePrices[config.sku])||!Number.isSafeInteger(config.amount)||config.amount<1||config.amount>100000)fail('sandbox_required');
+  if(config.production!==true||config.liveApproved!==true||!checkoutVatConfigured(config)||config.taxApproved!==true||!(['RFQ-10','AUTO-CHECK'].includes(config.sku)||staticPackage(config.sku))||(config.sku==='AUTO-CHECK'&&config.amount!==2900)||(Object.hasOwn(livePackagePrices,config.sku)&&config.amount!==livePackagePrices[config.sku])||!Number.isSafeInteger(config.amount)||config.amount<1||config.amount>100000)fail('sandbox_required');
   return {sku:config.sku,amount:config.amount};
  }
  if(config?.sku===undefined||config.sku==='AUTO-CHECK'){

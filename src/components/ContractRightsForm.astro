@@ -1,0 +1,55 @@
+---
+import type { Locale } from '../lib/content';
+const {locale,kind}=Astro.props as {locale:Locale,kind:'withdrawal'|'cancellation'};
+const de=locale==='de', cancel=kind==='cancellation';
+const x=(d:string,s:string)=>de?d:s;
+---
+<section class="rights" data-contract-rights data-language={locale} data-kind={kind}>
+ <h1>{cancel?x('Verträge hier kündigen','Otkaz ugovora') : x('Vertrag widerrufen','Odustanite od ugovora')}</h1>
+ <p>{x('Sie können Ihre Erklärung ohne Anmeldung abgeben. Geben Sie nur die zur Zuordnung notwendigen Angaben an.','Izjavu možete podneti bez prijave. Unesite samo podatke koji su potrebni za identifikaciju ugovora.')}</p>
+ <p data-rights-status role="status" aria-live="polite">{x('Verfügbarkeit wird geprüft.','Proverava se dostupnost.')}</p>
+ <p data-rights-alternative>{x('Sie können Ihre Erklärung auch per E-Mail an','Izjavu možete poslati i mejlom na')} <a href="mailto:info@daninihub.com">info@daninihub.com</a>{x(' übermitteln.','.')}</p>
+ <form data-rights-form hidden>
+  <label>{x('Name','Ime i prezime')}<input name="name" autocomplete="name" maxlength="120" required /></label>
+  <label>{x('E-Mail-Adresse für die Bestätigung','E-mail adresa za potvrdu')}<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+  <label>{x('Vertrags- oder Bestellreferenz / Beschreibung','Referenca ili opis ugovora / narudžbine')}<input name="contract" maxlength="200" required /></label>
+  {cancel && <><label>{x('Art der Kündigung','Vrsta otkaza')}<select name="cancellationType"><option value="ordinary">{x('Ordentliche Kündigung','Redovni otkaz')}</option><option value="extraordinary">{x('Außerordentliche Kündigung','Vanredni otkaz')}</option></select></label>
+  <label data-rights-reason hidden>{x('Grund (bei außerordentlicher Kündigung)','Razlog vanrednog otkaza')}<textarea name="reason" maxlength="500" rows="3"></textarea></label>
+  <label>{x('Gewünschtes Vertragsende (leer = frühestmöglich)','Željeni datum prestanka (prazno = najraniji mogući datum)')}<input name="endDate" type="date"/></label></>}
+  <button type="submit">{x('Weiter zur Bestätigung','Nastavite na potvrdu')}</button>
+ </form>
+ <section data-rights-review hidden aria-label={x('Ihre Erklärung prüfen','Proverite izjavu')}>
+  <h2>{x('Ihre Erklärung','Vaša izjava')}</h2>
+  <pre data-rights-summary></pre>
+  <button type="button" data-rights-edit>{x('Angaben ändern','Izmenite podatke')}</button>
+  <button type="button" data-rights-submit>{cancel?x('Jetzt kündigen','Potvrdite otkaz'):x('Widerruf bestätigen','Potvrdite odustanak')}</button>
+ </section>
+ <section data-rights-result hidden>
+  <h2>{x('Eingangsbestätigung','Potvrda prijema')}</h2>
+  <pre data-rights-receipt></pre>
+  <button type="button" data-rights-download>{x('Bestätigung speichern (TXT)','Sačuvajte potvrdu (TXT)')}</button>
+  <button type="button" data-rights-retry hidden>{x('E-Mail-Bestätigung erneut anfordern','Ponovo zatražite potvrdu mejlom')}</button>
+ </section>
+ <p><a href={`/${locale}/verbraucherinformationen/`}>{x('Verbraucherinformationen','Prava potrošača')}</a> · <a href={`/${locale}/datenschutz/`}>{x('Datenschutz','Privatnost')}</a></p>
+</section>
+<style>
+.rights{max-width:48rem;margin:2rem auto;padding:1rem;color:#172d43;background:#fff;border-radius:12px}
+.rights [hidden]{display:none!important}.rights label{display:block;margin:.85rem 0;font-weight:650}.rights input,.rights select,.rights textarea{display:block;width:100%;min-height:44px;margin-top:.3rem;padding:.5rem;border:1px solid #64748b;border-radius:6px;background:#fff;color:#172d43;font:inherit}.rights button{min-height:44px;margin:.5rem .35rem .5rem 0;padding:.65rem 1rem;border:1px solid #065f5b;background:#065f5b;color:#fff;border-radius:6px;font-weight:750}.rights a{color:#075b72;text-decoration:underline}.rights pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f5f7;padding:1rem;border-radius:6px}.rights :focus-visible{outline:3px solid #075b72;outline-offset:3px}
+</style>
+<script>
+for(const root of document.querySelectorAll<HTMLElement>('[data-contract-rights]')){
+ const form=root.querySelector<HTMLFormElement>('[data-rights-form]')!, review=root.querySelector<HTMLElement>('[data-rights-review]')!, result=root.querySelector<HTMLElement>('[data-rights-result]')!, status=root.querySelector<HTMLElement>('[data-rights-status]')!, summary=root.querySelector<HTMLElement>('[data-rights-summary]')!, receipt=root.querySelector<HTMLElement>('[data-rights-receipt]')!, submit=root.querySelector<HTMLButtonElement>('[data-rights-submit]')!, retry=root.querySelector<HTMLButtonElement>('[data-rights-retry]')!, kind=root.dataset.kind!, language=root.dataset.language!, t=(d:string,s:string)=>language==='de'?d:s;
+ let payload:Record<string,string>|null=null, receiptText='', confirmationId='';
+ const api='/api/academy/contract-rights/';
+ const cancellationType=form.querySelector<HTMLElement>('[name=cancellationType]'), reasonRow=form.querySelector<HTMLElement>('[data-rights-reason]');
+ if(cancellationType&&reasonRow)cancellationType.addEventListener('change',()=>{reasonRow.hidden=new FormData(form).get('cancellationType')!=='extraordinary';});
+ void (async()=>{try{if(location.origin!=='https://daninihub.com')throw Error();const r=await fetch(api+'config',{cache:'no-store'});const config=await r.json() as Record<string,unknown>|null;if(!r.ok||!config||config.enabled!==true)throw Error();form.hidden=false;status.textContent='';}catch{status.textContent=t('Online-Funktion derzeit nicht verfügbar. Bitte nutzen Sie den E-Mail-Kontakt.','Online funkcija trenutno nije dostupna. Koristite kontakt e-poštom.');}})();
+ form.addEventListener('submit',event=>{event.preventDefault();const f=new FormData(form);const val=(k:string)=>String(f.get(k)||'').trim();const type=kind==='cancellation'?val('cancellationType'):'';
+ payload={requestId:crypto.randomUUID(),kind,language,name:val('name'),email:val('email'),contract:val('contract'),cancellationType:type,reason:type==='extraordinary'?val('reason'):'',endDate:kind==='cancellation'?val('endDate'):''};
+ const lines=[kind==='withdrawal'?t('Ich widerrufe den bezeichneten Vertrag.','Odustajem od navedenog ugovora.'):t('Ich kündige den bezeichneten Vertrag.','Otkazujem navedeni ugovor.'),payload.name,payload.email,payload.contract,...(kind==='cancellation'?[type==='ordinary'?t('Ordentlich','Redovni'):t('Außerordentlich','Vanredni'),payload.endDate||t('Frühestmöglich','Najraniji mogući datum'),payload.reason]:[])];summary.textContent=lines.join('\n');form.hidden=true;review.hidden=false;submit.focus();});
+ root.querySelector<HTMLButtonElement>('[data-rights-edit]')!.addEventListener('click',()=>{payload=null;review.hidden=true;form.hidden=false;form.querySelector('input')?.focus();});
+ const send=async()=>{if(!payload)return;submit.disabled=retry.disabled=true;try{const r=await fetch(api+'request',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),cache:'no-store',redirect:'error'});if(!r.ok)throw Error();const v=await r.json() as Record<string,unknown>|null;if(!v||v.received!==true||typeof v.receipt!=='string'||typeof v.receiptId!=='string')throw Error();receiptText=v.receipt;confirmationId=v.receiptId;receipt.textContent=receiptText;review.hidden=true;form.hidden=true;result.hidden=false;retry.hidden=v.emailConfirmation==='sent';status.textContent=v.emailConfirmation==='sent'?t('Ihre Erklärung ist eingegangen. Die E-Mail-Bestätigung wurde versandt.','Izjava je primljena. Potvrda je poslata mejlom.'):t('Ihre Erklärung ist gespeichert. Die E-Mail-Bestätigung steht noch aus; speichern Sie jetzt die Eingangsbestätigung.','Izjava je sačuvana. Potvrda mejlom još nije poslata; sačuvajte potvrdu prijema.');}catch{status.textContent=t('Der Eingang konnte nicht bestätigt werden. Bitte versuchen Sie es mit derselben Erklärung erneut oder nutzen Sie E-Mail.','Prijem nije potvrđen. Pokušajte ponovo sa istom izjavom ili koristite e-poštu.');}finally{submit.disabled=retry.disabled=false;}};
+ submit.addEventListener('click',()=>void send());retry.addEventListener('click',()=>void send());
+ root.querySelector<HTMLButtonElement>('[data-rights-download]')!.addEventListener('click',()=>{if(!receiptText)return;const u=URL.createObjectURL(new Blob([receiptText],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='DANINI-'+confirmationId+'.txt';a.click();URL.revokeObjectURL(u);});
+}
+</script>

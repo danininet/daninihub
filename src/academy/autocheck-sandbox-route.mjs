@@ -3,6 +3,7 @@
  * verifier; no client-supplied actor, payment amount, price, redirect or report.
  * A real provider sandbox must be separately authorized; no production mode.
  */
+import {checkoutVatParams,checkoutVatRateReady,checkoutVatMatches,checkoutVatConfigured} from '../../core/commercial-vat.mjs';
 import {authenticate,isConfigured} from './auth.mjs';
 import {sandboxProductPolicy,staticPackage} from '../../core/academy-starter-pack.mjs';
 import {prepareAutoCheckMock,makeAutoCheckFixtureQuestions,prepareAutoCheckCommercial} from '../../core/autocheck-sandbox.mjs';
@@ -32,7 +33,7 @@ function error(status,code){return result({error:code},status);}
 function fail(code,status){throw Object.assign(Error(code),{code,status});}
 const plain=x=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===Object.prototype;
 const exact=(x,keys)=>plain(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-const enabled=(env,c)=>isConfigured(env)&&sandboxOrigin(c)!==null&&env.SITE_ORIGIN===sandboxOrigin(c)&&((c?.mode==='sandbox'&&c.production===false&&c.fixtureOnly===true)||(c?.mode==='live'&&c.production===true&&c.fixtureOnly===false&&c.aiCandidateGenerationApproved===true))&&c.enabled===true&&c.taxApproved===true&&c.taxMode==='none';
+const enabled=(env,c)=>isConfigured(env)&&sandboxOrigin(c)!==null&&env.SITE_ORIGIN===sandboxOrigin(c)&&((c?.mode==='sandbox'&&c.production===false&&c.fixtureOnly===true)||(c?.mode==='live'&&c.production===true&&c.fixtureOnly===false&&c.aiCandidateGenerationApproved===true))&&c.enabled===true&&c.taxApproved===true&&checkoutVatConfigured(c);
 async function bytes(req,max){
  const len=req.headers.get('content-length');if(len!==null&&(!/^\d+$/.test(len)||Number(len)>max))fail('too_large',413);
  const reader=req.body?.getReader();if(!reader)return Buffer.alloc(0);let n=0;const chunks=[];
@@ -44,9 +45,9 @@ async function json(req,max=15000){
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))fail('json_required',415);
  try{return JSON.parse((await bytes(req,max)).toString('utf8'));}catch(e){if(e.status)throw e;fail('invalid_json',400);}
 }
-function checkSession(session,o){
+function checkSession(session,o,c){
  const live=o.mode==='live';
- if(!session||session.livemode!==live||session.mode!=='payment'||session.status!=='open'||session.payment_status!=='unpaid'||session.currency!=='eur'||session.amount_total!==o.amount||session.automatic_tax?.enabled!==false||session.total_details?.amount_tax!==0||typeof session.id!=='string'||!session.id.startsWith(live?'cs_live_':'cs_test_')||session.id.length>200||session.metadata?.order_id!==o.id||session.metadata?.owner_id!==o.ownerId||session.metadata?.sku!==o.sku||(live&&session.metadata?.digital_delivery_consent!=='yes')||(o.sessionId&&session.id!==o.sessionId))fail('checkout_response_invalid',503);
+ if(!session||session.livemode!==live||session.mode!=='payment'||session.status!=='open'||session.payment_status!=='unpaid'||session.currency!=='eur'||session.amount_total!==o.amount||!checkoutVatMatches(session,c)||typeof session.id!=='string'||!session.id.startsWith(live?'cs_live_':'cs_test_')||session.id.length>200||session.metadata?.order_id!==o.id||session.metadata?.owner_id!==o.ownerId||session.metadata?.sku!==o.sku||(live&&session.metadata?.digital_delivery_consent!=='yes')||(o.sessionId&&session.id!==o.sessionId))fail('checkout_response_invalid',503);
  let url;try{url=new URL(session.url)}catch{fail('checkout_response_invalid',503)}
  // Stripe hosted Checkout serves both /c/pay/ and /g/pay/ (observed
  // provider sandbox). Bind either exact path to the server-verified test
@@ -61,23 +62,27 @@ async function checkout(store,client,c,actor,id){
  const live=c.mode==='live';const p=sandboxProductPolicy(c);if(o.mode!==c.mode||o.sku!==p.sku||o.amount!==p.amount||o.currency!=='eur')fail('checkout_response_invalid',503);
  const acct=await client.accounts.retrieveCurrent();
  if(acct?.id!==c.account||(live&&acct.charges_enabled!==true))fail('account_mismatch',503);
+ const contractHash=live?await store.prepareContract(o):undefined;
  let session;
  if(o.sessionId){session=await client.checkout.sessions.retrieve(o.sessionId);}
  else {
   const price=await client.prices.retrieve(c.priceId);
   if(price?.id!==c.priceId||price.active!==true||price.livemode!==live||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==o.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==o.sku||price.metadata?.environment!==c.mode)fail('price_configuration_invalid',503);
-  const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku,...(live?{digital_delivery_consent:'yes'}:{})};
+  await checkoutVatRateReady(client,c);
+  const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku,...(live?{digital_delivery_consent:'yes',contract_snapshot:contractHash}:{})};
   const starter=o.sku==='ACADEMY-STARTER',rfq=o.sku==='RFQ-10',pkg=staticPackage(o.sku);
   const page=sandboxOrigin(c)+'/'+o.language+(starter?'/akademija/starter-pack/':pkg?'/wissen/produkte/'+pkg.slug+'/':rfq?'/business/':'/auto-check/');
   const ref=pkg?'starter_pack_order':rfq?'rfq_credit_order':'autocheck_order',anchor=pkg?'#starter-pack-sandbox':rfq?'#rfq-credit-sandbox':'#autocheck-sandbox';
-  session=await client.checkout.sessions.create({mode:'payment',line_items:[{price:c.priceId,quantity:1}],
-   payment_method_types:['card'],automatic_tax:{enabled:false},locale:o.language==='de'?'de':'auto',
-   client_reference_id:o.id,metadata,payment_intent_data:{metadata},
+  session=await client.checkout.sessions.create({mode:'payment',...checkoutVatParams(c),
+   payment_method_types:['card'],locale:o.language==='de'?'de':'auto',
+   client_reference_id:o.id,metadata,payment_intent_data:{metadata,...(live&&c.manualCapture===true?{capture_method:'manual'}:{})},
    ...(live?{consent_collection:{terms_of_service:'required'}}:{}),
+   ...(live&&c.manualCapture===true?{custom_text:{submit:{message:o.language==='de'?'Nur für Kunden mit Rechnungsadresse und Kartenausgabe in Deutschland. Ihr Kartenbetrag wird zunächst reserviert und erst nach erfolgreicher Prüfung eingezogen.':'Samo za kupce sa adresom za račun i karticom izdatom u Nemačkoj. Iznos se prvo rezerviše, a naplaćuje tek nakon uspešne provere.'}}}:{}),
    success_url:page+'?'+ref+'='+o.id+'&checkout=returned'+(c.qaOwnerId?'&danini_qa=1':'')+anchor,cancel_url:page+'?'+ref+'='+o.id+'&checkout=cancelled'+(c.qaOwnerId?'&danini_qa=1':'')+anchor},
    {idempotencyKey:(pkg?'starter-pack-sandbox:':rfq?'rfq-credit-sandbox:':'autocheck-sandbox:')+o.id});
  }
- const url=checkSession(session,o);await store.bindCheckout(actor,id,session.id);
+ if(live&&session?.metadata?.contract_snapshot!==contractHash)fail('contract_confirmation_required',503);
+ const url=checkSession(session,o,c);await store.bindCheckout(actor,id,session.id);
  return {sessionId:session.id,url}; // checkout return is not proof of payment
 }
 async function webhook(req,store,client,c){
@@ -131,7 +136,7 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
   if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
   if(method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
   const actor=await sandboxActor(req,env,config);
-  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:config.mode,fixtureOnly:config.fixtureOnly,...(config.mode==='live'?{sku:'AUTO-CHECK',amount:config.amount,currency:'eur'}:{}),...(config.aiCandidateApproved===true&&config.aiCandidateGenerationApproved===true&&config.aiCandidateDeliveryApproved===true?{candidateGenerationEnabled:true}:{})});
+  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:config.mode,fixtureOnly:config.fixtureOnly,...(config.mode==='live'?{sku:'AUTO-CHECK',amount:config.amount,currency:'eur',...(config.manualCapture===true?{billingCountry:'DE',paymentAuthorization:'manual'}:{})}:{}),...(config.aiCandidateApproved===true&&config.aiCandidateGenerationApproved===true&&config.aiCandidateDeliveryApproved===true?{candidateGenerationEnabled:true}:{})});
   if(path===P+'orders'&&method==='GET'){
    if(u.search)return error(400,'invalid_input');
    return result({orders:await store.listRecent(actor)});
@@ -173,14 +178,15 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
 const publicReady=new WeakMap();
 export async function commercialPublicConfig(client,c){
  if(c?.mode!=='live'||sandboxOrigin(c)!==QA_ORIGIN||c.enabled!==true)fail('not_found',404);
- const p=sandboxProductPolicy(c),cached=publicReady.get(client);
- if(cached&&cached.key===c.priceId&&cached.until>Date.now())return cached.promise;
+ const p=sandboxProductPolicy(c),cached=publicReady.get(client),cacheKey=[c.priceId,c.taxMode,c.vatPolicy?.taxRateId,c.manualCapture===true].join(':');
+ if(cached&&cached.key===cacheKey&&cached.until>Date.now())return cached.promise;
  const promise=(async()=>{
   const [account,price]=await Promise.all([client.accounts.retrieveCurrent(),client.prices.retrieve(c.priceId)]);
   if(account?.id!==c.account||account.charges_enabled!==true||price?.id!==c.priceId||price.active!==true||price.livemode!==true||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==p.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==p.sku||price.metadata?.environment!=='live')fail('not_found',404);
-  return {enabled:true,mode:'live',sku:p.sku,amount:p.amount,amountCents:p.amount,currency:'eur'};
+  await checkoutVatRateReady(client,c);
+  return {enabled:true,mode:'live',sku:p.sku,amount:p.amount,amountCents:p.amount,currency:'eur',...(c.manualCapture===true?{billingCountry:'DE',paymentAuthorization:'manual'}:{})};
  })();
- publicReady.set(client,{key:c.priceId,until:Date.now()+30000,promise});
+ publicReady.set(client,{key:cacheKey,until:Date.now()+30000,promise});
  return promise;
 }
 // Shared signed Stripe checkout primitives; the caller must enforce stage, origin and auth.

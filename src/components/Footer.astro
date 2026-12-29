@@ -26,12 +26,15 @@ const legalLinks = [
     </div>
     <nav aria-label={isDe ? "Rechtliche Informationen" : "Pravne informacije"}>
       {legalLinks.map((item) => <a href={item.href}>{item.label}</a>)}
+      <a class="rights-link" href={`/${locale}/widerruf/`}>{isDe ? "Vertrag widerrufen" : "Odustanak od ugovora"}</a>
+      <a class="rights-link" href={`/${locale}/kuendigung/`}>{isDe ? "Verträge hier kündigen" : "Otkaz ugovora"}</a>
       <a href={`/${locale}/support/`}>{isDe ? "Hilfe und technische Probleme" : "Pomoć i prijava problema"}</a>
       <a href="mailto:info@daninihub.com">info@daninihub.com</a>
     </nav>
   </div>
 </footer>
 <style>
+.rights-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid #e7c77f;border-radius:7px;background:#0b1525;color:#fff!important;font-weight:750;text-decoration:underline;text-underline-offset:3px;max-width:max-content}.rights-link:focus-visible{outline:3px solid #e7c77f;outline-offset:3px}
 .footer-ai-disclosure{max-width:310px;margin:12px 0}
 .ai-disclosure-label{display:inline-flex;align-items:center;gap:8px;background:#0b1525;color:#fff;border:1px solid #e7c77f;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:750;line-height:1.4;letter-spacing:.03em;text-decoration:none}
 .ai-disclosure-label:focus-visible{outline:2px solid currentColor;outline-offset:3px}

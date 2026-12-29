@@ -57,12 +57,39 @@ function mountHostingerAcademy(app, express, env = process.env) {
       throw error;
     }
   }
+  let contractService;
+  const confirmationFor=async(pool,mode)=>{if(mode!=='live')return undefined;if(!contractService)contractService=Promise.all([import('./src/academy/contract-confirmation.mjs'),import('./src/academy/contract-settlement.mjs')]).then(async([m,v])=>({...await m.liveConfirmation(pool,env),settlement:await v.liveSettlement(pool,env)})).catch(e=>{contractService=null;throw e;});return contractService;};
   const databases = new Map();
   const getConnection = production => {
     if (!databases.has(production)) databases.set(production, connect(production).catch(error => { databases.delete(production); throw error; }));
     return databases.get(production);
   };
   const parseBody = express.raw({ type: 'application/json', limit: 15000, inflate: false });
+  // Consumer contract declarations: independent of login and sale readiness.
+  // No charge, refund or subscription mutation here; a declaration is durably
+  // recorded before either transactional acknowledgement is attempted.
+  let rightsInit;
+  app.all(/^\/api\/academy\/contract-rights\/(?:config|request)$/, (req,res,next)=>{
+    if(req.hostname!=='daninihub.com'||env.HOSTINGER_COMMERCE_RIGHTS_ENABLED!=='true'||!connectionOptions)return res.sendStatus(404);
+    if(!['GET','POST'].includes(req.method))return res.sendStatus(405);
+    if(req.method==='POST'&&req.get('origin')!=='https://daninihub.com')return res.status(403).json({error:'invalid_origin'});
+    if(req.method==='GET')return next();
+    return parseBody(req,res,error=>error?res.sendStatus(error.status===413?413:400):next());
+  },async(req,res)=>{
+    try{
+      const rights=await import('./src/academy/contract-rights.mjs');
+      if(!rights.rightsConfigured(env))return res.sendStatus(404);
+      const {pool}=await getConnection(true);
+      if(!rightsInit)rightsInit=pool.execute(rights.rightsSchema).catch(e=>{rightsInit=null;throw e;});
+      await rightsInit;
+      const headers=new Headers();for(const name of ['origin','content-type','content-length']){const value=req.get(name);if(value)headers.set(name,value);}
+      const request=new Request('https://daninihub.com'+req.path,{method:req.method,headers,...(req.method==='POST'?{body:req.body}:{})});
+      const response=await rights.contractRightsRoute(request,env,{store:rights.rightsStore(pool,env.HOSTINGER_ACADEMY_PUBLIC_SECRET),send:rights.makeRightsMailer(env),ip:req.ip});
+      res.set(Object.fromEntries(response.headers));
+      return res.status(response.status).send(await response.text());
+    }catch{return res.status(503).json({error:'temporarily_unavailable'});}
+  });
+
   const send = async (req, res) => {
     const ctx = academyContext(env, req.hostname);
     if (!ctx) return res.sendStatus(404);
@@ -84,9 +111,9 @@ function mountHostingerAcademy(app, express, env = process.env) {
       const { db,pool } = await getConnection(ctx.production);
       let officeVerify,membershipDeleteAllowed,teamAccess;const office=officeConfig(env,ctx);
       if(ctx.production&&req.path==='/api/academy/account'&&method==='DELETE'){membershipDeleteAllowed=async actor=>{const [rows]=await pool.execute('SELECT sku,subscription_id,session_id FROM academy_membership_orders WHERE owner_user_id=?',[actor.userId]);if(!rows.length)return true; const Stripe=require('stripe');for(const row of rows){const plan=membershipConfig(env,ctx,row.sku);if(!plan)return false;const stripe=new Stripe(plan.secret,{timeout:10000,maxNetworkRetries:0});if(row.subscription_id){const sub=await stripe.subscriptions.retrieve(row.subscription_id);if(sub.metadata?.owner_id!==actor.userId||sub.livemode!==true||!(['canceled','incomplete_expired'].includes(sub.status)))return false;}else if(row.session_id){const session=await stripe.checkout.sessions.retrieve(row.session_id);if(session.metadata?.owner_id!==actor.userId||session.livemode!==true||session.status!=='expired')return false;}else return false;}return true;};}
-      if(office&&req.path==='/api/academy/rfq'){const {membershipStore}=await import('./src/academy/membership.mjs');const {freshOfficeEntitlement}=await import('./src/academy/membership-route.mjs');const Stripe=require('stripe');const stripe=new Stripe(office.secret,{timeout:10000,maxNetworkRetries:0});officeVerify=actor=>freshOfficeEntitlement(membershipStore(pool,office.config),stripe,office.config,actor);}
+      if(office&&req.path==='/api/academy/rfq'){const {membershipStore}=await import('./src/academy/membership.mjs');const {freshOfficeEntitlement}=await import('./src/academy/membership-route.mjs');const Stripe=require('stripe');const stripe=new Stripe(office.secret,{timeout:10000,maxNetworkRetries:0});officeVerify=async actor=>freshOfficeEntitlement(membershipStore(pool,office.config,await confirmationFor(pool,'live')),stripe,office.config,actor);}
       const team=teamConfig(env,ctx);
-      if(team&&req.path.startsWith('/api/academy/team/')){const {membershipStore}=await import('./src/academy/membership.mjs');const {freshOfficeEntitlement}=await import('./src/academy/membership-route.mjs');const {createTeamAccess}=await import('./src/academy/team-access.mjs');const Stripe=require('stripe'),stripe=new Stripe(team.secret,{timeout:10000,maxNetworkRetries:0});teamAccess=createTeamAccess(pool,{seats:team.config.seats,verifyOwner:owner=>freshOfficeEntitlement(membershipStore(pool,team.config),stripe,team.config,{authenticated:true,userId:owner})});}
+      if(team&&req.path.startsWith('/api/academy/team/')){const {membershipStore}=await import('./src/academy/membership.mjs');const {freshOfficeEntitlement}=await import('./src/academy/membership-route.mjs');const {createTeamAccess}=await import('./src/academy/team-access.mjs');const Stripe=require('stripe'),stripe=new Stripe(team.secret,{timeout:10000,maxNetworkRetries:0});teamAccess=createTeamAccess(pool,{seats:team.config.seats,verifyOwner:async owner=>freshOfficeEntitlement(membershipStore(pool,team.config,await confirmationFor(pool,'live')),stripe,team.config,{authenticated:true,userId:owner})});}
       const response = await academyRoute(request, { ...academyEnv, DANINI_DB: db, ACADEMY_OFFICE_VERIFY:officeVerify, ACADEMY_MEMBERSHIP_DELETE_ALLOWED:membershipDeleteAllowed, ACADEMY_TEAM_ACCESS:teamAccess });
       res.set(Object.fromEntries(response.headers));
       return res.status(response.status).send(await response.text());
@@ -109,7 +136,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       const {isConfigured}=await import('./src/academy/auth.mjs');
       if(!isConfigured({...ctx.env,DANINI_DB:true}))return res.sendStatus(404);
       const {db,pool}=await sandboxConnection(ctx,s.config,req,getConnection);
-      const productDependencies=await depsFor(stageDependencies,ctx.origin,()=>createStageDependencies(pool,s));
+      const productDependencies=await depsFor(stageDependencies,ctx.origin,async()=>createStageDependencies(pool,s,await confirmationFor(pool,s.config.mode)));
       const headers=new Headers();
       for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){
         const value=req.get(name);if(value)headers.set(name,value);
@@ -139,7 +166,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       const {isConfigured}=await import('./src/academy/auth.mjs');
       if(!isConfigured({...ctx.env,DANINI_DB:true}))return res.sendStatus(404);
       const {db,pool}=await sandboxConnection(ctx,s.config,req,getConnection);
-      const productDependencies=await depsFor(starterPackDependencies,ctx.origin+'|'+s.config.sku,()=>createStarterPackStageDependencies(pool,s));
+      const productDependencies=await depsFor(starterPackDependencies,ctx.origin+'|'+s.config.sku,async()=>createStarterPackStageDependencies(pool,s,await confirmationFor(pool,s.config.mode)));
       const {starterPackSandboxRoute}=await import('./src/academy/starter-pack-sandbox-route.mjs');
       const headers=new Headers();
       for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){
@@ -168,7 +195,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       const {isConfigured}=await import('./src/academy/auth.mjs');
       if(!isConfigured({...ctx.env,DANINI_DB:true}))return res.sendStatus(404);
       const {db,pool}=await sandboxConnection(ctx,s.config,req,getConnection);
-      const productDependencies=await depsFor(rfqCreditDependencies,ctx.origin,()=>createRfqCreditStageDependencies(pool,s));
+      const productDependencies=await depsFor(rfqCreditDependencies,ctx.origin,async()=>createRfqCreditStageDependencies(pool,s,await confirmationFor(pool,s.config.mode)));
       const {rfqCreditSandboxRoute}=await import('./src/academy/rfq-credit-sandbox-route.mjs');
       const headers=new Headers();
       for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){
@@ -201,7 +228,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       const Stripe=require('stripe');const stripe=new Stripe(office.secret,{timeout:10000,maxNetworkRetries:0});
       const headers=new Headers();for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){const v=req.get(name);if(v)headers.set(name,v);}
       const request=new Request(ctx.origin+req.path,{method:req.method,headers,...(req.method==='POST'?{body:req.body}:{})});
-      return sendStageResponse(res,await membershipRoute(request,{...ctx.env,DANINI_DB:db},{store:membershipStore(pool,office.config),stripe,config:office.config}));
+      return sendStageResponse(res,await membershipRoute(request,{...ctx.env,DANINI_DB:db},{store:membershipStore(pool,office.config,await confirmationFor(pool,'live')),stripe,config:office.config}));
     }catch{return res.status(503).json({error:'membership_unavailable'});}
   });
   app.all(/^\/api\/academy\/(?:config|auth\/(?:start|verify)|session|logout|account|team\/(?:shared|accept|projects\/[0-9a-f-]{36}(?:\/(?:members|invite|revoke|steps\/[a-z_]+))?)|rfq(?:\/[0-9a-f-]{36})?|projects(?:\/[0-9a-f-]{36}(?:\/export|\/steps\/[a-z_]+)?)?)$/, (req, res, next) => {

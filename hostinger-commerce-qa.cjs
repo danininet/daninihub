@@ -19,7 +19,12 @@ function liveProductConfig(env,ctx,prefix,sku){
  // The already-authorized domestic rate is not a global tax classification.
  // Provider-tested authorization/capture plus a separate owner release are mandatory.
  const manual=taxMode==='manual_inclusive';
- if(manual&&(!['AUTO-CHECK','RFQ-10'].includes(sku)||env[prefix+'_LIVE_DOMESTIC_CAPTURE_VERIFIED']!=='true'))return null;
+ // Explicit owner decision to launch LIVE without further provider TEST runs.
+ // This is not a claim that a provider test was performed. All existing order,
+ // VAT, card/billing country, contract and capture checks remain enforced.
+ const direct=env.HOSTINGER_COMMERCE_DIRECT_LIVE_APPROVED==='true';
+ if(direct&&(!manual||!['AUTO-CHECK','RFQ-10'].includes(sku)))return null;
+ if(manual&&(!['AUTO-CHECK','RFQ-10'].includes(sku)||(!direct&&env[prefix+'_LIVE_DOMESTIC_CAPTURE_VERIFIED']!=='true')))return null;
  const vatPolicy=manual?Object.freeze({country:'DE',rate:19,taxRateId:'txr_1Us7Ng6iSvUb5eve16km24bX',approved:true,checkoutAuthorized:true}):undefined;
  return {secret,config:Object.freeze({sku,amount,mode:'live',production:true,enabled:true,liveApproved:true,taxApproved:true,taxMode,account,priceId,signingSecret,publicOrigin:PUBLIC,...(manual?{manualCapture:true,vatPolicy}:{})})};
 }

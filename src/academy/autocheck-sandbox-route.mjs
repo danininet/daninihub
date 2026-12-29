@@ -3,7 +3,7 @@
  * verifier; no client-supplied actor, payment amount, price, redirect or report.
  * A real provider sandbox must be separately authorized; no production mode.
  */
-import {checkoutVatParams,checkoutVatRateReady,checkoutVatMatches} from '../../core/commercial-vat.mjs';
+import {checkoutVatParams,checkoutVatRateReady,checkoutVatMatches,checkoutVatConfigured} from '../../core/commercial-vat.mjs';
 import {authenticate,isConfigured} from './auth.mjs';
 import {sandboxProductPolicy,staticPackage} from '../../core/academy-starter-pack.mjs';
 import {prepareAutoCheckMock,makeAutoCheckFixtureQuestions,prepareAutoCheckCommercial} from '../../core/autocheck-sandbox.mjs';
@@ -33,7 +33,7 @@ function error(status,code){return result({error:code},status);}
 function fail(code,status){throw Object.assign(Error(code),{code,status});}
 const plain=x=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===Object.prototype;
 const exact=(x,keys)=>plain(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-const enabled=(env,c)=>isConfigured(env)&&sandboxOrigin(c)!==null&&env.SITE_ORIGIN===sandboxOrigin(c)&&((c?.mode==='sandbox'&&c.production===false&&c.fixtureOnly===true)||(c?.mode==='live'&&c.production===true&&c.fixtureOnly===false&&c.aiCandidateGenerationApproved===true))&&c.enabled===true&&c.taxApproved===true&&c.taxMode==='none';
+const enabled=(env,c)=>isConfigured(env)&&sandboxOrigin(c)!==null&&env.SITE_ORIGIN===sandboxOrigin(c)&&((c?.mode==='sandbox'&&c.production===false&&c.fixtureOnly===true)||(c?.mode==='live'&&c.production===true&&c.fixtureOnly===false&&c.aiCandidateGenerationApproved===true))&&c.enabled===true&&c.taxApproved===true&&checkoutVatConfigured(c);
 async function bytes(req,max){
  const len=req.headers.get('content-length');if(len!==null&&(!/^\d+$/.test(len)||Number(len)>max))fail('too_large',413);
  const reader=req.body?.getReader();if(!reader)return Buffer.alloc(0);let n=0;const chunks=[];

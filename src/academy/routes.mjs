@@ -1,6 +1,6 @@
 /** DORMANT public Academy Builder endpoints behind ACADEMY_AUTH_ENABLED. */
 import {STEPS,createProject,deleteProject,getProject,listProjects,saveStep} from './workspace.mjs';
-import {requestLogin,verifyLogin,authenticate,logout,deleteAccount,isConfigured,clearCookie} from './auth.mjs';
+import {requestLogin,verifyLogin,authenticate,workspaceSessionKey,logout,deleteAccount,isConfigured,clearCookie} from './auth.mjs';
 import {listRfq,saveRfq,deleteRfq} from './rfq.mjs';
 const PATH='/api/academy/';
 const responseHeaders={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};
@@ -37,7 +37,10 @@ export async function academyRoute(request,env){
   if(pathname===PATH+'rfq'||pathname.startsWith(PATH+'rfq/')){
    if(env.ACADEMY_RFQ_ENABLED!=='true')return error(404,'not_found');
    const actor=await authenticate(request,env);
-   if(pathname===PATH+'rfq'&&method==='GET')return result({cases:await listRfq(env.DANINI_DB,actor),...(env.ACADEMY_BUSINESS_PRO_ENABLED==='true'?{capabilities:{businessPro:true}}:{})});
+   if(pathname===PATH+'rfq'&&method==='GET'){
+    const office=env.ACADEMY_BUSINESS_PRO_ENABLED==='true'||(env.ACADEMY_OFFICE_ENTITLEMENT_ENABLED==='true'&&env.ACADEMY_PUBLIC_REGISTRATION_APPROVED==='true'&&typeof env.ACADEMY_OFFICE_VERIFY==='function'&&await env.ACADEMY_OFFICE_VERIFY(actor));
+    return result({cases:await listRfq(env.DANINI_DB,actor),...(office?{capabilities:{businessPro:true},workspaceKey:await workspaceSessionKey(request,env)}:{})});
+   }
    const match=pathname.match(/^\/api\/academy\/rfq\/([0-9a-f-]{36})$/i);
    if(!match)return error(405,'method_not_allowed');
    if(method==='PUT')return result({case:await saveRfq(env.DANINI_DB,actor,match[1],await jsonBody(request,4096))});
@@ -45,6 +48,20 @@ export async function academyRoute(request,env){
    return error(405,'method_not_allowed');
   }
   const actor=await authenticate(request,env);
+  if(pathname.startsWith(PATH+'team/')){
+   const team=env.ACADEMY_TEAM_ACCESS;if(!team)return error(404,'not_found');
+   if(pathname===PATH+'team/shared'&&method==='GET')return result({projects:await team.shared(actor)});
+   if(pathname===PATH+'team/accept'&&method==='POST'){const input=await jsonBody(request,1024);if(Object.keys(input||{}).length!==1)return error(400,'invalid_input');return result(await team.accept(actor,input.token));}
+   const m=pathname.match(/^\/api\/academy\/team\/projects\/([0-9a-f-]{36})(?:\/(members|invite|revoke|steps\/[a-z_]+))?$/i);
+   if(!m)return error(404,'not_found');
+   const [,id,action]=m;
+   if(!action&&method==='GET')return result(await team.readShared(actor,id));
+   if(action?.startsWith('steps/')&&method==='PUT'){const input=await jsonBody(request,14000);if(Object.keys(input||{}).length!==1)return error(400,'invalid_input');return result(await team.saveSharedStep(actor,id,action.slice(6),input.fields));}
+   if(action==='members'&&method==='GET')return result({members:await team.list(actor,id)});
+   if(action==='invite'&&method==='POST'){const input=await jsonBody(request,1024);if(Object.keys(input||{}).length!==1)return error(400,'invalid_input');return result(await team.invite(actor,id,input.role));}
+   if(action==='revoke'&&method==='POST'){const input=await jsonBody(request,1024);if(Object.keys(input||{}).length!==1)return error(400,'invalid_input');return result(await team.revoke(actor,id,input.memberId));}
+   return error(405,'method_not_allowed');
+  }
   if(pathname===PATH+'projects'){
    if(method==='GET')return result({projects:await listProjects(env.DANINI_DB,actor)});
    if(method==='POST')return result({project:await createProject(env.DANINI_DB,actor,await jsonBody(request,1024))},201);
@@ -65,6 +82,7 @@ export async function academyRoute(request,env){
   if(pathname===PATH+'account'&&method==='DELETE'){
    const body=await jsonBody(request,1000);
    if(body?.confirm!=='DELETE')return error(400,'delete_confirmation_required');
+   if(typeof env.ACADEMY_MEMBERSHIP_DELETE_ALLOWED==='function'&&!await env.ACADEMY_MEMBERSHIP_DELETE_ALLOWED(actor))return error(409,'membership_cancellation_required');
    const out=await deleteAccount(env.DANINI_DB,actor);
    return result(out,200,{'set-cookie':clearCookie()});
   }

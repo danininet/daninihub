@@ -32,7 +32,7 @@
  if(check&&available&&price&&pay){
   const de=document.body.dataset.locale==='de';
   const reset=()=>{pay.hidden=true;pay.removeAttribute('href');};
-  const unavailable=()=>{reset();available.textContent=de?'Die Online-Bestellung ist derzeit nicht verfügbar. Es wird nichts abgebucht.':'Kupovina trenutno nije dostupna. Nema naplate.';};
+  const unavailable=()=>{reset();available.textContent=de?'Status hier nicht bestätigt. Öffnen Sie die Produktseite im DANINI Hub für die aktuelle Bestellmöglichkeit. Es wird nichts abgebucht.':'Status ovde nije potvrđen. Otvorite proizvod na DANINI Hub-u za aktuelnu mogućnost kupovine. Nema naplate.';};
   check.addEventListener('click',async()=>{
    check.disabled=true;reset();
    available.textContent=de?'Bestellbarkeit wird geprüft …':'Proveravamo dostupnost kupovine …';

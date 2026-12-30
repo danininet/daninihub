@@ -74,6 +74,23 @@ const de=locale==="de";
     <p id="account-products-status" role="status" aria-live="polite"></p>
     <div id="account-products-list" class="bb-purchase-grid"></div>
   </section>
+  <section class="bb-card" id="team-workspace" hidden aria-labelledby="team-workspace-title">
+    <h3 id="team-workspace-title">{de?"DANINI Team – gemeinsame Projekte":"DANINI Team – zajednički projekti"}</h3>
+    <p>{de?"Teilen Sie einzelne Projekte mit Leserechten oder Bearbeitungsrechten. Einladungen sind einmalig und 24 Stunden gültig.":"Podeli pojedinačni projekat sa pravom čitanja ili uređivanja. Pozivnica je jednokratna i važi 24 sata."}</p>
+    <button class="bb-outline" type="button" id="team-refresh">{de?"Projekte aktualisieren":"Osveži projekte"}</button>
+    <form id="team-accept"><label for="team-token">{de?"Einladungscode":"Kod pozivnice"}</label><input id="team-token" autocomplete="off" type="password" maxlength="64" pattern="[a-f0-9]{64}" required/><button class="bb-btn" type="submit">{de?"Einladung annehmen":"Prihvati pozivnicu"}</button></form>
+    <h4>{de?"Für mich freigegebene Projekte":"Projekti podeljeni sa mnom"}</h4>
+    <div id="team-shared"></div><div id="team-shared-editor"></div>
+    <form id="team-invite" hidden>
+      <h4>{de?"Zugriff auf eigenes Projekt verwalten":"Upravljaj pristupom svom projektu"}</h4>
+      <label for="team-own-project">{de?"Projekt":"Projekat"}</label><select id="team-own-project" required></select>
+      <label for="team-role">{de?"Berechtigung":"Dozvola"}</label><select id="team-role"><option value="viewer">{de?"Lesen":"Čitanje"}</option><option value="editor">{de?"Bearbeiten":"Uređivanje"}</option></select>
+      <button class="bb-btn" type="submit">{de?"Einladungscode erstellen":"Kreiraj kod pozivnice"}</button>
+      <div id="team-invite-code" hidden><label for="team-code-output">{de?"Einmaliger Code – nur an die gewünschte Person weitergeben":"Jednokratni kod – prosledi samo izabranoj osobi"}</label><input id="team-code-output" readonly autocomplete="off"/></div>
+      <div id="team-members"></div>
+    </form>
+    <p id="team-status" role="status" aria-live="polite"></p>
+  </section>
   <div class="bb-top"><h2>{de?"Meine Projekte":"Moji projekti"}</h2><button type="button" id="logout" class="bb-outline">{de?"Abmelden":"Odjavi se"}</button></div>
   <form id="new-project" class="bb-card bb-new"><label for="project-title">{de?"Projektname":"Naziv projekta"}</label><input id="project-title" name="title" required maxlength="120" placeholder={de?"z. B. Online-Büroservice":"npr. Online administrativna podrška"} /><button class="bb-btn" type="submit">{de?"Projekt erstellen":"Kreiraj projekat"}</button></form>
   <div class="bb-layout"><nav id="project-list" class="bb-card" aria-label={de?"Gespeicherte Projekte":"Sačuvani projekti"}></nav>
@@ -176,6 +193,27 @@ const de=locale==="de";
 }
 .bb-card :global(#step-tabs .bb-tab[aria-pressed="true"]) { background: #104d5b; color: #fff; }
 .bb-card#project-list :global(p) { color: #334155; }
+/* Account cards are inserted by JavaScript after authentication; scope the
+   theme to the real container, not to generated Astro data attributes. */
+#account-products-list :global(.bb-purchase-card) {
+  border: 1px solid #9ab5bf; background: #f6fbfc; color: #183749;
+  border-radius: 12px; padding: 16px; min-width: 0; display: flex;
+  flex-direction: column; align-items: flex-start; gap: 9px; overflow-wrap: anywhere;
+}
+#account-products-list :global(.bb-purchase-card :is(h4,p,strong,small)) { color: #183749; margin: 0; line-height: 1.55; }
+#account-products-list :global(.bb-purchase-card h4) { font-size: 1.07rem; font-weight: 800; }
+#account-products-list :global(.bb-purchase-card small) { font-size: .9rem; color: #365568; }
+#account-products-list :global(.bb-purchase-status), #account-products-list :global(.bb-purchase-credit) { color: #16444a; font-weight: 760; }
+#account-products-list :global(.bb-purchase-orders) { list-style: none; padding: 0; margin: 0; width: 100%; display: grid; gap: 8px; }
+#account-products-list :global(.bb-purchase-orders li) { display: grid; gap: 5px; border-top: 1px solid #9ab5bf; padding-top: 8px; overflow-wrap: anywhere; }
+#account-products-list :global(.bb-product-link) { margin-top: auto; display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; padding: 9px 14px; font-weight: 800; color: #074e54; background: #fff; border: 2px solid #37757d; border-radius: 8px; text-decoration: none; }
+#account-products-list :global(.bb-download-link) { color: #075955; min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; font-weight: 800; }
+#project-list :global(.bb-project) { display: block; width: 100%; min-height: 44px; padding: 13px; margin: 8px 0; border: 1px solid #91b2be; border-radius: 8px; background: #f5fafb; color: #114052; text-align: left; font: inherit; font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
+#dashboard .bb-card :global(:is(#team-shared,#team-shared-editor,#team-members) :is(h4,h5,p,label,strong,small)) { color: #193d50; line-height: 1.55; }
+#dashboard .bb-card :global(:is(#team-shared-editor,#team-members) :is(textarea,input,select)), #dashboard .bb-card select { background: #fff; color: #183749; border: 1.5px solid #648694; border-radius: 8px; padding: 9px 12px; min-height: 44px; max-width: 100%; font: inherit; }
+#dashboard .bb-card :global(:is(a,button,input,textarea,select):focus-visible) { outline: 3px solid #8a6319; outline-offset: 3px; }
+@media(max-width: 760px) { #account-products-list :global(.bb-product-link) { width: 100%; justify-content: center; } }
+
 
 /* Dynamic no-login preview: JavaScript creates labels, textarea and helper paragraphs
    without Astro's data-astro attribute. Scoped rules alone do not reach those nodes.

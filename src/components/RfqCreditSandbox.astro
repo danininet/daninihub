@@ -1,4 +1,5 @@
 ---
+import CommercialCheckoutInfo from "./CommercialCheckoutInfo.astro";
 import type { Locale } from "../lib/content";
 const {locale}=Astro.props as {locale:Locale};
 const de=locale==="de";
@@ -14,7 +15,8 @@ const de=locale==="de";
   <label>{de?"Vorherige Bestellung":"Postojeća porudžbina"}<select data-credit-history><option value="">{de?"Neue Bestellung":"Nova porudžbina"}</option></select></label>
   <button type="button" data-credit-prepare>{de?"Neue Testbestellung · 10 Vorgänge":"Nova testna porudžbina · 10 upita"}</button>
   <p data-credit-order hidden>{de?"Bestellreferenz:":"Referenca porudžbine:"} <code data-credit-id></code> · <strong data-credit-amount></strong></p>
-  <label data-credit-live-consent hidden><input type="checkbox" data-credit-consent/> {de?"Ich verlange die sofortige Bereitstellung der digitalen Leistung und bestätige, dass mein Widerrufsrecht bei Beginn der Vertragserfüllung erlischt.":"Zahtevam odmah isporuku digitalne usluge i potvrđujem da pravo na odustanak prestaje početkom izvršenja ugovora."}</label>
+  <CommercialCheckoutInfo locale={locale} sku="RFQ-10" />
+  <label data-credit-live-consent hidden><input type="checkbox" data-credit-consent/> {de?"Ich verlange ausdrücklich, dass die digitale Leistung vor Ablauf der Widerrufsfrist beginnt. Gesetzliche Widerrufsrechte bleiben nach den gesetzlichen Voraussetzungen bestehen.":"Izričito zahtevam početak digitalne usluge pre isteka roka za odustanak. Zakonsko pravo na odustanak važi u skladu sa zakonskim uslovima."}</label>
   <button type="button" data-credit-checkout hidden>{de?"Testzahlung starten":"Pokreni testno plaćanje"}</button>
   <button type="button" data-credit-refresh>{de?"Status aktualisieren":"Osveži status"}</button>
   <button type="button" data-credit-run>{de?"Obige Anfrage verarbeiten":"Obradi gornji upit"}</button>
@@ -24,9 +26,17 @@ const de=locale==="de";
 </section>
 <style>
 #rfq-credit-sandbox[hidden],#rfq-credit-sandbox [hidden]{display:none!important}
-#rfq-credit-sandbox{margin:24px 0;padding:24px;background:#fff;border:1px solid #cad7e2;border-radius:16px}
+#rfq-credit-sandbox{margin:24px 0;padding:24px;background:#fff;border:1px solid #cad7e2;border-radius:16px;color:#183749;color-scheme:light;scroll-margin-top:100px}
 #rfq-credit-sandbox .badge{display:inline-block;background:#fef3c7;color:#574107;font-weight:750;padding:.4rem .8rem;border-radius:.4rem}
 #rfq-credit-sandbox code{overflow-wrap:anywhere}
+#rfq-credit-sandbox p,#rfq-credit-sandbox h3,#rfq-credit-sandbox label{color:#183749}
+#rfq-credit-sandbox [data-credit-login],#rfq-credit-sandbox [data-credit-prepare],#rfq-credit-sandbox [data-credit-checkout]{display:inline-flex;align-items:center;justify-content:center;min-height:48px;background:#f5c659;color:#102d38!important;text-decoration:none;border:1px solid #b58a29;border-radius:9px;padding:12px 20px;font:inherit;font-weight:800;cursor:pointer;text-align:center;box-sizing:border-box;margin:8px 0}
+#rfq-credit-sandbox [data-credit-controls]>button:not([data-credit-prepare]):not([data-credit-checkout]){min-height:44px;background:#e8f2f1;color:#163b42;border:1px solid #8db4a6;border-radius:8px;padding:8px 14px;margin:6px 4px 6px 0;font:inherit}
+#rfq-credit-sandbox button:disabled{opacity:.6;cursor:not-allowed}
+#rfq-credit-sandbox :is(a,button,input,select,textarea):focus-visible{outline:3px solid #10364b;outline-offset:3px}
+#rfq-credit-sandbox select,#rfq-credit-sandbox textarea{color:#183749;background:#fff;border:1px solid #8a9baa;border-radius:6px;max-width:100%;padding:8px;font:inherit}
+#rfq-credit-sandbox [data-credit-status]:empty{display:none}
+@media(max-width:520px){#rfq-credit-sandbox{padding:16px}#rfq-credit-sandbox [data-credit-login],#rfq-credit-sandbox [data-credit-prepare],#rfq-credit-sandbox [data-credit-checkout]{width:100%}}
 </style>
 <script>
  import {connectRfqCreditSandbox} from "../lib/rfq-credit-sandbox-client.mjs";

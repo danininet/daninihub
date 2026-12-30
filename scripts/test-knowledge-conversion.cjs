@@ -38,7 +38,14 @@ for(const lang of ['de','sr']){
   assert.ok(products.includes('id="digital-products"'),'Digital products section missing');
   const material=lang==='de'?'/de/materialien/7-fragen-vor-der-anzahlung.txt':'/sr/materiali/7-pitanja-pre-kapare.txt';
   assert.ok(products.includes(material),'Free first-party product missing');
-  assert.doesNotMatch(products,/danininet\.gumroad\.com|19,90 €|9,90 €/);
+  assert.doesNotMatch(products,/danininet\.gumroad\.com/);
+  // Approved first-party Stripe catalog prices, not legacy Gumroad checkout.
+  for(const [slug,amount] of [['auto-kit-sr','9,90'],['auto-kit-de','19,90']]){
+    const card=[...products.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)].map(m=>m[0]).find(x=>x.includes('/wissen/produkte/'+slug+'/'));
+    assert.ok(card,'Missing approved first-party digital product '+slug);
+    const normalized=card.replace(/&nbsp;|&#160;|&#xA0;/gi,' ').replace(/\u00a0/g,' ');
+    assert.match(normalized,new RegExp('(?:^|[^0-9])'+amount+' €'),'Missing approved digital price '+amount);
+  }
   const handout=fs.readFileSync(path.join(dist,material),'utf8');
   assert.equal((handout.match(/^[1-7]\. /gm)||[]).length,7);
   assert.ok(handout.includes(lang==='de'?'KI-GESTÜTZT':'izrađeno uz podršku AI'));

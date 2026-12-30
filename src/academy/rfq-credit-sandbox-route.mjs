@@ -1,3 +1,4 @@
+import {checkoutVatConfigured} from '../../core/commercial-vat.mjs';
 // Stripe TEST-only RFQ-10 purchase + consumption. Existing Academy session,
 // Stripe verification, InnoDB order and credit tables; no new account system.
 import {isConfigured} from './auth.mjs';
@@ -14,13 +15,13 @@ const exact=(x,keys)=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===
 export async function rfqCreditSandboxRoute(req,env,{store,client,config,pool}={}){
  const u=new URL(req.url),path=u.pathname,method=req.method;
  if(!isConfigured(env)||sandboxOrigin(config)===null||env.SITE_ORIGIN!==sandboxOrigin(config)||u.origin!==sandboxOrigin(config)||!path.startsWith(P)||!store||!client||!pool||
- config?.sku!=='RFQ-10'||(config.mode==='sandbox'&&config.amount!==1234)||!['sandbox','live'].includes(config.mode)||config.production!==(config.mode==='live')||config.enabled!==true||config.taxApproved!==true||config.taxMode!=='none')return error(404,'not_found');
+ config?.sku!=='RFQ-10'||(config.mode==='sandbox'&&config.amount!==1234)||!['sandbox','live'].includes(config.mode)||config.production!==(config.mode==='live')||config.enabled!==true||config.taxApproved!==true||!checkoutVatConfigured(config))return error(404,'not_found');
  try{
   if(path===P+'webhook'&&method==='POST')return await verifiedSandboxWebhook(req,store,client,config);
   if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config)||method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');
   if(path===P+'public-config'&&method==='GET')return result(await commercialPublicConfig(client,config));
   const actor=await sandboxActor(req,env,config),l=ledger.sandboxLedger(pool,{enabled:true});
-  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:config.mode,sku:'RFQ-10',...await l.accountStatus(actor),...(config.mode==='live'?{amount:config.amount,currency:'eur'}:{})});
+  if(path===P+'config'&&method==='GET')return result({enabled:true,mode:config.mode,sku:'RFQ-10',...await l.accountStatus(actor),...(config.mode==='live'?{amount:config.amount,currency:'eur',...(config.manualCapture===true?{billingCountry:'DE',paymentAuthorization:'manual'}:{})}:{})});
   if(path===P+'orders'&&method==='GET')return result({orders:await store.listRecent(actor)});
   if(path===P+'orders'&&method==='POST'){
    const data=await sandboxJSON(req,1000);

@@ -1,9 +1,10 @@
 ---
+import CommercialCheckoutInfo from "./CommercialCheckoutInfo.astro";
 import type { Locale } from "../lib/content";
-const {locale}=Astro.props as {locale:Locale};
+const {locale,sku='ACADEMY-STARTER'}=Astro.props as {locale:Locale,sku?:'ACADEMY-STARTER'|'AUTO-KIT-SR'|'AUTO-KIT-DE'|'DPL-SR'};
 const de=locale==="de";
 ---
-<section id="starter-pack-sandbox" data-starter-pack-sandbox data-locale={locale} hidden aria-labelledby="starter-pack-test-title">
+<section id="starter-pack-sandbox" data-starter-pack-sandbox data-sku={sku} data-locale={locale} hidden aria-labelledby="starter-pack-test-title">
  <div class="wrap sp-test">
   <p class="sp-test-badge" data-live-badge>STRIPE SANDBOX · {de?"INTERNER TEST":"INTERNI TEST"}</p>
   <h2 id="starter-pack-test-title" data-live-title>{de?"Testbestellung und private Lieferung":"Test porudžbine i privatne isporuke"}</h2>
@@ -14,7 +15,8 @@ const de=locale==="de";
   <div data-order hidden>
    <p>{de?"Bestellreferenz:":"Referenca porudžbine:"} <code data-order-id></code></p>
    <p><span data-live-price-label>{de?"Testbetrag (kein echtes Geld):":"Test iznos (bez stvarnog novca):"}</span> <strong data-amount></strong></p>
-   <label data-live-consent hidden><input type="checkbox" data-consent/> {de?"Ich verlange die sofortige Bereitstellung des digitalen Produkts und bestätige, dass mein Widerrufsrecht bei Beginn der Vertragserfüllung erlischt.":"Zahtevam odmah isporuku digitalnog proizvoda i potvrđujem da pravo na odustanak prestaje početkom izvršenja ugovora."}</label>
+   <CommercialCheckoutInfo locale={locale} sku={sku} />
+   <label data-live-consent hidden><input type="checkbox" data-consent/> {de?"Ich verlange ausdrücklich die sofortige Bereitstellung des digitalen Inhalts. Mir ist bekannt, dass mein Widerrufsrecht bei Vorliegen aller gesetzlichen Voraussetzungen mit Beginn der Bereitstellung erlöschen kann.":"Izričito zahtevam trenutnu isporuku digitalnog sadržaja. Razumem da pravo na odustanak može prestati početkom isporuke ako su ispunjeni svi zakonski uslovi."}</label>
    <button hidden data-checkout class="button" type="button">{de?"Stripe-Testzahlung öffnen":"Otvori Stripe testno plaćanje"}</button>
    <a hidden data-download class="button">{de?"Privates ZIP herunterladen":"Preuzmi privatni ZIP"}</a>
    <button data-refresh class="button secondary" type="button">{de?"Status aktualisieren":"Osveži status"}</button>

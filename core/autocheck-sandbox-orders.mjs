@@ -6,7 +6,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {verifySandboxCheckout} from './autocheck-stripe-proof.mjs';
 import creditLedger from '../hostinger-sandbox-credit-ledger.cjs';
 import {validateRfqCreditPrepared} from './rfq-sandbox-product.mjs';
-import {sandboxProductPolicy,STARTER_PACK_SKU,STARTER_PACK_FILENAME,STARTER_PACK_SHA,STARTER_PACK_BYTES,validateStarterPackPrepared,readStarterPackZip} from './academy-starter-pack.mjs';
+import {sandboxProductPolicy,STARTER_PACK_SKU,STARTER_PACK_FILENAME,STARTER_PACK_SHA,STARTER_PACK_BYTES,validateStarterPackPrepared,readStarterPackZip,staticPackage} from './academy-starter-pack.mjs';
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const idPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const isId=x=>typeof x==='string'&&idPattern.test(x);
@@ -96,9 +96,10 @@ function candidateResult(r,language){
  return r;
 }
 async function loadCandidate(c,id){const [rows]=await c.execute('SELECT * FROM '+candidateTable+' WHERE order_id=? FOR UPDATE',[id]);return rows[0];}
-export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
+export function createSandboxOrderStore(pool,config,{candidateProvider,confirmation}={}){
  requireSandbox(config);config=Object.freeze({...config});const product=sandboxProductPolicy(config); // server-only configuration, no caller-supplied mode
  return {
+  async prepareContract(o){if(config.mode!=='live'||!confirmation)fail('contract_confirmation_required');return confirmation.prepare(o);},
   // Server-only and opt-in. The paid order row is the serialization lock;
   // never hold a DB transaction open over a model request. No automatic retry
   // after an uncertain provider response, crash or validation error.
@@ -153,7 +154,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
   },
   async create(actor,prepared){
    const owner=principal(actor);if(prepared?.ownerId!==owner)fail('not_found');
-   if(product.sku===STARTER_PACK_SKU){validateStarterPackPrepared(actor,prepared);await readStarterPackZip(config.privateZipPath);}
+   if(staticPackage(product.sku)){validateStarterPackPrepared(actor,prepared,product.sku);await readStarterPackZip(config.privateZipPath,product.sku);}
    else if(product.sku==='RFQ-10')validateRfqCreditPrepared(actor,prepared);
    else if(prepared.mode!==(config.mode==='live'?'LIVE_DOSSIER':'MOCK')||prepared.status!=='prepared'||!isId(prepared.id)||!['sr','de'].includes(prepared.language)||prepared.report?.mode!==prepared.mode||prepared.report.schema!==(config.mode==='live'?'autodanini.autocheck.dossier.v1':'autodanini.autocheck.mock.v1')||prepared.report.language!==prepared.language||!Array.isArray(prepared.report.documentation)||prepared.report.documentation.length!==4||!Array.isArray(prepared.report.questions))fail('fixture_only');
    const json=JSON.stringify(prepared.report);if(!json||Buffer.byteLength(json)>120000)fail('invalid_report');
@@ -210,9 +211,10 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    return tx(pool,async c=>{const o=await load(c,id,config,owner,true);
     if(o.status!=='paid')fail('entitlement_required');
     if(product.sku==='RFQ-10')fail('entitlement_required'); // credit packs have no PDF artifact
-    if(product.sku===STARTER_PACK_SKU){
-     if(o.report?.packageSha!==STARTER_PACK_SHA||o.report?.packageBytes!==STARTER_PACK_BYTES||o.report?.mode!=='STATIC_PACKAGE')fail('package_unavailable');
-     return {body:await readStarterPackZip(config.privateZipPath),contentType:'application/zip',cacheControl:'private, no-store',disposition:'attachment; filename="'+STARTER_PACK_FILENAME+'"'};
+    if(staticPackage(product.sku)){
+     const pkg=staticPackage(product.sku);
+     if(o.report?.packageSha!==pkg.sha||o.report?.packageBytes!==pkg.bytes||o.report?.mode!=='STATIC_PACKAGE')fail('package_unavailable');
+     return {body:await readStarterPackZip(config.privateZipPath,product.sku),contentType:'application/zip',cacheControl:'private, no-store',disposition:'attachment; filename="'+pkg.filename+'"'};
     }
     if(config.mode==='live'){
      const candidate=await loadCandidate(c,id);if(candidate?.state!=='complete'||!candidate.result_json)fail('candidate_unavailable');
@@ -224,6 +226,23 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    });
   },
   async verifyPay(id,client,input){
+   // The mail receipt has its own durable state. Do not hold the order lock over email.
+   if(config.mode==='live'){
+    if(!confirmation)fail('contract_confirmation_required');
+    const current=await load(pool,id,config);if(current.status==='revoked')fail('revoked');
+    if(current.status==='payment_failed')return {status:'payment_failed',duplicate:true};
+    const expectedContractHash=config.manualCapture===true?await confirmation.prepare(current):undefined;
+    const verified=await verifySandboxCheckout({stripe:client,config,order:current,rawBody:input?.rawBody,signature:input?.signature,expectedContractHash,allowCapture:config.manualCapture===true});
+    if(verified.canceled)return tx(pool,async c=>{
+     const o=await load(c,id,config,null,true);
+     if(o.status==='payment_failed')return {status:'payment_failed',duplicate:true};
+     if(o.status!=='pending'||o.intent||o.charge)fail('payment_identity_mismatch');
+     await record(c,o,verified.eventId,'authorization_canceled',hash(input.rawBody));
+     await c.execute('UPDATE '+orderTable+' SET state=?,updated_at=? WHERE id=?',['payment_failed',Date.now(),id]);
+     return {status:'payment_failed',duplicate:false};
+    });
+    await confirmation.confirm(current,verified.contract);
+   }
    return tx(pool,async c=>{
     const o=await load(c,id,config,null,true);if(o.status==='revoked')fail('revoked');
     const proof=await verifySandboxCheckout({stripe:client,config,order:o,rawBody:input?.rawBody,signature:input?.signature});
@@ -240,7 +259,7 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
    });
   },
   async verifyRefund(id,client,input){
-   return tx(pool,async c=>{
+   const result=await tx(pool,async c=>{
     const o=await load(c,id,config,null,true);if(!o.intent||!o.charge||!['paid','revoked'].includes(o.status))fail('entitlement_required');
     const proof=await verifyRefundProof(client,config,o,input);
     if(!await record(c,o,proof.id,'refund',hash(input.rawBody)))return {status:o.status,duplicate:true};
@@ -253,6 +272,12 @@ export function createSandboxOrderStore(pool,config,{candidateProvider}={}){
     }
     return {status:'revoked',duplicate:false};
    });
+   if(config.mode==='live'){
+    if(!confirmation?.settlement)fail('settlement_unverified');
+    const o=await load(pool,id,config,null);const outcome=await confirmation.settlement.refunds(client,config,o,o.charge,o.intent,o.amount);
+    if(outcome.pending)fail('settlement_unverified');
+   }
+   return result;
   }
  };
 }

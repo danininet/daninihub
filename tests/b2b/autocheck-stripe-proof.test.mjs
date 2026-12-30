@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import Stripe from 'stripe';
 import {verifySandboxCheckout} from '../../core/autocheck-stripe-proof.mjs';
 const stripe=new Stripe('sk_test_fixture_only');
-const config={mode:'sandbox',account:'acct_fixture_danini',priceId:'price_fixture_auto',signingSecret:'whsec_fixture_only'};
+const config={mode:'sandbox',taxMode:'none',taxApproved:true,account:'acct_fixture_danini',priceId:'price_fixture_auto',signingSecret:'whsec_fixture_only'};
 const order={mode:'sandbox',id:'order-fixture-A',ownerId:'owner-fixture-A',sku:'AUTO-CHECK',sessionId:'cs_test_fixture_A',amount:2900,currency:'eur'};
 const meta={order_id:order.id,owner_id:order.ownerId,sku:order.sku};
 const intent={id:'pi_fixture_A',livemode:false,status:'succeeded',amount_received:2900,currency:'eur',latest_charge:{id:'ch_fixture_A',livemode:false,paid:true,refunded:false,amount_refunded:0}};
-const session={id:order.sessionId,livemode:false,status:'complete',payment_status:'paid',mode:'payment',currency:'eur',amount_total:2900,metadata:meta,payment_intent:intent,line_items:{has_more:false,data:[{quantity:1,price:{id:config.priceId,livemode:false,currency:'eur',unit_amount:2900,type:'one_time'}}]}};
+const session={id:order.sessionId,livemode:false,status:'complete',payment_status:'paid',mode:'payment',currency:'eur',amount_total:2900,automatic_tax:{enabled:false},total_details:{amount_tax:0},metadata:meta,payment_intent:intent,line_items:{has_more:false,data:[{quantity:1,price:{id:config.priceId,livemode:false,currency:'eur',unit_amount:2900,type:'one_time'}}]}};
 const event={id:'evt_fixture_A',type:'checkout.session.completed',livemode:false,data:{object:{id:order.sessionId,object:'checkout.session',metadata:meta,payment_intent:intent.id}}};
 function raw(e=event){return Buffer.from(JSON.stringify(e));}
 function signed(b,timestamp=Math.floor(Date.now()/1000)){return stripe.webhooks.generateTestHeaderString({payload:b.toString('utf8'),secret:config.signingSecret,timestamp});}
@@ -19,3 +19,5 @@ test('reject live events, wrong event type, wrong session, or different Stripe a
 test('reject incorrect amount, currency, SKU, owner or order reference',async()=>{for(const s of [{...session,amount_total:2899},{...session,currency:'usd'},{...session,metadata:{...meta,sku:'ENTRY'}},{...session,metadata:{...meta,owner_id:'owner-other'}},{...session,metadata:{...meta,order_id:'order-other'}}])await assert.rejects(run({s}),{code:'checkout_mismatch'});});
 test('reject unpaid, incomplete, refund, wrong payment intent, and partial receipt',async()=>{for(const s of [{...session,payment_status:'unpaid'},{...session,status:'open'},{...session,payment_intent:{...intent,latest_charge:{...intent.latest_charge,refunded:true,amount_refunded:2900}}},{...session,payment_intent:{...intent,id:'pi_other'}},{...session,payment_intent:{...intent,amount_received:100}}])await assert.rejects(run({s}),{code:'checkout_mismatch'});});
 test('reject other SKU price, missing or extra line items and live mode',async()=>{const line=session.line_items.data[0];for(const s of [{...session,line_items:{has_more:false,data:[]}},{...session,line_items:{has_more:false,data:[line,line]}},{...session,line_items:{has_more:false,data:[{...line,quantity:2}]}},{...session,line_items:{has_more:false,data:[{...line,price:{...line.price,id:'price_entry'}}]}},{...session,livemode:true}])await assert.rejects(run({s}),{code:'checkout_mismatch'});await assert.rejects(run({c:{...config,mode:'live'}}),{code:'sandbox_required'});});
+
+test('reject missing or nonzero tax on the explicitly approved zero-tax sandbox fixture',async()=>{for(const s of [{...session,automatic_tax:undefined},{...session,total_details:undefined},{...session,total_details:{amount_tax:1}},{...session,automatic_tax:{enabled:true}}])await assert.rejects(run({s}),{code:'checkout_mismatch'});});

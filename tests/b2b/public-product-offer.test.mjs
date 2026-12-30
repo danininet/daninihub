@@ -23,7 +23,7 @@ test('read-only public config uses explicit same-origin endpoint; no ready state
 test('DE/SR catalog prices are approved, independent from checkout availability',()=>{
  for(const lang of ['de','sr'])assert.match(displayOfferPrice(lang,publicOffer('ACADEMY-STARTER',ready)),/24,00/);
  assert.equal(displayOfferPrice('de',null),'');
- assert.deepEqual(APPROVED_CATALOG_PRICES,{'AUTO-CHECK':2900,'RFQ-10':1990,'ACADEMY-STARTER':2400,'BUS-PRO':2990,'TEAM':7990});
+ assert.deepEqual(APPROVED_CATALOG_PRICES,{'AUTO-CHECK':2900,'RFQ-10':1990,'ACADEMY-STARTER':2400,'BUS-PRO':2990,'TEAM':7990,'AUTO-KIT-SR':990,'AUTO-KIT-DE':1990,'DPL-SR':2900});
  for(const [sku,amount] of Object.entries(APPROVED_CATALOG_PRICES))for(const lang of ['de','sr'])assert.ok(catalogPrice(lang,sku).includes((amount/100).toFixed(2).replace('.',',')));
  assert.equal(publicOffer('RFQ-10',{...ready,sku:'RFQ-10',amount:1234}),null);
  assert.equal(catalogPrice('sr','ENTRY'),'');
@@ -61,8 +61,17 @@ test('catalog highlights all three single-purchase packages and account choices 
  }
  assert.match(p,/sku="AUTO-CHECK" href=\{root\+"auto-check\/#autocheck-purchase"\}/);
  assert.match(p,/Business Office Pro/);assert.match(p,/DANINI Team/);assert.match(p,/catalogPrice\(locale,"BUS-PRO"\)/);assert.match(p,/catalogPrice\(locale,"TEAM"\)/);
- assert.match(p,/Keine kostenpflichtige Mitgliedschaft buchbar/);
- assert.match(p,/Plaćeno članstvo nije dostupno za ugovaranje/);
+ assert.match(p,/<OfficeMembership locale=\{locale\}\/>/);
+ assert.match(p,/<OfficeMembership locale=\{locale\} sku="TEAM"\/>/);
+ const member=readFileSync(new URL('../../src/components/OfficeMembership.astro',import.meta.url),'utf8');
+ assert.match(member,/data-office-unavailable/);assert.match(member,/Keine Abbuchung/);assert.match(member,/Nema naplate/);
+ assert.match(member,/data-office-ready hidden/);assert.match(member,/data-office-checkout hidden/);
+ const {officeOffer}=await import('../../src/lib/office-membership-client.mjs');
+ for(const [sku,amount] of [['BUS-PRO',2990],['TEAM',7990]]){
+  const live={enabled:true,mode:'live',sku,amount,currency:'eur',interval:'month'};
+  assert.equal(officeOffer(live,sku),true);
+  for(const payload of [{...live,enabled:false},{...live,mode:'test'},{...live,amount:0},{...live,sku:'RFQ-10'},{...live,interval:'year'},null])assert.equal(officeOffer(payload,sku),false);
+ }
  assert.match(p,/akademija\/builder\/#account/);
  assert.match(p,/Einzelkauf ohne Abonnement/);
  assert.match(p,/Jednokratna kupovina bez pretplate/);
@@ -76,4 +85,27 @@ test('visible AUTO-CHECK offer and protected order panel share one anonymous pag
   const [a,b]=await Promise.all([module.fetchPublicOffer('AUTO-CHECK'),module.fetchPublicOffer('AUTO-CHECK')]);
   assert.deepEqual(a,{sku:'AUTO-CHECK',amount:2900,currency:'eur'});assert.deepEqual(a,b);assert.equal(requests,1);
  }finally{globalThis.fetch=original;}
+});
+
+test('paid ZIP packages are bound to their own SKU, live amount and delivery identity',async()=>{
+ const {staticPackage,starterPackPrepared,validateStarterPackPrepared,sandboxProductPolicy,readStarterPackZip}=await import('../../core/academy-starter-pack.mjs');
+ const actor={authenticated:true,userId:'12345678-1234-4234-8123-123456789abc'};
+ const products={'AUTO-KIT-SR':[990,'auto-kit-sr'],'AUTO-KIT-DE':[1990,'auto-kit-de'],'DPL-SR':[2900,'digitalna-prodaja-lokacije']};
+ const ids=new Set();
+ for(const [sku,[amount,slug]] of Object.entries(products)){
+  const cfg={sku,amount,mode:'live',production:true,liveApproved:true,taxMode:'none',taxApproved:true};
+  assert.deepEqual(sandboxProductPolicy(cfg),{sku,amount});
+  assert.throws(()=>sandboxProductPolicy({...cfg,amount:1}));
+  assert.throws(()=>sandboxProductPolicy({...cfg,liveApproved:false}));
+  const prep=starterPackPrepared(actor,'sr',sku);ids.add(prep.id);
+  assert.equal(staticPackage(sku).slug,slug);validateStarterPackPrepared(actor,prep,sku);
+  assert.throws(()=>validateStarterPackPrepared(actor,prep,'ACADEMY-STARTER'));
+  await assert.rejects(readStarterPackZip('/nonexistent/paid-file.zip',sku),{code:'package_unavailable'});
+  const data={enabled:true,mode:'live',sku,amount,currency:'eur'};
+  let target;assert.deepEqual(await fetchPublicOffer(sku,async path=>{target=path;return{ok:true,json:async()=>data}}),{sku,amount,currency:'eur'});
+  assert.equal(target,'/api/academy/'+slug+'/public-config');
+  assert.equal(publicOffer(sku,{...data,amount:1}),null);
+  assert.equal(publicOffer(sku,{...data,sku:'ACADEMY-STARTER'}),null);
+ }
+ assert.equal(ids.size,3);
 });

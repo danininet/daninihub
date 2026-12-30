@@ -10,6 +10,7 @@ const assets = resolveAssets();
 const dist = assets?.directory;
 const redirects = assets ? readRedirects(dist) : new Map();
 const functionalFrontend = assets?.mode === 'production';
+if (functionalFrontend) require('./hostinger-runtime-env.cjs').loadRuntimeEnv(__dirname);
 const runtime = functionalFrontend ? 'hostinger-frontend' : 'hostinger-preview';
 const mode = functionalFrontend ? 'functional-frontend' : 'visual-preview';
 const robots = 'noindex, nofollow, noarchive';

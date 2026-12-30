@@ -8,7 +8,7 @@ export const isAutoCheckStage=origin=>origin===STAGE;
 // The URL is only an opt-in to a hidden config probe; the server verifies the owner.
 export const isCommerceTestPage=(origin,search='')=>isAutoCheckStage(origin)||(origin==='https://daninihub.com'&&new URLSearchParams(search).get('danini_qa')==='1');
 export function commerceAccountLink(locale,product,origin,search=''){
- if(!['de','sr'].includes(locale)||!['autocheck','rfq','academy'].includes(product))throw Error('invalid_purchase_context');
+ if(!['de','sr'].includes(locale)||!['autocheck','rfq','academy','auto-kit-sr','auto-kit-de','digitalna-prodaja-lokacije'].includes(product))throw Error('invalid_purchase_context');
  const qa=origin==='https://daninihub.com'&&isCommerceTestPage(origin,search);
  return '/'+locale+'/akademija/builder/?purchase='+product+(qa?'&danini_qa=1':'')+'#account';
 }
@@ -84,7 +84,7 @@ export async function connectAutoCheckPanel(root){
   q('[data-live-description]').textContent=pick('Unesi tehničke podatke i opis oglasa. Sistem strukturira tvoje navode, poznate troškove i otvorene dokaze i generiše AI pitanja pre nego što omogući kupovinu. Nema nezavisne provere oglasa, istorije ili stanja.','Technische Angaben und Inseratsbeschreibung eingeben. Das System strukturiert Nutzerdaten, bekannte Kosten, offene Nachweise und erstellt KI-Rückfragen vor der Kaufmöglichkeit. Keine unabhängige Prüfung von Inserat, Historie oder Zustand.');
   q('[data-live-legend]').textContent=pick('Podaci o kupovini','Kaufangaben');q('[data-live-order-title]').textContent=pick('Moj AUTO-CHECK dosije','Mein AUTO-CHECK-Dossier');
   q('[data-live-price-label]').textContent=pick('Ukupna cena:','Gesamtpreis:');submit.textContent=pick('Pripremi moj dosije','Mein Dossier vorbereiten');
-  login.textContent=pick('Prijavi se ili otvori nalog','Anmelden oder Konto erstellen');login.href=commerceAccountLink(de?'de':'sr','autocheck',window.location.origin,window.location.search);
+  login.textContent=pick('Kupi AUTO-CHECK · 29,00 € — prijava','AUTO-CHECK kaufen · 29,00 € — anmelden');login.href=commerceAccountLink(de?'de':'sr','autocheck',window.location.origin,window.location.search);
   historyButton.textContent=pick('Moji dosijei','Meine Dossiers');checkout.textContent=pick('Plati i preuzmi dosije','Bezahlen und Dossier herunterladen');download.textContent=pick('Preuzmi lični PDF','Persönliches PDF herunterladen');reset.textContent=pick('Novi dosije','Neues Dossier');
  };
 
@@ -110,7 +110,7 @@ export async function connectAutoCheckPanel(root){
      if(out.state==='complete'){checkout.hidden=false;consentRow.hidden=false;say(pick('Dosije je pripremljen. Plati za privatni PDF.','Dossier vorbereitet. Bezahlen und privates PDF herunterladen.'));}
      else say(pick('Dosije nije završen. Plaćanje nije dozvoljeno.','Dossier nicht abgeschlossen. Zahlung nicht möglich.'));
     }catch{say(pick('AI trenutno nije dostupan. Nije izvršena naplata.','KI derzeit nicht verfügbar. Keine Zahlung erfolgt.'));}
-   }else say(current.status==='paid'?pick('Plaćanje potvrđeno. Preuzmi svoj dosije.','Zahlung bestätigt. Laden Sie Ihr Dossier herunter.'):pick('Dosije nije dostupan za preuzimanje.','Dossier nicht zum Download verfügbar.'));
+   }else say(current.status==='paid'?pick('Plaćanje potvrđeno. Preuzmi svoj dosije.','Zahlung bestätigt. Laden Sie Ihr Dossier herunter.'):current.status==='payment_failed'&&config.paymentAuthorization==='manual'?pick('Autorizacija je poništena; naplata nije izvršena. Banka može privremeno prikazivati rezervaciju.','Die Autorisierung wurde aufgehoben; es wurde kein Betrag eingezogen. Ihre Bank kann die Reservierung vorübergehend anzeigen.'):pick('Dosije nije dostupan za preuzimanje.','Dossier nicht zum Download verfügbar.'));
    return;
   }
   say(msg[current.status]);
@@ -152,6 +152,6 @@ export async function connectAutoCheckPanel(root){
  }));
  refresh.addEventListener('click',()=>{if(current?.id)read(current.id)});
  reset.addEventListener('click',()=>{current=null;remember(null);orderBox.hidden=true;form.hidden=false;login.hidden=true;draftId=crypto.randomUUID();draftFingerprint=null;form.reset();syncParts();download.removeAttribute('href');candidate.hidden=true;candidate.removeAttribute('href');say(mode==='live'?pick('Novi dosije.','Neues Dossier.'):pick('Novi testni predmet.','Neuer Testvorgang.'));window.history.replaceState(null,'',window.location.pathname+(testPage&&window.location.origin==='https://daninihub.com'?'?danini_qa=1':'')+'#autocheck-sandbox')});
- try{if(!testPage){const p=await fetchPublicOffer('AUTO-CHECK');if(!p)return;mode='live';copyLive();}const c=await request('config');if(c.enabled!==true||c.mode!==mode||c.fixtureOnly!==(mode==='sandbox'))return;config=c;root.hidden=false;form.hidden=false;history.hidden=false;const id=orderReference(window.location.search)||saved();if(UUID.test(id||''))await read(id);else say(mode==='live'?pick('Unesi stvarne tehničke podatke bez ličnih podataka trećih lica.','Geben Sie technische Angaben ohne personenbezogene Daten Dritter ein.'):pick('Koristi izmišljene podatke i Stripe test karticu.','Nutzen Sie fiktive Daten und die Stripe-Testkarte.'));}
+ try{if(!testPage){const p=await fetchPublicOffer('AUTO-CHECK');if(!p)return;mode='live';copyLive();}const c=await request('config');if(c.enabled!==true||c.mode!==mode||c.fixtureOnly!==(mode==='sandbox'))return;config=c;if(config.paymentAuthorization==='manual'&&config.billingCountry==='DE'){q('[data-live-description]').textContent+=' '+pick('Kupovina je dostupna sa adresom za račun i karticom izdatom u Nemačkoj. Iznos se rezerviše, a naplaćuje tek posle provere.','Der Kauf ist mit Rechnungsadresse und Kartenausgabe in Deutschland möglich. Der Betrag wird zunächst reserviert und erst nach Prüfung eingezogen.');checkout.textContent=pick('Autorizuj karticu i naruči','Karte autorisieren und bestellen');}root.hidden=false;form.hidden=false;history.hidden=false;const id=orderReference(window.location.search)||saved();if(UUID.test(id||''))await read(id);else say(mode==='live'?pick('Unesi stvarne tehničke podatke bez ličnih podataka trećih lica.','Geben Sie technische Angaben ohne personenbezogene Daten Dritter ein.'):pick('Koristi izmišljene podatke i Stripe test karticu.','Nutzen Sie fiktive Daten und die Stripe-Testkarte.'));}
  catch(e){if(e.status===401){root.hidden=false;showError(e)}}
 }

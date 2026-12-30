@@ -58,6 +58,7 @@ async function runGmailJob({env=process.env,connect=options=>require('mysql2/pro
  finally{if(pool)await pool.end().catch(()=>{});}
 }
 if(require.main===module){
+ require('./hostinger-runtime-env.cjs').loadRuntimeEnv(__dirname);
  runGmailJob().then(result=>{
   console.log(JSON.stringify({event:'danini_gmail_job',...result}));
   if(result.status==='error'||result.status==='not_configured')process.exitCode=1;

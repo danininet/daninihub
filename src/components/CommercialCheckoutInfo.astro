@@ -1,0 +1,48 @@
+---
+import type { Locale } from '../lib/content';
+import prices from '../../core/commercial-prices.json';
+type SKU = keyof typeof prices;
+const {locale,sku}=Astro.props as {locale:Locale,sku:SKU};
+const de=locale==='de';
+const recurring=sku==='BUS-PRO'||sku==='TEAM';
+const products:Record<SKU,{de:string,sr:string}>={
+ 'AUTO-CHECK':{de:'Individuelles digitales Dossier zu einem Inserat. Keine Fahrzeugbesichtigung, kein amtliches Gutachten.',sr:'Individualni digitalni dosije jednog oglasa. Bez fizičkog pregleda vozila ili zvaničnog veštačenja.'},
+ 'RFQ-10':{de:'10 zusätzliche RFQ-Vorgänge im angemeldeten Konto; kein Abonnement.',sr:'10 dodatnih RFQ predmeta na korisničkom nalogu; bez pretplate.'},
+ 'ACADEMY-STARTER':{de:'Zweisprachiges digitales Starter-Paket als ZIP-Datei.',sr:'Dvojezični digitalni Starter paket u ZIP formatu.'},
+ 'AUTO-KIT-SR':{de:'Digitales Kaufvorbereitungs-Paket in serbischer Sprache (ZIP).',sr:'Digitalni paket za pripremu kupovine na srpskom (ZIP).'},
+ 'AUTO-KIT-DE':{de:'Digitales Kaufvorbereitungs-Paket in deutscher Sprache (ZIP).',sr:'Digitalni paket za pripremu kupovine na nemačkom (ZIP).'},
+ 'DPL-SR':{de:'Digitalna prodaja lokacije in serbischer Sprache (ZIP).',sr:'Digitalna prodaja lokacije na srpskom jeziku (ZIP).'},
+ 'BUS-PRO':{de:'Office Pro: persönlicher Arbeitsbereich für Anfragen, Angebote und Vorgänge.',sr:'Office Pro: lični radni prostor za upite, ponude i predmete.'},
+ 'TEAM':{de:'Team: Arbeitsbereich mit den in der Produktbeschreibung freigegebenen Zugriffsrechten.',sr:'Team: radni prostor sa pravima pristupa navedenim u opisu proizvoda.'}
+};
+const amount=new Intl.NumberFormat(de?'de-DE':'sr-Latn-RS',{style:'currency',currency:'EUR'}).format(prices[sku]/100);
+---
+<aside class="checkout-information" data-commercial-checkout-info hidden={!recurring} aria-label={de?'Informationen vor der Bestellung':'Informacije pre naručivanja'}>
+ <h4>{de?'Vor der Bestellung':'Pre naručivanja'}</h4>
+ <dl>
+  <dt>{de?'Leistung':'Proizvod / usluga'}</dt><dd>{products[sku][locale]}</dd>
+  <dt>{de?'Preis':'Cena'}</dt><dd><strong>{amount}</strong> {recurring?(de?'pro Monat; monatliche Verlängerung bis zur Kündigung.':'mesečno; mesečno obnavljanje do otkaza.'):(de?'einmalig; kein Abonnement.':'jednokratno; bez pretplate.')}</dd>
+  <dt>{de?'Umsatzsteuer':'PDV'}</dt><dd>{de?'Der angezeigte Endpreis enthält die jeweils anwendbare Umsatzsteuer.':'Prikazana konačna cena uključuje primenljivi PDV.'}</dd>
+  <dt>{de?'Zahlung und Bereitstellung':'Plaćanje i isporuka'}</dt><dd>{de?'Zahlung per Karte über Stripe. Bereitstellung im DANINI-Konto nach bestätigter Zahlung und Versand der Vertragsbestätigung.':'Plaćanje karticom preko Stripe-a. Isporuka na DANINI nalogu nakon potvrđene uplate i slanja potvrde ugovora.'}</dd>
+  <dt>{de?'Technische Voraussetzungen':'Tehnički uslovi'}</dt><dd>{de?'Internetzugang, aktueller Browser und Zugang zur E-Mail-Adresse. Für Downloads je nach Produkt PDF-Leseprogramm, ZIP-Entpackfunktion oder XLSX-kompatible Tabellenkalkulation.':'Internet, savremeni pregledač i pristup e-pošti. Za preuzimanje, zavisno od proizvoda, čitač PDF-a, program za ZIP ili program kompatibilan sa XLSX datotekama.'}</dd>
+  {recurring&&<><dt>{de?'Kündigung':'Otkazivanje'}</dt><dd>{de?'Ordentliche Kündigung zum Ende des bezahlten Zeitraums. Gesetzliche Rechte bleiben unberührt.':'Redovni otkaz na kraju plaćenog perioda. Zakonska prava ostaju nepromenjena.'}</dd></>}
+  <dt>{de?'Hilfe und gesetzliche Rechte':'Pomoć i zakonska prava'}</dt><dd>{de?'Bei Fragen zur Lieferung, zu Mängeln oder Erstattungen:':'Za pitanja o isporuci, nedostacima ili povraćaju:'} <a href="mailto:info@daninihub.com">info@daninihub.com</a>. {de?'Zwingende gesetzliche Rechte bleiben unberührt.':'Obavezna zakonska prava ostaju nepromenjena.'}</dd>
+ </dl>
+ <p><a href={`/${locale}/impressum/`}>{de?'Anbieter':'Prodavac'}</a> · <a href={`/${locale}/datenschutz/`}>{de?'Datenschutz':'Privatnost'}</a> · <a href={`/${locale}/verbraucherinformationen/`}>{de?'Verbraucherinformationen':'Prava potrošača'}</a> · <a href={`/${locale}/vertrauen/`}>{de?'Hilfe und Beschwerden':'Pomoć i reklamacije'}</a></p>
+</aside>
+<style>
+.checkout-information{margin:1rem 0;padding:1rem;border:1px solid #b6c2d2;border-radius:8px;background:#fff;color:#19394a}
+.checkout-information[hidden]{display:none!important}
+.checkout-information h4{margin:0 0 .5rem}.checkout-information dl{display:grid;grid-template-columns:minmax(7rem,1fr) 3fr;gap:.4rem .8rem}.checkout-information dt{font-weight:700}.checkout-information dd{margin:0}.checkout-information a{color:#075b72;text-decoration:underline}.checkout-information a:focus-visible{outline:2px solid #075b72;outline-offset:3px}
+@media(max-width:520px){.checkout-information dl{grid-template-columns:1fr}.checkout-information dd{margin-bottom:.4rem}}
+</style>
+<script>
+for(const info of document.querySelectorAll<HTMLElement>('[data-commercial-checkout-info][hidden]')){
+ const panel=info.closest('[data-autocheck-sandbox],[data-rfq-credit-sandbox],[data-starter-pack-sandbox]');
+ const row=panel?.querySelector<HTMLElement>('[data-live-consent],[data-credit-live-consent]');
+ if(!row)continue;
+ const sync=()=>{info.hidden=row.hidden;};
+ new MutationObserver(sync).observe(row,{attributes:true,attributeFilter:['hidden']});
+ sync();
+}
+</script>

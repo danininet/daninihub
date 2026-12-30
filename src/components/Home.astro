@@ -21,7 +21,7 @@ const de = locale === "de";
       <div class="auto-hero-copy">
         <span class="eyebrow">AUTODANINI · {de ? "FAHRZEUGKAUF MIT KLAREN FAKTEN" : "KUPOVINA VOZILA UZ PROVERLJIVE PODATKE"}</span>
         <h1>{de ? "Auto in Deutschland gefunden? Prüfen wir das Angebot vor Ihrer Reise." : "Našao si auto u Nemačkoj? Proverimo oglas pre puta i kapare."}</h1>
-        <p class="auto-lead">{de ? "Nutzen Sie kostenlose Beispiele und Prüffragen, um Fahrzeugangaben, Unterlagen und offene Punkte vor einer Reise einzuordnen." : "Koristi besplatne primere i pitanja za proveru da razjasniš podatke o vozilu, dokumentaciju i otvorene stavke pre puta."}</p>
+        <p class="auto-lead">{de ? "Erstellen Sie für ein konkretes Fahrzeugangebot ein persönliches Kaufdossier mit Rückfragen, offenen Nachweisen und Kosten. Nutzen Sie bei Bedarf zuerst die kostenlose Checkliste." : "Pripremite lični dosije za konkretnu ponudu vozila: pitanja za prodavca, dokaze koji nedostaju i pregled troškova. Po potrebi prvo koristite besplatnu kontrolnu listu."}</p>
         <div class="actions">
           {slug==="auto-check"&&<a class="button" href="#autocheck-purchase">AUTO-CHECK · {catalogPrice(locale,"AUTO-CHECK")}</a>}
           <a class="button secondary" href="#ai-savetnik">{de ? "Kostenlosen Einstieg nutzen" : "Koristi besplatan alat"}</a>
@@ -104,7 +104,7 @@ const de = locale === "de";
       <h2 id="auto-offer-heading">{de ? "Wie bereiten Sie eine Kaufentscheidung vor?" : "Kako da pripremiš odluku o kupovini?"}</h2>
       <div class="auto-precheck-grid">
         <article><b>01 / {de ? "KOSTENLOS" : "BESPLATNO"}</b><h3>{de ? "Erste Orientierung" : "Prva orijentacija"}</h3><p>{de ? "Quelle erkennen, verfügbare Angaben ordnen und offene Prüffragen sehen. Das ist keine bestätigte Fahrzeughistorie." : "Prepoznavanje izvora, pregled stvarno dostupnih navoda i pitanja za proveru. Ovo nije potvrđena istorija vozila."}</p></article>
-        <article><b>02 / {de ? "AUF ANFRAGE" : "NA ZAHTEV"}</b><h3>{de ? "Entscheidungsdossier" : "Dosije pre odluke"}</h3><p>{de ? "Individuelle Sichtung zugänglicher Belege, Widerspruchsliste, deutsche Verkäuferfragen und nachvollziehbare nächste Schritte. Lernbeispiel, keine Beauftragung." : "Individualni pregled dostupnih dokaza, lista neslaganja, pitanja prodavcu na nemačkom i preporuka narednih koraka. Edukativni primer, bez naručivanja."}</p></article>
+        <article><b>02 / {de ? "AUF ANFRAGE" : "NA ZAHTEV"}</b><h3>{de ? "Entscheidungsdossier" : "Dosije pre odluke"}</h3><p>{de ? "Individuelle Sichtung zugänglicher Belege, Widerspruchsliste, deutsche Verkäuferfragen und nachvollziehbare nächste Schritte. Das digitale AUTO-CHECK Dossier können Sie über das Produktangebot bestellen, sofern der Kauf verfügbar ist." : "Individualni pregled dostupnih dokaza, lista neslaganja, pitanja prodavcu na nemačkom i preporuka narednih koraka. Digitalni AUTO-CHECK dosije možete naručiti preko ponude proizvoda kada je kupovina dostupna."}</p></article>
         <article><b>03 / {de ? "OPTIONAL" : "OPCIONO"}</b><h3>{de ? "Verkäuferkontakt und Prüfung" : "Komunikacija i pregled"}</h3><p>{de ? "Deutschsprachige Rückfragen oder Koordination einer unabhängigen technischen Prüfung nur nach Zustimmung, Verfügbarkeit und gesonderter Vereinbarung." : "Pitanja i komunikacija sa prodavcem ili organizacija nezavisnog tehničkog pregleda samo uz odobrenje, dostupnost i poseban dogovor."}</p></article>
       </div>
       <p class="micro">{de ? "Datenschutz: Das Formular übermittelt Angaben nur zur Bearbeitung der Anfrage. Eine Sicherheitsprüfung schützt vor automatisiertem Missbrauch. Keine Zahlung durch das Einfügen eines Links." : "Privatnost: unos se obrađuje radi konkretnog zahteva. Bezbednosna provera štiti formular od zloupotrebe. Sam unos linka ne pokreće naplatu."}</p>
@@ -141,7 +141,7 @@ const de = locale === "de";
       <div class="auto-steps">
         <article><b>01</b><h3>{de ? "Inserat ansehen" : "Pregled oglasa"}</h3><p>{de ? "Fahrzeugdaten, Verkäuferangaben und offene Fragen sammeln." : "Prikupljamo podatke o vozilu, tvrdnje prodavca i otvorena pitanja."}</p></article>
         <article><b>02</b><h3>{de ? "Risiken dokumentieren" : "Dokumentovanje rizika"}</h3><p>{de ? "Widersprüche und fehlende Nachweise kennzeichnen. Keine automatische Garantie." : "Obeležavamo neslaganja i dokaze koji nedostaju. Bez automatskih garancija."}</p></article>
-        <article><b>03</b><h3>{de ? "Fahrzeug prüfen lassen" : "Provera vozila"}</h3><p>{de ? "Auf Wunsch eine unabhängige Prüfung am Standort abstimmen." : "Po zahtevu dogovaramo nezavisnu proveru na lokaciji."}</p></article>
+        <article><b>03</b><h3>{de ? "Fahrzeug prüfen lassen" : "Provera vozila"}</h3><p>{de ? "Bei Bedarf eine unabhängige Prüfung am Standort selbst organisieren." : "Po potrebi samostalno organizujte nezavisan pregled na lokaciji."}</p></article>
       </div>
     </div>
   </section>
@@ -156,7 +156,7 @@ const de = locale === "de";
         <article><b>02</b><h3>{de ? "Verkäufer & Dokumente" : "Prodavac i dokumenta"}</h3><p>{de ? "Fragen zu Fahrzeugpapieren, Servicebelegen und möglicher unabhängiger Prüfung." : "Pitanja o dokumentima, servisu i eventualnom nezavisnom pregledu."}</p></article>
         <article><b>03</b><h3>{de ? "Klare Empfehlung zum nächsten Schritt" : "Jasan sledeći korak"}</h3><p>{de ? "Was belegt ist, was fehlt und was vor einer Anzahlung zu klären ist." : "Šta je potvrđeno, šta nedostaje i šta razjasniti pre kapare."}</p></article>
       </div>
-      <a class="button" href="#contact">{de ? "Feedback zum Pilot senden" : "Pošalji utisak o pilot fazi"}</a>
+      <a class="button" href="#contact">{de ? "Frage zum Produkt stellen" : "Postavite pitanje o proizvodu"}</a>
       <p class="micro">{de ? "Der Bereich dient der kostenlosen Orientierung. Keine technische Fahrzeuguntersuchung." : "Ova oblast služi besplatnoj orijentaciji. Ovo nije mehanički pregled vozila."}</p>
     </div>
   </section>
@@ -180,15 +180,15 @@ const de = locale === "de";
       <details><summary>{de ? "Prüft AutoDanini das Fahrzeug persönlich?" : "Da li AutoDanini fizički pregleda vozilo?"}</summary><p>{de ? "Die Lernmaterialien helfen Ihnen, Angaben und offene Fragen einzuordnen. Eine technische Fahrzeugprüfung am Standort müssen Sie unabhängig organisieren." : "Edukativni materijali pomažu da razjasniš podatke i otvorena pitanja. Za tehnički pregled vozila potrebno je da samostalno organizuješ nezavisnu proveru."}</p></details>
       <details><summary>{de ? "Kann ein Inseratslink automatisch alle Fahrzeugdaten liefern?" : "Da li sam link oglasa potvrđuje podatke o automobilu?"}</summary><p>{de ? "Nein. Nicht jeder Anbieter gestattet den automatisierten Abruf. Wenn Angaben fehlen, können Sie Text oder einen selbst angefertigten Screenshot für die vorhandene Analyse bereitstellen. Angaben des Verkäufers bleiben unbestätigt." : "Ne. Pristup oglasima zavisi od izvora i dozvola. Kada podaci nedostaju, možete dostaviti tekst ili sopstveni screenshot kroz postojeći alat. Tvrdnje iz oglasa ostaju nepotvrđene dok se nezavisno ne provere."}</p></details>
       <details><summary>{de ? "Was bekomme ich als Ergebnis?" : "Šta dobijam kao rezultat?"}</summary><p>{de ? "Eine strukturierte Übersicht der angegebenen Fakten, fehlenden Nachweise, Fragen an den Verkäufer und nächsten Prüfschritte. Die Lernhilfe ist keine individuelle Beauftragung." : "Strukturisan pregled navedenih podataka, dokaza koji nedostaju, pitanja prodavcu i sledećih provera. Edukativna pomoć ne predstavlja naručivanje individualne usluge."}</p></details>
-      <details><summary>{de ? "Kann ich im Pilotbetrieb eine Prüfung beauftragen?" : "Mogu li u pilot fazi da naručim proveru?"}</summary><p>{de ? "Derzeit nehmen wir keine Aufträge für kostenpflichtige Dienstleistungen an. Fragen zu den Lernmaterialien und Demos können Sie per E-Mail stellen." : "Trenutno ne prihvatamo narudžbine za plaćene usluge. Pitanja o edukativnim materijalima i demonstracijama možete poslati mejlom."}</p></details>
-      <p><a class="button" href="#contact">{de ? "Frage zum Pilotbetrieb stellen" : "Postavite pitanje o pilot fazi"}</a></p>
+      <details><summary>{de ? "Wie bestelle ich AUTO-CHECK?" : "Kako da naručim AUTO-CHECK?"}</summary><p>{de ? "Öffnen Sie das Produktangebot oben, prüfen Sie die aktuelle Bestellbarkeit und melden Sie sich für die private Bereitstellung des Dossiers an. Eine Vor-Ort-Prüfung ist nicht enthalten." : "Otvorite ponudu proizvoda iznad, proverite dostupnost kupovine i prijavite se za privatnu isporuku dosijea. Pregled vozila na terenu nije uključen."}</p></details>
+      <p><a class="button" href="#contact">{de ? "Frage zum Produkt stellen" : "Postavite pitanje o proizvodu"}</a></p>
     </div>
   </section>
   <section id="contact" class="section white">
   <div class="wrap">
-    <h2>{de ? "Fragen und Feedback zum Pilotbetrieb" : "Pitanja i utisci o pilot fazi"}</h2>
-    <p>{de ? "Schreiben Sie uns bei Fragen zu den kostenlosen Lernmaterialien und Demos. Derzeit nehmen wir keine Aufträge für kostenpflichtige Dienstleistungen an. Bitte senden Sie keine vertraulichen Unterlagen oder personenbezogenen Daten Dritter." : "Pišite nam ako imate pitanja o besplatnim edukativnim materijalima i demonstracijama. Trenutno ne prihvatamo narudžbine za plaćene usluge. Molimo vas da ne šaljete poverljiva dokumenta ni lične podatke drugih osoba."}</p>
-    <a class="button" href="mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase">{de ? "Frage oder Feedback per E-Mail senden" : "Pošalji pitanje ili utisak mejlom"}</a>
+    <h2>{de ? "Fragen zu AUTO-CHECK und Bestellungen" : "Pitanja o AUTO-CHECK-u i narudžbinama"}</h2>
+    <p>{de ? "Bei Fragen zum Produkt, zu den kostenlosen Werkzeugen oder zu einer Bestellung helfen wir Ihnen per E-Mail weiter. Bitte senden Sie keine vertraulichen Unterlagen oder personenbezogenen Daten Dritter." : "Za pitanja o proizvodu, besplatnim alatima ili narudžbini obratite nam se mejlom. Molimo vas da ne šaljete poverljiva dokumenta ni lične podatke drugih osoba."}</p>
+    <a class="button" href="mailto:info@daninihub.com?subject=DANINI%20-%20AUTO-CHECK">{de ? "Frage oder Feedback per E-Mail senden" : "Pošalji pitanje ili utisak mejlom"}</a>
   </div>
 </section>
 

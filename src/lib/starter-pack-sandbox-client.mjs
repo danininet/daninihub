@@ -25,7 +25,7 @@ export async function connectStarterPackPanel(root){
   root.querySelector('[data-live-description]').textContent=pick('Jednokratna kupovina. ZIP paket postaje dostupan nakon potvrđenog plaćanja.','Einmalkauf. Das ZIP-Paket steht nach bestätigter Zahlung bereit.');
   root.querySelector('[data-live-price-label]').textContent=pick('Ukupna cena:','Gesamtpreis:');
   prepare.textContent=pick('Naruči paket','Paket bestellen');checkout.textContent=pick('Plati karticom','Mit Karte bezahlen');
-  login.textContent=pick('Prijavi se ili otvori nalog','Anmelden oder Konto erstellen');
+  login.textContent=pick('Nastavi kupovinu — prijava','Weiter zum Kauf — anmelden');
   login.href=commerceAccountLink(de?'de':'sr',purchaseKey,window.location.origin,window.location.search);
  };
  const consent=q('[data-consent]'),consentRow=q('[data-live-consent]');

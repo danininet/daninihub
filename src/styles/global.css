@@ -914,3 +914,17 @@ body:has(.auto-hero) .auto-inspection .button {
 :is(#autocheck-purchase,#autocheck-sandbox,#starter-pack-sandbox) :is(a.button,button.button):hover:not(:disabled){background:#115e59;color:#fff;border-color:#115e59}
 :is(#autocheck-purchase,#autocheck-sandbox,#starter-pack-sandbox) :is(a.button,button.button):focus-visible{outline:3px solid #075b72;outline-offset:3px}
 :is(#autocheck-purchase,#autocheck-sandbox,#starter-pack-sandbox) button.button:disabled{background:#374151;color:#fff;border-color:#374151;opacity:1;cursor:not-allowed}
+
+/* Sales accessibility: explicit local foreground and button palettes. */
+:is(#autocheck-sandbox,#starter-pack-sandbox,#rfq-credit-sandbox,.checkout-information,[data-office-membership],#vehicle-categories){--danini-muted:#475569;--danini-text:#19394a;color-scheme:light}
+:is(#autocheck-sandbox,#starter-pack-sandbox,#rfq-credit-sandbox,.checkout-information,[data-office-membership]) :is(h2,h3,h4,p,label,dt,dd,small,code){color:#19394a}
+:is(#autocheck-sandbox,#starter-pack-sandbox,#rfq-credit-sandbox) :is(p[data-status],p[data-credit-status]){font-size:1rem;line-height:1.6;color:#19394a}
+:is(#autocheck-sandbox,#starter-pack-sandbox) :is([data-login],[data-prepare],[data-checkout],[data-download]),[data-office-membership] :is([data-office-login],[data-office-checkout]){display:inline-flex;align-items:center;justify-content:center;background:#f5c659!important;color:#102d38!important;border:2px solid #b58a29!important;font-size:1rem!important;font-weight:800!important;min-height:48px;padding:12px 20px;text-align:center;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;border-radius:9px;text-decoration:none}
+:is(#autocheck-sandbox,#starter-pack-sandbox) :is([data-login],[data-prepare],[data-checkout],[data-download]):hover,[data-office-membership] :is([data-office-login],[data-office-checkout]):hover{background:#edb83e!important;color:#102d38!important}
+:is(#autocheck-sandbox,#starter-pack-sandbox,#rfq-credit-sandbox,[data-office-membership]) [hidden]{display:none!important}
+#vehicle-categories :is(a.button,button.button).secondary{background:#fff!important;color:#123747!important;border:2px solid #526274;min-height:44px;font-weight:750}
+:is(#autocheck-sandbox,#starter-pack-sandbox,#vehicle-categories) :is(a,button,input,select,textarea):focus-visible{outline:3px solid #075b72;outline-offset:3px}
+:is(#autocheck-sandbox,#starter-pack-sandbox) {scroll-margin-top:100px}
+:is(#autocheck-sandbox,#starter-pack-sandbox) label:has(input[type=checkbox]){display:flex;align-items:flex-start;gap:10px;line-height:1.6;font-size:1rem}
+:is(#autocheck-sandbox,#starter-pack-sandbox) label input[type=checkbox]{width:20px;height:20px;flex:0 0 20px;margin-top:3px;accent-color:#0f766e}
+@media(max-width:600px){:is(#autocheck-sandbox,#starter-pack-sandbox) :is([data-login],[data-prepare],[data-checkout],[data-download]),[data-office-membership] :is([data-office-login],[data-office-checkout]){width:100%;margin:8px 0;max-width:100%}}

@@ -84,7 +84,7 @@ export async function connectAutoCheckPanel(root){
   q('[data-live-description]').textContent=pick('Unesi tehničke podatke i opis oglasa. Sistem strukturira tvoje navode, poznate troškove i otvorene dokaze i generiše AI pitanja pre nego što omogući kupovinu. Nema nezavisne provere oglasa, istorije ili stanja.','Technische Angaben und Inseratsbeschreibung eingeben. Das System strukturiert Nutzerdaten, bekannte Kosten, offene Nachweise und erstellt KI-Rückfragen vor der Kaufmöglichkeit. Keine unabhängige Prüfung von Inserat, Historie oder Zustand.');
   q('[data-live-legend]').textContent=pick('Podaci o kupovini','Kaufangaben');q('[data-live-order-title]').textContent=pick('Moj AUTO-CHECK dosije','Mein AUTO-CHECK-Dossier');
   q('[data-live-price-label]').textContent=pick('Ukupna cena:','Gesamtpreis:');submit.textContent=pick('Pripremi moj dosije','Mein Dossier vorbereiten');
-  login.textContent=pick('Prijavi se ili otvori nalog','Anmelden oder Konto erstellen');login.href=commerceAccountLink(de?'de':'sr','autocheck',window.location.origin,window.location.search);
+  login.textContent=pick('Kupi AUTO-CHECK · 29,00 € — prijava','AUTO-CHECK kaufen · 29,00 € — anmelden');login.href=commerceAccountLink(de?'de':'sr','autocheck',window.location.origin,window.location.search);
   historyButton.textContent=pick('Moji dosijei','Meine Dossiers');checkout.textContent=pick('Plati i preuzmi dosije','Bezahlen und Dossier herunterladen');download.textContent=pick('Preuzmi lični PDF','Persönliches PDF herunterladen');reset.textContent=pick('Novi dosije','Neues Dossier');
  };
 

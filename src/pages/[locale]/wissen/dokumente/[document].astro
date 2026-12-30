@@ -1,5 +1,6 @@
 ---
 import Base from "../../../../layouts/Base.astro";
+import {daniniBrandLogo} from "../../../../lib/danini-brand-logo";
 import {documentDrafts} from "../../../../lib/document-drafts";
 export function getStaticPaths(){return ["de","sr"].flatMap(locale=>documentDrafts.map(doc=>({params:{locale,document:doc.slug}})));}
 const locale=Astro.params.locale as "de"|"sr";
@@ -9,17 +10,50 @@ const title=doc.name[de?0:1];
 const sections=doc.sections.map(pair=>pair[de?0:1]);
 ---
 <Base locale={locale} slug={`wissen/dokumente/${doc.slug}`} noindex={true} title={title} description={de?"Unverbindlicher Entwurf zur rechtlichen Prüfung, nicht zur Unterschrift freigegeben.":"Neobavezujući nacrt za pravnu proveru, nije odobren za potpis."}>
-<article class="section white"><div class="wrap contract-doc">
+<article class="section white"><div class="wrap contract-doc" data-document-lang={locale} data-document-slug={doc.slug}>
 <p><a href={`/${locale}/wissen/dokumente/`}>{de?"Alle Dokumente":"Svi dokumenti"}</a></p>
 <p class="draft-warning"><strong>{de?"ENTWURF · NICHT FREIGEGEBEN · KEIN VERTRAGSANGEBOT":"NACRT · NIJE ODOBRENO · NIJE UGOVORNA PONUDA"}</strong></p>
 <h1>{title}</h1>
 <p>{de?"Arbeitsvorlage zur fachlichen und rechtlichen Prüfung. Platzhalter sind vollständig zu prüfen und zu ergänzen. Kein Dokument ist ohne individuelle Vereinbarung und rechtliche Freigabe verbindlich.":"Radni obrazac za stručnu i pravnu proveru. Potrebno je proveriti i popuniti sva prazna polja. Dokument nije obavezujući bez pojedinačnog dogovora i pravnog odobrenja."}</p>
 {sections.map((s,i)=><section class="contract-section"><h2>{i+1}. {s[0]}</h2><p>{s[1]}</p><p class="note">{s[2]}</p></section>)}
 <section class="contract-section"><h2>{de?"Kontrolle und Freigabe":"Kontrola i odobrenje"}</h2><p>{de?"Bearbeitungsstand: 17.11.2026. Fach- und Rechtsprüfung ausstehend. Keine Rechtsberatung, kein öffentlich freigegebener Geschäftsvertrag.":"Verzija: 17.11.2026. Stručna i pravna provera nisu završene. Nije pravni savet niti odobren poslovni ugovor."}</p></section>
-<p class="screen-only"><button class="button" type="button" data-document-print>{de?"Entwurf drucken / als PDF speichern":"Odštampaj / sačuvaj kao PDF"}</button></p>
+<div class="screen-only document-actions"><button class="button" type="button" data-document-print>{de?"Entwurf drucken":"Odštampaj nacrt"}</button><button class="button" type="button" data-document-pdf>{de?"PDF herunterladen":"Preuzmi PDF"}</button><p role="status" data-document-pdf-status></p><img src={daniniBrandLogo} data-document-logo alt="" hidden /></div>
 </div></article>
 <style>
-.contract-doc{max-width:880px;min-width:0;overflow-wrap:anywhere;word-break:normal;color:#182b36}.contract-doc h1,.contract-doc h2,.contract-doc p{max-width:100%;overflow-wrap:anywhere}.draft-warning{padding:1rem;border:2px solid #92600e;background:#fff5d9;color:#553a10;border-radius:8px}.contract-section{margin:1.6rem 0;padding-bottom:1.2rem;border-bottom:1px solid #ccd8df}.contract-section p{line-height:1.7}.note{padding:1rem;border-left:4px solid #536e7e;background:#f1f5f6}@media print{:global(header),:global(footer),.screen-only,:global(.skip),:global([data-danini-assistant]){display:none!important}.section{padding:0!important;background:white!important}:global(body){background:white!important}.contract-doc{max-width:none;font-size:11pt;color:#182b36}.draft-warning{border:1px solid #777}.contract-section{break-inside:avoid}}
+.document-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.document-actions [role=status]{flex-basis:100%;color:#182b36}.document-actions button{background:#123b53;color:#fff;min-height:44px}.document-actions button:hover,.document-actions button:focus-visible{background:#0b2638;color:#fff}.document-actions button:focus-visible{outline:3px solid #176e80;outline-offset:3px}.contract-doc{max-width:880px;min-width:0;overflow-wrap:anywhere;word-break:normal;color:#182b36}.contract-doc h1,.contract-doc h2,.contract-doc p{max-width:100%;overflow-wrap:anywhere}.draft-warning{padding:1rem;border:2px solid #92600e;background:#fff5d9;color:#553a10;border-radius:8px}.contract-section{margin:1.6rem 0;padding-bottom:1.2rem;border-bottom:1px solid #ccd8df}.contract-section p{line-height:1.7}.note{padding:1rem;border-left:4px solid #536e7e;background:#f1f5f6}@media print{:global(header),:global(footer),.screen-only,:global(.skip),:global([data-danini-assistant]){display:none!important}.section{padding:0!important;background:white!important}:global(body){background:white!important}.contract-doc{max-width:none;font-size:11pt;color:#182b36}.draft-warning{border:1px solid #777}.contract-section{break-inside:avoid}}
 </style>
 </Base>
-<script>document.querySelector("[data-document-print]")?.addEventListener("click",()=>window.print());</script>
+<script>
+const doc = document.querySelector<HTMLElement>("[data-document-lang]");
+const download = doc?.querySelector<HTMLButtonElement>("[data-document-pdf]");
+const status = doc?.querySelector<HTMLElement>("[data-document-pdf-status]");
+doc?.querySelector("[data-document-print]")?.addEventListener("click",()=>window.print());
+if(doc && download && status){
+ download.addEventListener("click",async()=>{
+  const de=doc.dataset.documentLang==="de";
+  download.disabled=true;
+  status.textContent=de?"PDF wird erstellt…":"Pripremam PDF…";
+  try{
+   const moduleUrl="/js/danini-pdf-v1.js";
+   const {makeDaniniPdf,offerDaniniPdf}=await import(/* @vite-ignore */ moduleUrl);
+   const warning=doc.querySelector(".draft-warning")?.textContent?.trim()||"";
+   const introduction=doc.querySelector("h1 + p")?.textContent?.trim()||"";
+   const sections=[
+    {heading:warning,fields:[{label:"",value:introduction}]},
+    ...Array.from(doc.querySelectorAll(".contract-section"),section=>({
+     heading:section.querySelector("h2")?.textContent?.trim()||"",
+     fields:Array.from(section.querySelectorAll("p"),p=>({label:"",value:p.textContent?.trim()||""}))
+    }))
+   ];
+   const pdf=await makeDaniniPdf({
+    logo:doc.querySelector("[data-document-logo]"),de,sections,brand:"DANINI",
+    title:doc.querySelector("h1")?.textContent?.trim()||"DANINI",
+    disclaimer:warning
+   });
+   offerDaniniPdf(pdf,{filename:`DANINI-${doc.dataset.documentSlug}-${de?"DE":"SR"}.pdf`,status,de});
+  }catch{
+   status.textContent=de?"PDF konnte nicht erstellt werden. Drucken Sie den Entwurf oder versuchen Sie es erneut.":"PDF nije napravljen. Odštampajte nacrt ili pokušajte ponovo.";
+  }finally{download.disabled=false}
+ });
+}
+</script>

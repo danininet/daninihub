@@ -14,7 +14,7 @@ const exact=(x,keys)=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===
 export async function starterPackSandboxRoute(req,env,{store,client,config}={}){
  const u=new URL(req.url),path=u.pathname,method=req.method,P=prefix(config?.sku);
  if(!isConfigured(env)||sandboxOrigin(config)===null||env.SITE_ORIGIN!==sandboxOrigin(config)||u.origin!==sandboxOrigin(config)||!P||!path.startsWith(P)||!store||!client||
-  !staticPackage(config?.sku)||(config?.sku!==STARTER_PACK_SKU&&config.mode!=='live')||!['sandbox','live'].includes(config.mode)||config.production!==(config.mode==='live')||config.enabled!==true||config.taxApproved!==true||!checkoutVatConfigured(config))return error(404,'not_found');
+  !staticPackage(config?.sku)||!['sandbox','live'].includes(config.mode)||config.production!==(config.mode==='live')||config.enabled!==true||config.taxApproved!==true||!checkoutVatConfigured(config))return error(404,'not_found');
  try{
   if(path===P+'webhook'&&method==='POST')return await verifiedSandboxWebhook(req,store,client,config);
   if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config)||method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');

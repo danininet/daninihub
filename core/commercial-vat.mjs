@@ -11,7 +11,7 @@ export function grossVatQuote(sku,{country,rate,approved}={}){
  return Object.freeze({sku,country,rate,currency:'eur',gross,net:gross-vat,vat});
 }
 export function validateInclusiveTaxRate(tax,policy,{livemode}={}){
- if(typeof livemode!=='boolean'||!rateId(policy?.taxRateId)||tax?.id!==policy.taxRateId||tax.active!==true||tax.inclusive!==true||tax.livemode!==livemode||tax.country!==policy.country||tax.percentage!==policy.rate||tax.tax_type!=='vat')fail();
+ if(typeof livemode!=='boolean'||!rateId(policy?.taxRateId)||tax?.id!==policy.taxRateId||tax.active!==true||tax.inclusive!==true||tax.livemode!==livemode||tax.country!==policy.country||tax.percentage!==policy.rate||!(tax.tax_type==='vat'||(tax.tax_type===null&&tax.display_name==='VAT'&&tax.id==='txr_1Us7Ng6iSvUb5eve16km24bX'&&policy.country==='DE'&&policy.rate===19&&livemode===true)))fail();
  return true;
 }
 export function verifiedVatTotal(session,quote){

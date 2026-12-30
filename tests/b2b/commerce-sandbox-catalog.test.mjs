@@ -55,3 +55,33 @@ test('new inclusive TEST price opens sandbox checkout; wrong mode and exclusive 
   Object.assign(price,original);
  }
 });
+
+import qa from '../../hostinger-commerce-qa.cjs';
+import {commerceApiPath} from '../../src/lib/autocheck-sandbox-client.mjs';
+import {rfqCreditOrderState} from '../../src/lib/rfq-credit-sandbox-client.mjs';
+test('explicit canonical TEST selection keeps LIVE available and fails closed without owner gate',()=>{
+ const p='HOSTINGER_RFQ10';const canonical={production:true,hostname:'daninihub.com',origin:'https://daninihub.com'};
+ const owner='123e4567-e89b-42d3-a456-426614174000',actor='123e4567-e89b-42d3-a456-426614174001';
+ const env={...flags(p),[p+'_STRIPE_SANDBOX_ENABLED']:'true',[p+'_STRIPE_SANDBOX_APPROVED']:'true',[p+'_STRIPE_TEST_KEY']:key,[p+'_SANDBOX_AMOUNT_CENTS']:'1990',
+ HOSTINGER_COMMERCE_LIVE_ENABLED:'true',HOSTINGER_COMMERCE_PUBLIC_REGISTRATION_APPROVED:'true',HOSTINGER_COMMERCE_LEGAL_APPROVED:'true',HOSTINGER_COMMERCE_DIRECT_LIVE_APPROVED:'true',
+ [p+'_LIVE_APPROVED']:'true',[p+'_LIVE_TAX_APPROVED']:'true',[p+'_LIVE_TAX_MODE']:'manual_inclusive',[p+'_STRIPE_LIVE_ACCOUNT']:acct,[p+'_STRIPE_LIVE_PRICE']:'price_live_fixture',[p+'_STRIPE_LIVE_WEBHOOK_SECRET']:'whsec_live_fixture',[p+'_STRIPE_LIVE_KEY']:'sk_live_fixture',[p+'_LIVE_AMOUNT_CENTS']:'1990',
+ HOSTINGER_COMMERCE_QA_ON_PUBLIC_HOST:'true',HOSTINGER_COMMERCE_QA_OWNER_ID:owner,HOSTINGER_COMMERCE_QA_ACTOR_ID:actor};
+ assert.equal(rfq.stageRfqCreditConfig(env,qa.commerceRequestContext(canonical,{})).config.mode,'live');
+ const requested=qa.commerceRequestContext(canonical,{danini_qa:'1'});
+ const testConfig=rfq.stageRfqCreditConfig(env,requested);
+ assert.equal(testConfig.secret,key);assert.equal(testConfig.config.mode,'sandbox');assert.equal(testConfig.config.qaOwnerId,owner);assert.equal(testConfig.config.qaActorId,actor);
+ assert.equal(rfq.stageRfqCreditConfig({...env,HOSTINGER_COMMERCE_QA_ON_PUBLIC_HOST:'false'},requested),null);
+ assert.equal(rfq.stageRfqCreditConfig({...env,HOSTINGER_COMMERCE_QA_ACTOR_ID:owner},requested),null);
+ assert.equal(rfq.stageRfqCreditConfig(env,qa.commerceRequestContext(canonical,{danini_qa:['1']})).config.mode,'live');
+});
+test('TEST API query and current RFQ amount are carried only on canonical owner QA page',()=>{
+ const path='/api/academy/rfq-credit/config';
+ assert.equal(commerceApiPath(path,'https://daninihub.com','?danini_qa=1'),path+'?danini_qa=1');
+ assert.equal(commerceApiPath(path,'https://daninihub.com','?danini_qa=0'),path);
+ assert.equal(commerceApiPath(path,STAGING_ORIGIN,'?danini_qa=1'),path);
+ assert.equal(commerceApiPath(path,'https://autodanini.de','?danini_qa=1'),path);
+ const order={id:'123e4567-e89b-42d3-a456-426614174000',sku:'RFQ-10',mode:'sandbox',currency:'eur',status:'pending',amount:1990};
+ assert.ok(rfqCreditOrderState(order,'sandbox').checkout);
+ assert.throws(()=>rfqCreditOrderState({...order,amount:1},'sandbox'));
+ assert.throws(()=>rfqCreditOrderState({...order,mode:'live'},'sandbox'));
+});

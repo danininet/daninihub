@@ -10,7 +10,7 @@ const prefix=(s,p)=>typeof s==='string'&&s.startsWith(p)&&s.length>p.length&&s.l
 const packagePrefixes={'ACADEMY-STARTER':'HOSTINGER_STARTER_PACK','AUTO-KIT-SR':'HOSTINGER_AUTO_KIT_SR','AUTO-KIT-DE':'HOSTINGER_AUTO_KIT_DE','DPL-SR':'HOSTINGER_DPL_SR'};
 function stageStarterPackConfig(env,ctx,sku='ACADEMY-STARTER'){
  const key=packagePrefixes[sku];if(!key)return null;
- if(ctx?.production&&env.HOSTINGER_COMMERCE_LIVE_ENABLED==='true'){
+ if(ctx?.production&&env.HOSTINGER_COMMERCE_LIVE_ENABLED==='true'&&!ctx.qaRequested){
   const live=liveProductConfig(env,ctx,key,sku),privateZipPath=env[key+'_PRIVATE_ZIP'];
   if(!live||typeof privateZipPath!=='string'||!path.isAbsolute(privateZipPath))return null;
   return {...live,config:Object.freeze({...live.config,privateZipPath})};

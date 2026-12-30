@@ -4,6 +4,8 @@
 const PUBLIC='https://daninihub.com';
 const CATALOG_PRICES=require('./core/commercial-prices.json');
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+// Query mode is only a route selector; sandboxConnection still authenticates the owner.
+function commerceRequestContext(ctx,query){return ctx&&query?.danini_qa==='1'?{...ctx,qaRequested:true}:ctx;}
 function sandboxHostPolicy(env,ctx,stagingOrigin){
  if(ctx?.production===false&&ctx.origin===stagingOrigin)return {};
  const owner=env.HOSTINGER_COMMERCE_QA_OWNER_ID,actor=env.HOSTINGER_COMMERCE_QA_ACTOR_ID;
@@ -54,4 +56,4 @@ async function sandboxConnection(ctx,config,req,getConnection){
  if(rows.length!==1||rows[0].email_hash!==null)throw denial();
  return {db,pool:isolated.pool};
 }
-module.exports={sandboxHostPolicy,sandboxConnection,liveProductConfig};
+module.exports={sandboxHostPolicy,sandboxConnection,liveProductConfig,commerceRequestContext};

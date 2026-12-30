@@ -1,13 +1,13 @@
-import {catalogPrice,publicOffer} from './public-product-offer.mjs';
-import {checkoutDestination,isCommerceTestPage,commerceAccountLink} from './autocheck-sandbox-client.mjs';
+import {catalogPrice,publicOffer,APPROVED_CATALOG_PRICES} from './public-product-offer.mjs';
+import {checkoutDestination,isCommerceTestPage,commerceAccountLink,commerceApiPath} from './autocheck-sandbox-client.mjs';
 const api='/api/academy/rfq-credit/';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function rfqCreditOrderState(o,mode='sandbox'){
- if(o?.sku!=='RFQ-10'||o.mode!==mode||o.currency!=='eur'||(mode==='sandbox'?o.amount!==1234:!Number.isSafeInteger(o.amount)||o.amount<1||o.amount>100000)||!uuid.test(o.id||'')||!['pending','paid','revoked','payment_failed'].includes(o.status))throw Error('invalid_order');
+ if(o?.sku!=='RFQ-10'||o.mode!==mode||o.currency!=='eur'||(mode==='sandbox'?![1234,APPROVED_CATALOG_PRICES['RFQ-10']].includes(o.amount):!Number.isSafeInteger(o.amount)||o.amount<1||o.amount>100000)||!uuid.test(o.id||'')||!['pending','paid','revoked','payment_failed'].includes(o.status))throw Error('invalid_order');
  return {id:o.id,checkout:o.status==='pending',status:o.status};
 }
 async function request(path,body){
- const res=await fetch(api+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:body===undefined?{}:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const res=await fetch(commerceApiPath(api+path,window.location.origin,window.location.search),{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:body===undefined?{}:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
  const json=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(Error(json.error||'request_failed'),{status:res.status});return json;
 }
 export async function connectRfqCreditSandbox(root){
@@ -28,8 +28,9 @@ export async function connectRfqCreditSandbox(root){
   checkout.textContent=t('Mit Karte bezahlen','Plati karticom');
  };
  const signInNotice=()=>say(t('Melden Sie sich an oder erstellen Sie ein Konto. Danach gelangen Sie zurück zur Bestellung.','Prijavi se ili otvori nalog. Nakon toga vraćaš se na naručivanje.'));
- const saved=()=>{try{return sessionStorage.getItem('danini.rfq.credit.draft')}catch{return null}};
- const persist=v=>{pendingDraft=v;try{if(v)sessionStorage.setItem('danini.rfq.credit.draft',v);else sessionStorage.removeItem('danini.rfq.credit.draft')}catch{}};
+ const draftKey='danini.rfq.credit.'+(testPage?'sandbox':'live')+'.draft';
+ const saved=()=>{try{return sessionStorage.getItem(draftKey)}catch{return null}};
+ const persist=v=>{pendingDraft=v;try{if(v)sessionStorage.setItem(draftKey,v);else sessionStorage.removeItem(draftKey)}catch{}};
  const showBalance=n=>{if(!Number.isSafeInteger(n)||n<0)throw Error('invalid_balance');$('balance').textContent=String(n)};
  const clearOutput=()=>{output.value='';result.hidden=download.hidden=true;};
  const showOrder=o=>{current=rfqCreditOrderState(o,mode);$('order').hidden=false;$('id').textContent=o.id;$('amount').textContent=new Intl.NumberFormat(lang==='de'?'de-DE':'sr-RS',{style:'currency',currency:'EUR'}).format(o.amount/100);checkout.hidden=!current.checkout;consentRow.hidden=mode!=='live'||!current.checkout;prepare.disabled=current.checkout;if(!current.checkout)persist(null);if(current.status==='revoked')clearOutput();if(current.status==='payment_failed'){clearOutput();say(manual?t('Autorisierung aufgehoben; kein Betrag eingezogen. Ihre Bank kann die Reservierung vorübergehend anzeigen.','Autorizacija poništena; naplata nije izvršena. Banka može privremeno prikazivati rezervaciju.'):t('Zahlung fehlgeschlagen.','Uplata nije uspela.'));}};

@@ -5,7 +5,7 @@ const {sandboxHostPolicy,liveProductConfig}=require('./hostinger-commerce-qa.cjs
 const catalogPrices=require('./core/commercial-prices.json');
 const prefix=(s,p)=>typeof s==='string'&&s.startsWith(p)&&s.length>p.length&&s.length<=200;
 function stageRfqCreditConfig(env,ctx){
- if(ctx?.production&&env.HOSTINGER_COMMERCE_LIVE_ENABLED==='true')return liveProductConfig(env,ctx,'HOSTINGER_RFQ10','RFQ-10');
+ if(ctx?.production&&env.HOSTINGER_COMMERCE_LIVE_ENABLED==='true'&&!ctx.qaRequested)return liveProductConfig(env,ctx,'HOSTINGER_RFQ10','RFQ-10');
  const qa=sandboxHostPolicy(env,ctx,ORIGIN);
  if(!qa||
  env.HOSTINGER_RFQ10_STRIPE_SANDBOX_ENABLED!=='true'||env.HOSTINGER_RFQ10_STRIPE_SANDBOX_APPROVED!=='true'||

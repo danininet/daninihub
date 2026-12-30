@@ -7,7 +7,7 @@ const STAGING_ORIGIN='https://gleaming-orangered-crow-58.hostingersite.com';
 const {sandboxHostPolicy,liveProductConfig}=require('./hostinger-commerce-qa.cjs');
 const prefix=(s,p)=>typeof s==='string'&&s.startsWith(p)&&s.length>p.length&&s.length<=200;
 function stageConfig(env,ctx){
- if(ctx?.production&&env.HOSTINGER_COMMERCE_LIVE_ENABLED==='true'){
+ if(ctx?.production&&env.HOSTINGER_COMMERCE_LIVE_ENABLED==='true'&&!ctx.qaRequested){
   const live=liveProductConfig(env,ctx,'HOSTINGER_AUTOCHECK','AUTO-CHECK'),token=env.HOSTINGER_AUTOCHECK_OPENROUTER_KEY||env.OPENROUTER_API_KEY,identitySecret=env.DANINI_TURNSTILE_SECRET;
   const ready={stripeConfig:!!live,amount:live?.config.amount===2900,aiApproved:env.HOSTINGER_AUTOCHECK_AI_LIVE_APPROVED==='true',providerKeyConfigured:typeof token==='string'&&token.startsWith('sk-or-v1-')&&token.length>9,identityConfigured:typeof identitySecret==='string'&&identitySecret.length>=32};
   if(!Object.values(ready).every(Boolean)){console.warn('[autocheck-live-readiness]',JSON.stringify(ready));return null;}

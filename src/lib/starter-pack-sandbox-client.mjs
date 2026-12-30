@@ -1,6 +1,6 @@
 // The existing Stripe hosted checkout URL validator is shared. Production
 // makes no request unless the owner explicitly opens the private QA URL; server auth is mandatory.
-import {isCommerceTestPage,checkoutDestination,recentOrders,commerceAccountLink} from './autocheck-sandbox-client.mjs';
+import {isCommerceTestPage,checkoutDestination,recentOrders,commerceAccountLink,commerceApiPath} from './autocheck-sandbox-client.mjs';
 const packages={'ACADEMY-STARTER':'starter-pack','AUTO-KIT-SR':'auto-kit-sr','AUTO-KIT-DE':'auto-kit-de','DPL-SR':'digitalna-prodaja-lokacije'};
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function starterOrderState(o,mode='sandbox',sku='ACADEMY-STARTER'){
@@ -8,7 +8,7 @@ export function starterOrderState(o,mode='sandbox',sku='ACADEMY-STARTER'){
  return {id:o.id,amount:o.amount,status:o.status,download:o.status==='paid',checkout:o.status==='pending'};
 }
 async function request(API,path,body){
- const r=await fetch(API+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:body===undefined?{}:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const r=await fetch(commerceApiPath(API+path,window.location.origin,window.location.search),{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:body===undefined?{}:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
  if(!r.ok)throw Object.assign(Error('request_failed'),{status:r.status});return r.json();
 }
 export async function connectStarterPackPanel(root){
@@ -37,7 +37,7 @@ export async function connectStarterPackPanel(root){
  };
  const render=raw=>{order=starterOrderState(raw,mode,sku);orderBox.hidden=false;prepare.hidden=true;login.hidden=true;
   q('[data-order-id]').textContent=order.id;q('[data-amount]').textContent=new Intl.NumberFormat(de?'de-DE':'sr-RS',{style:'currency',currency:'EUR'}).format(order.amount/100);
-  checkout.hidden=!order.checkout;consentRow.hidden=mode!=='live'||!order.checkout;hideDownload();if(order.download){download.hidden=false;download.href=API+'orders/'+order.id+'/download';}
+  checkout.hidden=!order.checkout;consentRow.hidden=mode!=='live'||!order.checkout;hideDownload();if(order.download){download.hidden=false;download.href=commerceApiPath(API+'orders/'+order.id+'/download',window.location.origin,window.location.search);}
   say(order.status==='paid'?(mode==='live'?pick('Uplata je potvrđena. Preuzmi paket.','Zahlung bestätigt. Laden Sie das Paket herunter.'):pick('Testna uplata potvrđena. Preuzmi paket.','Testzahlung bestätigt. Laden Sie das Paket herunter.')):order.status==='payment_failed'?pick('Autorizacija poništena; naplata nije izvršena. Banka može privremeno prikazivati rezervaciju.','Autorisierung aufgehoben; kein Betrag eingezogen. Ihre Bank kann die Reservierung vorübergehend anzeigen.'):order.status==='revoked'?pick('Povraćaj sredstava je ukinuo pristup preuzimanju.','Rückerstattung hat den Download widerrufen.'):(mode==='live'?pick('Čeka se potvrda uplate.','Warten auf Zahlungsbestätigung.'):pick('Čeka se potvrda testne uplate.','Warten auf bestätigte Testzahlung.')));
  };
  const run=async fn=>{if(busy)return;busy=true;for(const b of [prepare,checkout,refresh])b.disabled=true;try{await fn()}catch(e){error(e)}finally{busy=false;for(const b of [prepare,checkout,refresh])b.disabled=false;}};

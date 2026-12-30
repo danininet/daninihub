@@ -203,7 +203,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
       }
       const request=new Request(ctx.origin+req.path,{method:req.method,headers,...(req.method==='POST'?{body:req.body}:{})});
       return sendStageResponse(res,await rfqCreditSandboxRoute(request,{...ctx.env,DANINI_DB:db},productDependencies));
-    }catch(e){if(e.code==='commerce_qa_not_found')return res.sendStatus(404);return res.status(503).json({error:'rfq_credit_unavailable'});}
+    }catch(e){if(e.code==='commerce_qa_not_found')return res.sendStatus(404);const code=typeof e?.code==='string'&&/^(?:ER_[A-Z_]+|[a-z_]{3,80}|ERR_[A-Z_]+|E[A-Z]{2,20})$/.test(e.code)?e.code:'unclassified';console.error(JSON.stringify({event:'rfq_credit_runtime_error',code,errno:Number.isSafeInteger(e?.errno)?e.errno:undefined,kind:typeof e?.name==='string'&&/^[A-Za-z]{1,30}$/.test(e.name)?e.name:'Error'}));return res.status(503).json({error:'rfq_credit_unavailable'});}
   };
   app.all(/^\/api\/academy\/rfq-credit\/(?:public-config|config|run|orders(?:\/[0-9a-f-]{36}(?:\/checkout)?)?|webhook)$/, (req,res,next)=>{
     const ctx=academyContext(env,req.hostname);

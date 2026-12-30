@@ -10,7 +10,7 @@ const de=locale==='de';
  <p class="offer-price-line"><strong data-catalog-price>{catalogPrice(locale,sku)}</strong><span>{de?'Einmalzahlung · kein Abonnement':'Jednokratno plaćanje · bez pretplate'}</span></p>
  <p data-offer-unavailable class="offer-availability" role="status">{de?'Online-Kauf derzeit nicht verfügbar. Keine Abbuchung.':'Kupovina trenutno nije dostupna. Nema naplate.'}</p>
  <div data-offer-live hidden>
-  <a class="offer-buy" href={href}>{de?'Zur Bestellung':'Naručite paket'} →</a>
+  <a class="offer-buy" href={href}>{sku==='RFQ-10'?(de?'RFQ-10 kaufen':'Kupi RFQ-10')+' · '+catalogPrice(locale,sku):(de?'Zur Bestellung':'Naručite paket')} →</a>
   <p class="offer-note">{de?'Der angezeigte Preis gilt für dieses Paket. Vor dem Bezahlen sehen Sie alle Zahlungsdetails.':'Prikazana cena važi za ovaj paket. Pre plaćanja videćete sve podatke o narudžbini.'}</p>
  </div>
 </div>

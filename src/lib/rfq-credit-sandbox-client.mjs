@@ -1,3 +1,4 @@
+import {catalogPrice,publicOffer} from './public-product-offer.mjs';
 import {checkoutDestination,isCommerceTestPage,commerceAccountLink} from './autocheck-sandbox-client.mjs';
 const api='/api/academy/rfq-credit/';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -21,11 +22,12 @@ export async function connectRfqCreditSandbox(root){
  const copyLive=()=>{
   $('live-badge').textContent=t('DIGITALES PRODUKT','DIGITALNI PROIZVOD');
   $('live-description').textContent=t('Einmalkauf: zehn zusätzliche Vorgänge. Rückfragen ohne Angebot und wiederholter Abruf verbrauchen kein weiteres Guthaben.','Jednokratna kupovina: deset dodatnih upita. Potpitanja bez ponude i ponovni prikaz ne troše dodatne kredite.');
-  login.textContent=t('Anmelden oder Konto erstellen','Prijavi se ili otvori nalog');
+  login.textContent=t('RFQ-10 kaufen','Kupi RFQ-10')+' · '+catalogPrice(lang,'RFQ-10')+' — '+t('weiter zur Anmeldung','nastavi na prijavu');
   login.href=commerceAccountLink(lang,'rfq',window.location.origin,window.location.search);
-  prepare.textContent=t('10 weitere Anfragen bestellen','Naruči 10 dodatnih upita');
+  prepare.textContent=t('RFQ-10 kaufen','Kupi RFQ-10')+' · '+catalogPrice(lang,'RFQ-10');
   checkout.textContent=t('Mit Karte bezahlen','Plati karticom');
  };
+ const signInNotice=()=>say(t('Melden Sie sich an oder erstellen Sie ein Konto. Danach gelangen Sie zurück zur Bestellung.','Prijavi se ili otvori nalog. Nakon toga vraćaš se na naručivanje.'));
  const saved=()=>{try{return sessionStorage.getItem('danini.rfq.credit.draft')}catch{return null}};
  const persist=v=>{pendingDraft=v;try{if(v)sessionStorage.setItem('danini.rfq.credit.draft',v);else sessionStorage.removeItem('danini.rfq.credit.draft')}catch{}};
  const showBalance=n=>{if(!Number.isSafeInteger(n)||n<0)throw Error('invalid_balance');$('balance').textContent=String(n)};
@@ -53,7 +55,7 @@ export async function connectRfqCreditSandbox(root){
   showBalance(r.balance);output.value=r.draft.text;result.hidden=download.hidden=false;say(r.freeClarification?t('Rückfrage: kein Guthaben verbraucht.','Potpitanja: kredit nije potrošen.'):r.duplicate?t('Vorgang bereits bearbeitet. Kein weiterer Abzug.','Upit je već obrađen. Kredit nije ponovo potrošen.'):t('Entwurf erstellt. Ein Vorgang verbraucht.','Nacrt napravljen. Potrošen jedan upit.'));
  }));
  download.addEventListener('click',()=>{if(!output.value)return;const url=URL.createObjectURL(new Blob([output.value],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=mode==='live'?'DANINI-RFQ-Entwurf.txt':'DANINI-RFQ-Entwurf-TEST.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
- try{if(!testPage){const p=await request('public-config');if(p.enabled!==true||p.mode!=='live'||p.sku!=='RFQ-10'||p.currency!=='eur')return;mode='live';copyLive();}const c=await request('config');if(c.enabled!==true||c.sku!=='RFQ-10'||c.mode!==mode)return;manual=c.paymentAuthorization==='manual'&&c.billingCountry==='DE';if(manual){$('live-description').textContent+=' '+t('Nur mit Rechnungsadresse und Kartenausgabe in Deutschland. Der Betrag wird zunächst reserviert und erst nach Prüfung eingezogen.','Samo sa adresom za račun i karticom izdatom u Nemačkoj. Iznos se rezerviše, a naplaćuje tek posle provere.');checkout.textContent=t('Karte autorisieren und bestellen','Autorizuj karticu i naruči');}root.hidden=false;controls.hidden=false;showBalance(c.balance);
+ try{if(!testPage){const p=await request('public-config');if(!publicOffer('RFQ-10',p))return;mode='live';copyLive();root.hidden=false;login.hidden=false;signInNotice();}const c=await request('config');if(c.enabled!==true||c.sku!=='RFQ-10'||c.mode!==mode)return;manual=c.paymentAuthorization==='manual'&&c.billingCountry==='DE';if(manual){$('live-description').textContent+=' '+t('Nur mit Rechnungsadresse und Kartenausgabe in Deutschland. Der Betrag wird zunächst reserviert und erst nach Prüfung eingezogen.','Samo sa adresom za račun i karticom izdatom u Nemačkoj. Iznos se rezerviše, a naplaćuje tek posle provere.');checkout.textContent=t('Karte autorisieren und bestellen','Autorizuj karticu i naruči');}root.hidden=false;login.hidden=true;controls.hidden=false;say('');showBalance(c.balance);
   const id=new URLSearchParams(location.search).get('rfq_credit_order');if(uuid.test(id||''))await read(id);await recent();
- }catch(e){if(e.status===401){root.hidden=false;login.hidden=false;}else if(root.hidden===false)say(t('Teststatus konnte nicht gelesen werden.','Status testa nije dostupan.'));}
+ }catch(e){if(e.status===401){root.hidden=false;login.hidden=false;controls.hidden=true;if(mode==='live')signInNotice();}else if(root.hidden===false)say(mode==='live'?t('Bestellstatus derzeit nicht verfügbar. Bitte erneut anmelden.','Status narudžbine trenutno nije dostupan. Prijavi se ponovo.'):t('Teststatus konnte nicht gelesen werden.','Status testa nije dostupan.'));}
 }

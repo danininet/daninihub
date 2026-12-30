@@ -525,7 +525,7 @@ if(root){
  const pilotStatus=$('pilot-login-status'),pilotRetry=$('pilot-login-retry');
  const pilotSubmit=$('login-form').querySelector('button[type="submit"]');
  const pilotCopy=de?{
-  checking:'Die geschützte Testanmeldung wird geprüft. Der kostenlose Builder bleibt ohne Konto nutzbar.',
+  checking:'Die Anmeldung wird geprüft. Der kostenlose Builder bleibt ohne Konto nutzbar.',
   unavailable:'Die Testanmeldung ist noch nicht freigeschaltet. Der Builder oben funktioniert ohne Anmeldung.',
   captcha:'Cloudflare-Sicherheitsprüfung konnte nicht geladen werden. Prüfen Sie Browser-Schutz/Blocker und versuchen Sie es erneut; der kostenlose Builder bleibt verfügbar.',
   challenge:'Cloudflare hat die Sicherheitsprüfung nicht abschließen können. Bitte erneut versuchen.',
@@ -545,8 +545,16 @@ if(root){
  };
  let pilotLoading=false,pilotReady=false,publicRegistration=false;
  const purchaseReturn=()=>{const params=new URLSearchParams(location.search),key=params.get('purchase'),paths={team:'wissen/produkte/',office:'wissen/produkte/',academy:'akademija/starter-pack/',rfq:'business/',autocheck:'auto-check/','auto-kit-sr':'wissen/produkte/auto-kit-sr/','auto-kit-de':'wissen/produkte/auto-kit-de/','digitalna-prodaja-lokacije':'wissen/produkte/digitalna-prodaja-lokacije/'},anchors={team:'team-membership',office:'office-membership',academy:'starter-pack-sandbox',rfq:'rfq-credit-sandbox',autocheck:'autocheck-sandbox','auto-kit-sr':'starter-pack-sandbox','auto-kit-de':'starter-pack-sandbox','digitalna-prodaja-lokacije':'starter-pack-sandbox'};const ownerQA=location.origin==='https://daninihub.com'&&params.get('danini_qa')==='1',stage=location.origin==='https://gleaming-orangered-crow-58.hostingersite.com';if((publicRegistration||ownerQA||stage)&&Object.hasOwn(paths,key)){location.assign('/'+(de?'de':'sr')+'/'+paths[key]+(ownerQA?'?danini_qa=1':'')+'#'+anchors[key]);return true;}return false;};
+ const accountNotice=()=>publicRegistration?(de?'Ihr DANINI-Konto ist verfügbar.':'Vaš DANINI nalog je dostupan.'):i18n.ready;
  function customerCopy(){
-  if(!publicRegistration)return;
+  if(!publicRegistration){
+   $('pilot-login-heading').textContent=de?'Kostenloses Konto für eingeladene Tester':'Besplatan nalog za pozvane test korisnike';
+   document.querySelector('.bb-login-link').textContent=de?'Zum kostenlosen Testkonto':'Prijava na besplatan test nalog';
+   $('signin').querySelector('.bb-demo-label').textContent=de?'EINGELADENER FREE-PILOT':'POZIVNI FREE PILOT';
+   const about=$('signin').querySelector('[data-pilot-access]');if(about)about.textContent=de?'Nur für ausdrücklich eingeladene Testpersonen.':'Samo za izričito pozvane test korisnike.';
+   pilotCopy.ready=de?'Anmeldung bereit. Nur ausdrücklich eingeladene E-Mail-Adressen können einen Einmalcode erhalten.':'Prijava je spremna. Samo pozvane e-mail adrese mogu primiti jednokratni kod.';
+   return;
+  }
   $('pilot-login-heading').textContent=de?'Ihr DANINI-Konto':'Vaš DANINI nalog';
   document.querySelector('.bb-login-link').textContent=de?'Zu Mein DANINI':'Otvori Moj DANINI';
   $('signin').querySelector('.bb-demo-label').textContent=de?'KUNDENKONTO':'KORISNIČKI NALOG';
@@ -576,12 +584,12 @@ if(root){
    siteKey=config.siteKey;publicRegistration=config.publicRegistration===true;customerCopy();
    const session=await api('session');
    if(session.authenticated){
-    if(purchaseReturn())return;show('signin',false);show('dashboard',true);refreshAccountProducts();await refresh();refreshTeamWorkspace();notice(i18n.ready);await resumeProjectHandoff();return;
+    if(purchaseReturn())return;show('signin',false);show('dashboard',true);refreshAccountProducts();await refresh();refreshTeamWorkspace();notice(accountNotice());await resumeProjectHandoff();return;
    }
    show('signin',true);
    try{await loadTurnstile()}
    catch(e){pilotState(pilotCopy.captcha,false,true);pilotStatus.dataset.diagnostic=String(e?.message||'turnstile_setup_error').slice(0,64);notice(pilotCopy.captcha);return}
-   pilotState(pilotCopy.ready,true,false);notice(i18n.ready);
+   pilotState(pilotCopy.ready,true,false);notice(accountNotice());
   }catch{show('signin',true);pilotState(pilotCopy.unavailable,false,true);notice(i18n.unavailable)}
   finally{pilotLoading=false}
  }
@@ -705,7 +713,7 @@ if(root){
   event.preventDefault();if(loginBusy)return;
   loginBusy=true;const button=$('verify-form').querySelector('button[type="submit"]');button.disabled=true;
   try{
-   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});if(purchaseReturn())return;show('signin',false);show('dashboard',true);refreshAccountProducts();await refresh();refreshTeamWorkspace();notice(i18n.ready);await resumeProjectHandoff();
+   await api('auth/verify','POST',{challengeId:challenge,code:$('otp').value.trim()});if(purchaseReturn())return;show('signin',false);show('dashboard',true);refreshAccountProducts();await refresh();refreshTeamWorkspace();notice(accountNotice());await resumeProjectHandoff();
   }catch(error){loginFeedback(error);$('verify-feedback').textContent=$('login-feedback').textContent}
   finally{loginBusy=false;button.disabled=false}
  });

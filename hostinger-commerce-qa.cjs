@@ -12,7 +12,9 @@ function sandboxHostPolicy(env,ctx,stagingOrigin){
 }
 function liveProductConfig(env,ctx,prefix,sku){
  if(ctx?.production!==true||ctx.hostname!=='daninihub.com'||ctx.origin!==PUBLIC||env.HOSTINGER_COMMERCE_LIVE_ENABLED!=='true'||env.HOSTINGER_COMMERCE_PUBLIC_REGISTRATION_APPROVED!=='true'||env.HOSTINGER_COMMERCE_LEGAL_APPROVED!=='true'||env[prefix+'_LIVE_APPROVED']!=='true'||env[prefix+'_LIVE_TAX_APPROVED']!=='true'||!['none','manual_inclusive'].includes(env[prefix+'_LIVE_TAX_MODE'])||!['ACADEMY-STARTER','RFQ-10','AUTO-CHECK','AUTO-KIT-SR','AUTO-KIT-DE','DPL-SR'].includes(sku))return null;
- const secret=env[prefix+'_STRIPE_LIVE_KEY'],account=env[prefix+'_STRIPE_LIVE_ACCOUNT'],priceId=env[prefix+'_STRIPE_LIVE_PRICE'],signingSecret=env[prefix+'_STRIPE_LIVE_WEBHOOK_SECRET'],raw=env[prefix+'_LIVE_AMOUNT_CENTS'],amount=Number(raw);
+ const account=env[prefix+'_STRIPE_LIVE_ACCOUNT'],priceId=env[prefix+'_STRIPE_LIVE_PRICE'],signingSecret=env[prefix+'_STRIPE_LIVE_WEBHOOK_SECRET'],raw=env[prefix+'_LIVE_AMOUNT_CENTS'],amount=Number(raw);
+ // Share the existing LIVE API credential only within the explicitly configured same merchant account. Each SKU retains its own price and webhook configuration.
+ const secret=env[prefix+'_STRIPE_LIVE_KEY']||(account&&account===env.HOSTINGER_RFQ10_STRIPE_LIVE_ACCOUNT?env.HOSTINGER_RFQ10_STRIPE_LIVE_KEY:undefined);
  const key=(value,start)=>typeof value==='string'&&value.startsWith(start)&&value.length>start.length&&value.length<=200;
  if(!key(secret,'sk_live_')||!key(account,'acct_')||!key(priceId,'price_')||!key(signingSecret,'whsec_')||!/^\d{1,6}$/.test(raw||'')||amount!==CATALOG_PRICES[sku])return null;
  const taxMode=env[prefix+'_LIVE_TAX_MODE'];

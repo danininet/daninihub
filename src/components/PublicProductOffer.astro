@@ -9,7 +9,9 @@ const names={'AUTO-CHECK':'AUTO-CHECK','RFQ-10':'RFQ-10','ACADEMY-STARTER':'Star
 ---
 <div class:list={['public-product-offer',{'compact':compact}]} data-public-product-offer data-product-sku={sku} data-locale={locale}>
  <p class="offer-price-line"><strong data-catalog-price>{catalogPrice(locale,sku)}</strong><span>{de?'Einmalzahlung · kein Abonnement':'Jednokratno plaćanje · bez pretplate'}</span></p>
- <p data-offer-unavailable class="offer-availability" role="status">{de?'Online-Kauf derzeit nicht verfügbar. Keine Abbuchung.':'Kupovina trenutno nije dostupna. Nema naplate.'}</p>
+ <p data-offer-pending class="offer-availability" role="status">{de?'Kaufverfügbarkeit wird geprüft…':'Proverava se dostupnost kupovine…'}</p>
+ <p data-offer-unavailable class="offer-availability" role="status" hidden>{de?'Online-Kauf derzeit nicht verfügbar. Keine Abbuchung.':'Kupovina trenutno nije dostupna. Nema naplate.'}</p>
+ <noscript><p class="offer-availability">{de?'Bitte aktivieren Sie JavaScript, um die Kaufverfügbarkeit zu prüfen.':'Omogućite JavaScript za proveru dostupnosti kupovine.'}</p></noscript>
  <div data-offer-live hidden>
   <a class="offer-buy" href={href}>{(de?names[sku]+' kaufen':'Kupi '+names[sku])+' · '+catalogPrice(locale,sku)} →</a>
   <p class="offer-note">{de?'Der angezeigte Preis gilt für dieses Paket. Vor dem Bezahlen sehen Sie alle Zahlungsdetails.':'Prikazana cena važi za ovaj paket. Pre plaćanja videćete sve podatke o narudžbini.'}</p>
@@ -23,19 +25,20 @@ const names={'AUTO-CHECK':'AUTO-CHECK','RFQ-10':'RFQ-10','ACADEMY-STARTER':'Star
 <script>
  import {fetchPublicOffer} from '../lib/public-product-offer.mjs';
  const loadPublicOffers=async()=>{
-  if(location.origin!=='https://daninihub.com')return;
   const roots=[...document.querySelectorAll<HTMLElement>('[data-public-product-offer]')];
   const pending=new Map();
   await Promise.all(roots.map(async root=>{
    const sku=root.dataset.productSku??'';
-   if(!pending.has(sku))pending.set(sku,fetchPublicOffer(sku));
-   const offer=await pending.get(sku);
-   if(!offer)return;
    const live=root.querySelector<HTMLElement>('[data-offer-live]');
    const unavailable=root.querySelector<HTMLElement>('[data-offer-unavailable]');
-   if(!live||!unavailable)return;
-   live.hidden=false;
-   unavailable.hidden=true;
+   const checking=root.querySelector<HTMLElement>('[data-offer-pending]');
+   if(!live||!unavailable||!checking)return;
+   if(location.origin!=='https://daninihub.com'){checking.hidden=true;unavailable.hidden=false;return;}
+   if(!pending.has(sku))pending.set(sku,fetchPublicOffer(sku).catch(()=>null));
+   const offer=await pending.get(sku);
+   checking.hidden=true;
+   live.hidden=!offer;
+   unavailable.hidden=!!offer;
   }));
  };
  void loadPublicOffers();

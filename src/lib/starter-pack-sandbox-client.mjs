@@ -4,7 +4,7 @@ import {isCommerceTestPage,checkoutDestination,recentOrders,commerceAccountLink}
 const packages={'ACADEMY-STARTER':'starter-pack','AUTO-KIT-SR':'auto-kit-sr','AUTO-KIT-DE':'auto-kit-de','DPL-SR':'digitalna-prodaja-lokacije'};
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function starterOrderState(o,mode='sandbox',sku='ACADEMY-STARTER'){
- if(!UUID.test(o?.id||'')||o.sku!==sku||o.mode!==mode||o.currency!=='eur'||!Number.isSafeInteger(o.amount)||o.amount<1||o.amount>100000||!['pending','paid','revoked'].includes(o.status))throw Error('invalid_order');
+ if(!UUID.test(o?.id||'')||o.sku!==sku||o.mode!==mode||o.currency!=='eur'||!Number.isSafeInteger(o.amount)||o.amount<1||o.amount>100000||!['pending','paid','revoked','payment_failed'].includes(o.status))throw Error('invalid_order');
  return {id:o.id,amount:o.amount,status:o.status,download:o.status==='paid',checkout:o.status==='pending'};
 }
 async function request(API,path,body){
@@ -38,7 +38,7 @@ export async function connectStarterPackPanel(root){
  const render=raw=>{order=starterOrderState(raw,mode,sku);orderBox.hidden=false;prepare.hidden=true;login.hidden=true;
   q('[data-order-id]').textContent=order.id;q('[data-amount]').textContent=new Intl.NumberFormat(de?'de-DE':'sr-RS',{style:'currency',currency:'EUR'}).format(order.amount/100);
   checkout.hidden=!order.checkout;consentRow.hidden=mode!=='live'||!order.checkout;hideDownload();if(order.download){download.hidden=false;download.href=API+'orders/'+order.id+'/download';}
-  say(order.status==='paid'?(mode==='live'?pick('Uplata je potvrđena. Preuzmi paket.','Zahlung bestätigt. Laden Sie das Paket herunter.'):pick('Testna uplata potvrđena. Preuzmi paket.','Testzahlung bestätigt. Laden Sie das Paket herunter.')):order.status==='revoked'?pick('Povraćaj sredstava je ukinuo pristup preuzimanju.','Rückerstattung hat den Download widerrufen.'):(mode==='live'?pick('Čeka se potvrda uplate.','Warten auf Zahlungsbestätigung.'):pick('Čeka se potvrda testne uplate.','Warten auf bestätigte Testzahlung.')));
+  say(order.status==='paid'?(mode==='live'?pick('Uplata je potvrđena. Preuzmi paket.','Zahlung bestätigt. Laden Sie das Paket herunter.'):pick('Testna uplata potvrđena. Preuzmi paket.','Testzahlung bestätigt. Laden Sie das Paket herunter.')):order.status==='payment_failed'?pick('Autorizacija poništena; naplata nije izvršena. Banka može privremeno prikazivati rezervaciju.','Autorisierung aufgehoben; kein Betrag eingezogen. Ihre Bank kann die Reservierung vorübergehend anzeigen.'):order.status==='revoked'?pick('Povraćaj sredstava je ukinuo pristup preuzimanju.','Rückerstattung hat den Download widerrufen.'):(mode==='live'?pick('Čeka se potvrda uplate.','Warten auf Zahlungsbestätigung.'):pick('Čeka se potvrda testne uplate.','Warten auf bestätigte Testzahlung.')));
  };
  const run=async fn=>{if(busy)return;busy=true;for(const b of [prepare,checkout,refresh])b.disabled=true;try{await fn()}catch(e){error(e)}finally{busy=false;for(const b of [prepare,checkout,refresh])b.disabled=false;}};
  const load=id=>run(async()=>render((await call('orders/'+id)).order));
@@ -46,7 +46,7 @@ export async function connectStarterPackPanel(root){
  checkout.addEventListener('click',()=>run(async()=>{if(order?.checkout){if(mode==='live'&&!consent.checked){say(pick('Potvrdi neposrednu digitalnu isporuku.','Bestätigen Sie die sofortige digitale Bereitstellung.'));return;}window.location.assign(checkoutDestination(await call('orders/'+order.id+'/checkout',mode==='live'?{immediateDeliveryConsent:true}:{}),mode));}}));
  refresh.addEventListener('click',()=>{if(order)load(order.id)});
  try{
-  if(!testPage){const p=await call('public-config');if(p.enabled!==true||p.mode!=='live'||p.sku!==sku||p.currency!=='eur')return;mode='live';copyLive();}
+  if(!testPage){const p=await call('public-config');if(p.enabled!==true||p.mode!=='live'||p.sku!==sku||p.currency!=='eur')return;mode='live';copyLive();if(p.paymentAuthorization==='manual'&&p.billingCountry==='DE'){root.querySelector('[data-live-description]').textContent+=' '+pick('Samo sa adresom za račun i karticom izdatom u Nemačkoj. Naplata tek posle provere.','Nur mit Rechnungsadresse und Kartenausgabe in Deutschland. Abbuchung erst nach Prüfung.');checkout.textContent=pick('Autorizuj karticu i naruči','Karte autorisieren und bestellen');}}
   const c=await call('config');if(c.enabled!==true||c.mode!==mode||c.sku!==sku)return;
   root.hidden=false;prepare.hidden=false;
   const id=new URLSearchParams(window.location.search).get('starter_pack_order');

@@ -25,8 +25,9 @@ function liveProductConfig(env,ctx,prefix,sku){
  // This is not a claim that a provider test was performed. All existing order,
  // VAT, card/billing country, contract and capture checks remain enforced.
  const direct=env.HOSTINGER_COMMERCE_DIRECT_LIVE_APPROVED==='true';
- if(direct&&(!manual||!['AUTO-CHECK','RFQ-10'].includes(sku)))return null;
- if(manual&&(!['AUTO-CHECK','RFQ-10'].includes(sku)||(!direct&&env[prefix+'_LIVE_DOMESTIC_CAPTURE_VERIFIED']!=='true')))return null;
+ if(direct&&!manual)return null;
+ // ZIP SKUs: owner confirmed domestic 19% inclusive for all four on 2026-12-30.
+ if(manual&&!direct&&env[prefix+'_LIVE_DOMESTIC_CAPTURE_VERIFIED']!=='true')return null;
  const vatPolicy=manual?Object.freeze({country:'DE',rate:19,taxRateId:'txr_1Us7Ng6iSvUb5eve16km24bX',approved:true,checkoutAuthorized:true}):undefined;
  return {secret,config:Object.freeze({sku,amount,mode:'live',production:true,enabled:true,liveApproved:true,taxApproved:true,taxMode,account,priceId,signingSecret,publicOrigin:PUBLIC,...(manual?{manualCapture:true,vatPolicy}:{})})};
 }

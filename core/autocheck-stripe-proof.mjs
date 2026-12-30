@@ -2,7 +2,7 @@
 // refund or result delivery here. Server supplies authorized immutable order
 // and dedicated test Stripe client; caller owns DB transaction and idempotency.
 import {checkoutVatMatches,checkoutVatQuote} from './commercial-vat.mjs';
-import {sandboxProductPolicy} from './academy-starter-pack.mjs';
+import {sandboxProductPolicy,staticPackage} from './academy-starter-pack.mjs';
 const fail=code=>{throw Object.assign(new Error(code),{code});};
 const nonempty=v=>typeof v==='string'&&v.length>0&&v.length<=200;
 const id=v=>typeof v==='string'?v:v?.id;
@@ -13,7 +13,7 @@ const metadataMatches=(m,o)=>m?.order_id===o.id&&m.owner_id===o.ownerId&&m.sku==
 export async function authorizeDomesticCapture({stripe,config,order,session,expectedContractHash}){
  const q=checkoutVatQuote(config),pi=session?.payment_intent,charge=pi?.latest_charge;
  const validId=/^pi_[A-Za-z0-9_]+$/;
- if(config.mode!=='live'||config.manualCapture!==true||!['AUTO-CHECK','RFQ-10'].includes(config.sku)||!q||
+ if(config.mode!=='live'||config.manualCapture!==true||!(['AUTO-CHECK','RFQ-10'].includes(config.sku)||staticPackage(config.sku))||!q||
     session?.id!==order.sessionId||session.livemode!==true||session.status!=='complete'||session.mode!=='payment'||
     !metadataMatches(session.metadata,order)||!metadataMatches(pi?.metadata,order)||pi?.capture_method!=='manual'||
     !validId.test(pi?.id||'')||pi.livemode!==true||pi.amount!==q.gross||pi.currency!==q.currency||

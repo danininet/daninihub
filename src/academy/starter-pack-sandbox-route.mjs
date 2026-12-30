@@ -26,7 +26,7 @@ export async function starterPackSandboxRoute(req,env,{store,client,config}={}){
   const actor=await sandboxActor(req,env,config);
   if(path===P+'config'&&method==='GET'){
    await readStarterPackZip(config.privateZipPath,config.sku);
-   return result({enabled:true,mode:config.mode,sku:config.sku,...(config.mode==='live'?{amount:config.amount,currency:'eur'}:{})});
+   return result({enabled:true,mode:config.mode,sku:config.sku,...(config.mode==='live'?{amount:config.amount,currency:'eur',...(config.manualCapture===true?{billingCountry:'DE',paymentAuthorization:'manual'}:{})}:{})});
   }
   if(path===P+'orders'&&method==='GET'){
    if(u.search)return error(400,'invalid_input');

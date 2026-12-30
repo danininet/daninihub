@@ -1,5 +1,5 @@
 import {authenticate,isConfigured} from './auth.mjs';
-import {membershipCheckoutParams,membershipPriceReady,membershipSessionUrl,completeMembershipSession,verifyMembershipPurchase,membershipCanReplace} from './membership.mjs';
+import {membershipCheckoutParams,membershipPriceReady,membershipSessionUrl,completeMembershipSession,verifyMembershipPurchase,membershipCanReplace,normalizeMembershipAddress,createMembershipTaxCustomer,verifyMembershipTaxCustomer} from './membership.mjs';
 const prefix=c=>'/api/academy/'+(c.sku==='TEAM'?'team-membership':'office-membership')+'/';
 const headers={'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff','x-robots-tag':'noindex, nofollow'};
 const result=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
@@ -67,7 +67,7 @@ export async function membershipRoute(req,env,{store,stripe,config:c}={}){
    return result({received:true});
   }
   if(req.headers.has('origin')&&req.headers.get('origin')!==c.origin)return result({error:'invalid_origin'},403);
-  if(p===PREFIX+'public-config'&&method==='GET')return await membershipPriceReady(stripe,c)?result({enabled:true,mode:'live',sku:c.sku,amount:c.amount,currency:'eur',interval:'month'}):notFound();
+  if(p===PREFIX+'public-config'&&method==='GET')return await membershipPriceReady(stripe,c)?result({enabled:true,mode:'live',sku:c.sku,amount:c.amount,currency:'eur',interval:'month',...(c.taxMode==='stripe_auto_de'?{taxMode:c.taxMode,country:'DE',...(c.sku==='TEAM'?{seats:c.seats}:{})}:{})}):notFound();
   if(method!=='GET'&&req.headers.get('origin')!==c.origin)return result({error:'invalid_origin'},403);
   const actor=await authenticate(req,env);
   if(p===PREFIX+'config'&&method==='GET'){
@@ -75,7 +75,9 @@ export async function membershipRoute(req,env,{store,stripe,config:c}={}){
    const active=await reconcile(o,store,stripe,c);const replaceable=!active&&await membershipCanReplace(stripe,c,o);return result({enabled:true,active,state:active?'active':replaceable?'replaceable':o.state,cancellable:!replaceable&&!!o.subscriptionId});
   }
   if(p===PREFIX+'checkout'&&method==='POST'){
-   const b=await body(req);if(!['de','sr'].includes(b?.language)||Object.keys(b).length!==1)return result({error:'invalid_input'},400);
+   const b=await body(req), automatic=c.taxMode==='stripe_auto_de';
+   if(!['de','sr'].includes(b?.language)||Object.keys(b).length!==(automatic?2:1))return result({error:'invalid_input'},400);
+   if(automatic)normalizeMembershipAddress(b.address);
    if(!await membershipPriceReady(stripe,c))return notFound();
    const previous=await store.read(actor.userId);
    const replaceable=previous&&await membershipCanReplace(stripe,c,previous);
@@ -84,7 +86,12 @@ export async function membershipRoute(req,env,{store,stripe,config:c}={}){
    // One checkout per local order. Do not silently mint a new session after provider idempotency expiration.
    if(!o.sessionId&&Date.now()-o.createdAt>23*3600000)return result({error:'reconciliation_required'},409);
    const contractHash=await store.prepareContract(o,b.language);
-   const s=o.sessionId?await stripe.checkout.sessions.retrieve(o.sessionId):await stripe.checkout.sessions.create(membershipCheckoutParams(c,o,b.language,contractHash),{idempotencyKey:'danini-membership:'+c.sku+':'+o.id});
+   let s;
+   if(o.sessionId){s=await stripe.checkout.sessions.retrieve(o.sessionId);if(automatic){const saved=await verifyMembershipTaxCustomer(stripe,c,o,idOf(s.customer)),input=normalizeMembershipAddress(b.address);if(['line1','city','postal_code','country'].some(k=>saved.address[k]!==input[k]))return result({error:'existing_checkout_address'},409);}}
+   else{
+    const customerId=automatic?await createMembershipTaxCustomer(stripe,c,o,b.address):undefined;
+    s=await stripe.checkout.sessions.create(membershipCheckoutParams(c,o,b.language,contractHash,customerId),{idempotencyKey:'danini-membership:'+c.sku+':'+o.id});
+   }
    if(s.metadata?.contract_snapshot!==contractHash||s.metadata?.contract_language!==b.language)return result({error:'contract_confirmation_required'},503);
    const url=membershipSessionUrl(s,c,o);await store.bindSession(o,s.id);return result({url});
   }

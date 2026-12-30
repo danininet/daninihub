@@ -25,20 +25,33 @@ export function verifiedVatTotal(session,quote){
 // an approved policy after the billing jurisdiction control has been verified.
 export function checkoutVatQuote(c){
  if(c?.taxMode==='none'||c?.taxMode===undefined)return null;
- if(c.taxMode!=='manual_inclusive'||c.vatPolicy?.checkoutAuthorized!==true||!rateId(c.vatPolicy.taxRateId))fail();
+ if(c.vatPolicy?.checkoutAuthorized!==true)fail();
+ if(c.taxMode==='stripe_auto_de'){if(!['BUS-PRO','TEAM'].includes(c.sku)||c.vatPolicy.country!=='DE'||!/^taxreg_[A-Za-z0-9_]+$/.test(c.vatPolicy.registrationId||''))fail();}
+ else if(c.taxMode!=='manual_inclusive'||!rateId(c.vatPolicy.taxRateId))fail();
  const q=grossVatQuote(c.sku,c.vatPolicy);if(q.gross!==c.amount)fail();return q;
 }
 export function checkoutVatParams(c){
  const q=checkoutVatQuote(c);
+ if(c?.taxMode==='stripe_auto_de')return {line_items:[{price:c.priceId,quantity:1}],automatic_tax:{enabled:true}};
  return {line_items:[{price:c.priceId,quantity:1,...(q?{tax_rates:[c.vatPolicy.taxRateId]}:{})}],automatic_tax:{enabled:false},...(q?{billing_address_collection:'required'}:{})};
 }
 export async function checkoutVatRateReady(stripe,c){
  const q=checkoutVatQuote(c);if(!q)return true;
+ if(c.taxMode==='stripe_auto_de'){
+  const [r,s]=await Promise.all([stripe.tax.registrations.retrieve(c.vatPolicy.registrationId),stripe.tax.settings.retrieve()]);
+  if(r?.id!==c.vatPolicy.registrationId||r.livemode!==true||r.status!=='active'||r.country!=='DE'||s?.status!=='active'||s.head_office?.address?.country!=='DE'||!['inclusive','inferred_by_currency'].includes(s.defaults?.tax_behavior))fail();
+  return true;
+ }
  return validateInclusiveTaxRate(await stripe.taxRates.retrieve(c.vatPolicy.taxRateId),c.vatPolicy,{livemode:c.mode==='live'});
 }
 export function checkoutVatMatches(s,c,{completed=false}={}){
  try{const q=checkoutVatQuote(c);
  if(!q)return s?.automatic_tax?.enabled===false&&s.total_details?.amount_tax===0;
+ if(c.taxMode==='stripe_auto_de'){
+  if(s?.automatic_tax?.enabled!==true||s.amount_total!==q.gross)return false;
+  if(completed)return s.status==='complete'&&s.payment_status==='paid'&&s.automatic_tax.status==='complete'&&s.total_details?.amount_tax===q.vat;
+  return [null,undefined,'complete','requires_location_inputs'].includes(s.automatic_tax.status)&&[null,undefined,0,q.vat].includes(s.total_details?.amount_tax);
+ }
  if(completed)return verifiedVatTotal(s,q);
  return s?.automatic_tax?.enabled===false&&s.amount_total===q.gross&&s.total_details?.amount_tax===q.vat;
  }catch{return false;}
@@ -46,13 +59,14 @@ export function checkoutVatMatches(s,c,{completed=false}={}){
 export function invoiceVatMatches(invoice,c){
  try{const q=checkoutVatQuote(c);if(!q)return true;
  const t=invoice?.total_taxes;
+ if(c.taxMode==='stripe_auto_de')return invoice.customer_address?.country===q.country&&invoice.total===q.gross&&invoice.automatic_tax?.enabled===true&&invoice.automatic_tax?.status==='complete'&&Array.isArray(t)&&t.length===1&&t[0].amount===q.vat&&t[0].tax_behavior==='inclusive'&&t[0].taxability_reason==='standard_rated';
  return invoice.customer_address?.country===q.country&&invoice.total===q.gross&&invoice.automatic_tax?.enabled===false&&Array.isArray(t)&&t.length===1&&t[0].amount===q.vat&&t[0].tax_behavior==='inclusive'&&t[0].tax_rate_details?.tax_rate===c.vatPolicy.taxRateId;
  }catch{return false;}
 }
 
 export function checkoutVatConfigured(c){
  if(c?.taxMode==='none')return true;
- try{return c?.taxMode==='manual_inclusive'&&!!checkoutVatQuote(c);}catch{return false;}
+ try{return ['manual_inclusive','stripe_auto_de'].includes(c?.taxMode)&&!!checkoutVatQuote(c);}catch{return false;}
 }
 
 // Owner-approved domestic standard rate, verified active in DANINI Stripe LIVE 2026-12-29.

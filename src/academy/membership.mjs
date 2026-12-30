@@ -26,6 +26,10 @@ export async function verifyMembershipPurchase(stripe,config,order,now=Date.now(
  const sub=await stripe.subscriptions.retrieve(subId,{expand:['items.data.price']});
  const item=sub?.items?.data?.[0],price=item?.price,invoiceId=idOf(sub?.latest_invoice);
  if(sub?.id!==subId||sub.livemode!==true||sub.status!=='active'||sub.pause_collection||sub.metadata?.owner_id!==owner||sub.metadata?.sku!==sku||sub.metadata?.order_id!==order.id||sub.items?.has_more!==false||sub.items.data.length!==1||item.quantity!==1||price?.id!==priceId||price.livemode!==true||price.currency!=='eur'||price.unit_amount!==amount||price.recurring?.interval!=='month'||price.recurring.interval_count!==1||!Number.isSafeInteger(item.current_period_end)||item.current_period_end*1000<=now||!/^in_[A-Za-z0-9_]+$/.test(invoiceId||''))fail();
+ if(config.taxMode==='stripe_auto_de'){
+  if(sub.automatic_tax?.enabled!==true||sub.metadata?.vat_country!=='DE'||sub.metadata?.vat_customer!==idOf(sub.customer))fail();
+  await verifyMembershipTaxCustomer(stripe,config,order,idOf(sub.customer));
+ }
  const invoice=await stripe.invoices.retrieve(invoiceId);
  const linked=idOf(invoice?.parent?.subscription_details?.subscription)||idOf(invoice?.subscription);
  const line=invoice?.lines?.data?.[0],linePrice=line?.pricing?.price_details?.price||idOf(line?.price);
@@ -39,18 +43,44 @@ export async function verifyMembershipPurchase(stripe,config,order,now=Date.now(
  return Object.freeze({owner_user_id:owner,sku,status:'active',currency:'eur',amount_cents:amount,subscription_id:subId,invoice_id:invoiceId,price_id:priceId,account_id:account,valid_until:item.current_period_end*1000});
 }
 
-export function membershipCheckoutParams(config,order,language,contractHash){
+export function membershipCheckoutParams(config,order,language,contractHash,customerId){
  if(config?.mode!=='live'||!skuSet.includes(config.sku)||config.amount!==prices[config.sku]||config.origin!=='https://daninihub.com'||!UUID.test(order?.ownerId||'')||!UUID.test(order?.id||'')||!['de','sr'].includes(language))fail();
- const metadata={owner_id:order.ownerId,order_id:order.id,sku:config.sku,...(contractHash?{contract_snapshot:contractHash,contract_language:language}:{})};
+ const automatic=config.taxMode==='stripe_auto_de';
+ if(automatic&&!/^cus_[A-Za-z0-9_]+$/.test(customerId||''))fail();
+ const metadata={owner_id:order.ownerId,order_id:order.id,sku:config.sku,...(automatic?{vat_customer:customerId,vat_country:'DE'}:{}),...(contractHash?{contract_snapshot:contractHash,contract_language:language}:{})};
  const page=config.origin+'/'+language+'/wissen/produkte/',anchor=config.sku==='TEAM'?'#team-membership':'#office-membership';
- return {mode:'subscription',...checkoutVatParams(config),payment_method_types:['card'],locale:language==='de'?'de':'auto',client_reference_id:order.id,metadata,subscription_data:{metadata},consent_collection:{terms_of_service:'required'},success_url:page+'?membership_order='+order.id+anchor,cancel_url:page+anchor};
+ return {mode:'subscription',...checkoutVatParams(config),...(automatic?{customer:customerId,customer_update:{address:'never',name:'auto'}}:{}),payment_method_types:['card'],locale:language==='de'?'de':'auto',client_reference_id:order.id,metadata,subscription_data:{metadata},consent_collection:{terms_of_service:'required'},success_url:page+'?membership_order='+order.id+anchor,cancel_url:page+anchor};
 }
 export async function membershipPriceReady(stripe,c){
  const [account,p]=await Promise.all([stripe.accounts.retrieveCurrent(),stripe.prices.retrieve(c.priceId)]);
  await checkoutVatRateReady(stripe,c);
  return account?.id===c.account&&account.charges_enabled===true&&p?.id===c.priceId&&p.active===true&&p.livemode===true&&p.currency==='eur'&&p.unit_amount===c.amount&&p.tax_behavior==='unspecified'&&p.type==='recurring'&&p.recurring?.interval==='month'&&p.recurring.interval_count===1&&p.metadata?.danini_sku===c.sku&&p.metadata?.environment==='live';
 }
+export function normalizeMembershipAddress(value){
+ if(!value||value.country!=='DE'||value.confirmed!==true||typeof value.postal_code!=='string'||!/^\d{5}$/.test(value.postal_code.trim()))throw Error('invalid_input');
+ const clean=x=>typeof x==='string'&&x.trim().length>=2&&x.trim().length<=100&&!/[\x00-\x1f\x7f]/.test(x)?x.trim():null;
+ const line1=clean(value.line1),city=clean(value.city);
+ if(!line1||!city)throw Error('invalid_input');
+ return {country:'DE',postal_code:value.postal_code.trim(),line1,city};
+}
+export async function verifyMembershipTaxCustomer(stripe,c,o,id){
+ if(!/^cus_[A-Za-z0-9_]+$/.test(id||''))fail();
+ const customer=await stripe.customers.retrieve(id);
+ if(customer?.id!==id||customer.deleted||customer.livemode!==true||customer.address?.country!=='DE'||customer.metadata?.owner_id!==o.ownerId||customer.metadata?.order_id!==o.id||customer.metadata?.sku!==c.sku)fail();
+ return customer;
+}
+export async function createMembershipTaxCustomer(stripe,c,o,address){
+ const normalized=normalizeMembershipAddress(address);
+ const customer=await stripe.customers.create({address:normalized,metadata:{owner_id:o.ownerId,order_id:o.id,sku:c.sku},tax:{validate_location:'immediately'}},{idempotencyKey:'danini-membership-tax-customer:'+c.sku+':'+o.id});
+ const verified=await verifyMembershipTaxCustomer(stripe,c,o,customer?.id);
+ if(['line1','city','postal_code','country'].some(k=>verified.address[k]!==normalized[k]))fail();
+ // Preview is not an invoice or charge. Refuse to expose checkout if tax or gross price differs.
+ const preview=await stripe.invoices.createPreview({customer:customer.id,automatic_tax:{enabled:true},subscription_details:{items:[{price:c.priceId,quantity:1}]}});
+ if(!invoiceVatMatches(preview,c))fail();
+ return customer.id;
+}
 function sessionMatches(s,c,o){
+ if(c.taxMode==='stripe_auto_de'&&(s?.metadata?.vat_country!=='DE'||!/^cus_[A-Za-z0-9_]+$/.test(s.metadata?.vat_customer||'')||idOf(s.customer)!==s.metadata.vat_customer))return false;
  return s?.livemode===true&&s.mode==='subscription'&&s.currency==='eur'&&s.amount_total===c.amount&&checkoutVatMatches(s,c,{completed:s.status==='complete'})&&s.metadata?.owner_id===o.ownerId&&s.metadata?.sku===c.sku&&s.metadata?.order_id===o.id&&s.client_reference_id===o.id&&/^cs_live_[A-Za-z0-9_]+$/.test(s.id||'');
 }
 export function membershipSessionUrl(s,c,o){

@@ -14,7 +14,10 @@ async function scenario(browser, language, width) {
   const session = await browser.newContext({viewport:{width,height:width<700?844:900},acceptDownloads:true});
   await session.addInitScript(() => {
     // Turnstile is specifically mocked for browser E2E; backend has separate tests.
-    window.turnstile={render:()=>1,reset:()=>{},getResponse:()=>'E2E_MOCK_TURNSTILE'};
+    // Test fixture must reproduce the explicit solved-challenge callback.
+     let options, token='';
+     const solve=()=>setTimeout(()=>{token='E2E_MOCK_TURNSTILE'; options?.callback?.(token);},25);
+     window.turnstile={render:(_target,opts)=>{options=opts;solve();return 1;},reset:()=>{token='';solve();},getResponse:()=>token};
   });
   const page = await session.newPage();
   const consoleErrors=[]; const apiCalls=[];

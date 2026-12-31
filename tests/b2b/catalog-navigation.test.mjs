@@ -48,7 +48,7 @@ test('free tool cards, original download and educational routes remain accessibl
  assert.ok(catalog.indexOf('id="available"')<catalog.indexOf('id="planned"'));
  assert.match(catalog,/U pripremi · nije u prodaji/);
  assert.match(catalog,/In Vorbereitung · nicht bestellbar/);
- const planned=catalog.slice(catalog.indexOf('<details id="planned"'),catalog.indexOf('</details>',catalog.indexOf('<details id="planned"')));
+ const planned=catalog.slice(catalog.indexOf('<section id="planned"'),catalog.indexOf('<section class="pd-next">'));
  assert.doesNotMatch(planned,/<form|<button|<input|checkout|gumroad|stripe|paypal/i);
  assert.ok(home.includes('"/"+locale+"/wissen/produkte/"'));
 });

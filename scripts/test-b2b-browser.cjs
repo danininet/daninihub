@@ -29,7 +29,12 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.equal(await noJs.locator(selector).count(),0,locale+" "+section+" must not expose a paid-service form");
         const subject=section==="business"?"DANINI%20Business%20Produktfrage":"DANINI%20-%20AUTO-CHECK";
         assert.equal(await noJs.locator('main a[href="mailto:info@daninihub.com?subject='+subject+'"]').count(),1);
-        if(section==="business"){const offer=noJs.locator('[data-product-sku="RFQ-10"]');assert.equal(await offer.count(),1);assert.equal(await offer.locator('[data-offer-live]').isVisible(),false);assert.equal(await offer.locator('[data-offer-unavailable]').isVisible(),false);assert.equal(await offer.locator('noscript .offer-availability').isVisible(),true);}
+        const sku=section==="business"?"RFQ-10":"AUTO-CHECK";
+         const offer=noJs.locator('[data-product-sku="'+sku+'"]');
+         assert.equal(await offer.count(),1);
+         assert.equal(await offer.locator('[data-offer-live]').isVisible(),false);
+         assert.equal(await offer.locator('noscript p').isVisible(),true,'No-script purchase status must explain why ordering is unavailable');
+         assert.equal(await offer.locator('a.offer-buy:visible').count(),0);
         assert.equal(new URL(noJs.url()).search,"",locale+" "+section+" must not leak fields into URL");
       }
       await noJs.close();
@@ -153,7 +158,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.ok(Math.max(...channels) < 175, locale + " supplemental copy is too pale on white: " + infoColor);
         assert.deepEqual(errors, [], locale + " browser errors");
         await page.screenshot({ path: "outputs/b2b/" + locale + "-business-" + width + ".png", fullPage: true });
-        // Product support is separate from the verified checkout.
+        // The AutoDanini pilot offers demos and manual feedback.
         const autoResponse = await page.goto(base + "auto-check/", { waitUntil: "networkidle" });
         assert.equal(autoResponse.status(), 200, locale + " AutoDanini HTTP 200");
         const auto = await page.evaluate(() => ({
@@ -173,7 +178,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.ok(await page.locator('main a[href="/auto/import/"]').count());
         assert.match(auto.demo, /DEMO/);
         assert.equal(auto.form,false,locale+" no individual AutoDanini form");
-        assert.ok(auto.fallback && auto.feedback,locale+" AutoDanini product support");
+        assert.ok(auto.fallback && auto.feedback,locale+" AutoDanini product support contact");
         await page.screenshot({ path: "outputs/b2b/" + locale + "-auto-" + width + ".png", fullPage: true });
         assert.equal(leadPosts,0,locale+" no commercial lead submitted");
         await page.unroute("**/api/lead");

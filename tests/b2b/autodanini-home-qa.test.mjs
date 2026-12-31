@@ -30,16 +30,18 @@ test('Balkan-first copy and sample deliverables are labeled fictional in DE/SR',
  assert.doesNotMatch(home,/KI-Berater und Fahrzeugprüfung/);
 });
 
-test('AutoDanini offers product support separately from protected purchase and inquiry',()=>{
+test('AutoDanini support and protected product ordering retain separate inquiry safeguards',()=>{
  const contact=readFileSync('src/components/AutoContact.astro','utf8');
  assert.doesNotMatch(home,/<AutoContact\b/);
  assert.match(home,/id="contact"/);
  assert.match(home,/mailto:info@daninihub\.com\?subject=DANINI%20-%20AUTO-CHECK/);
- assert.match(home,/Fragen zu AUTO-CHECK und Bestellungen/);
- assert.match(home,/Pitanja o AUTO-CHECK-u i narudžbinama/);
- assert.match(home,/<PublicProductOffer locale=\{locale\} sku="AUTO-CHECK" href="#autocheck-sandbox"/);
- const support=home.split('id="contact"')[1].split('</section>')[0];
- assert.doesNotMatch(support,/<form|buy\.stripe\.com|<input/);
+ assert.match(home,/Bitte senden Sie keine vertraulichen Unterlagen oder personenbezogenen Daten Dritter/);
+ assert.match(home,/Molimo vas da ne šaljete poverljiva dokumenta ni lične podatke drugih osoba/);
+ assert.match(home,/<PublicProductOffer\b[^>]*sku="AUTO-CHECK"/);
+ const offer=readFileSync('src/components/PublicProductOffer.astro','utf8');
+ assert.match(offer,/<div data-offer-live hidden>/);
+ assert.match(offer,/fetchPublicOffer\(sku\)/);
+ assert.match(offer,/live\.hidden=!offer/);
  assert.match(contact,/id="contact"/);
  assert.match(contact,/data-auto-enquiry data-locale=\{locale\}/);
  assert.match(contact,/fetch\("\/api\/lead\/status"/);

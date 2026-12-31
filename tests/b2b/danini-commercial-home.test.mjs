@@ -13,7 +13,6 @@ test('homepage presents the real Starter Pack and catalog before the free tool d
  const gate=read('src/components/PublicProductOffer.astro');
  assert.match(gate,/<div data-offer-live hidden>/);
  assert.match(gate,/live\.hidden=!offer/);
- assert.match(gate,/unavailable\.hidden=!!offer/);
  assert.doesNotMatch(s,/pomoc-baric/);
  assert.doesNotMatch(top,/buy\.stripe\.com|Jetzt kaufen|Kupi odmah/);
 });
@@ -41,8 +40,9 @@ test('buyer benefit precedes file formats and technical implementation; status r
  assert.match(catalog,/Pre nego što uložite novac, utvrdite kome je vaša ponuda potrebna/);
  assert.match(catalog,/Odgovorite nemačkom kupcu bez preuranjenog obećanja/);
  assert.match(catalog,/Dodatne planirane usluge \(nisu u prodaji\)/);
- assert.match(catalog,/In Vorbereitung · nicht bestellbar/);
+ assert.match(catalog,/Weitere geplante Leistungen \(nicht bestellbar\)/);
  assert.match(catalog,/!publishedProductIds\.has\(item\.id\)/);
+ assert.match(catalog,/<PublicProductOffer\b[^>]*sku="AUTO-CHECK"/);
  const pack=read('src/pages/[locale]/akademija/starter-pack/index.astro');
  assert.match(pack,/Rezultati koje ćete imati na kraju rada/);
  assert.match(pack,/Was Sie am Ende in der Hand haben/);

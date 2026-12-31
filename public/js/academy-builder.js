@@ -564,6 +564,9 @@ if(root){
  };
  let pilotLoading=false,pilotReady=false,publicRegistration=false;
  const purchaseReturn=()=>{const params=new URLSearchParams(location.search),key=params.get('purchase'),paths={team:'wissen/produkte/',office:'wissen/produkte/',academy:'akademija/starter-pack/',rfq:'business/',autocheck:'auto-check/','auto-kit-sr':'wissen/produkte/auto-kit-sr/','auto-kit-de':'wissen/produkte/auto-kit-de/','digitalna-prodaja-lokacije':'wissen/produkte/digitalna-prodaja-lokacije/'},anchors={team:'team-membership',office:'office-membership',academy:'starter-pack-sandbox',rfq:'rfq-credit-sandbox',autocheck:'autocheck-sandbox','auto-kit-sr':'starter-pack-sandbox','auto-kit-de':'starter-pack-sandbox','digitalna-prodaja-lokacije':'starter-pack-sandbox'};const ownerQA=location.origin==='https://daninihub.com'&&params.get('danini_qa')==='1',stage=location.origin==='https://gleaming-orangered-crow-58.hostingersite.com';if((publicRegistration||ownerQA||stage)&&Object.hasOwn(paths,key)){location.assign('/'+(de?'de':'sr')+'/'+paths[key]+(ownerQA?'?danini_qa=1':'')+'#'+anchors[key]);return true;}return false;};
+ const purchaseProducts={academy:'AI Business Starter Pack',rfq:'RFQ-10',autocheck:'AUTO-CHECK',office:'Business Office Pro',team:'DANINI Team','auto-kit-sr':'AutoDanini Kit SR','auto-kit-de':'AutoDanini Kit DE','digitalna-prodaja-lokacije':de?'Digitale Standortvermarktung':'Digitalna prodaja lokacije'};
+ const purchaseKey=new URLSearchParams(location.search).get('purchase');
+ const purchaseMode=Object.hasOwn(purchaseProducts,purchaseKey);
  const accountNotice=()=>publicRegistration?(de?'Ihr DANINI-Konto ist verfügbar.':'Vaš DANINI nalog je dostupan.'):i18n.ready;
  function customerCopy(){
   if(!publicRegistration){
@@ -587,7 +590,12 @@ if(root){
  async function initialize(){
   // Always expose an obvious invitation-only sign-in entry point.
   // Server allowlist, Turnstile and OTP protections remain mandatory.
-  show('demo',true);renderDemo();loadAiStatus();
+  if(!purchaseMode){show('demo',true);renderDemo();loadAiStatus();}
+  else{
+   const hero=document.querySelector('.bb-hero');if(hero)hero.hidden=true;
+   const heading=$('purchase-login-context');if(heading){heading.hidden=false;heading.querySelector('strong').textContent=purchaseProducts[purchaseKey];}
+   const signInLink=$('signin').querySelector('.bb-pilot-link');if(signInLink)signInLink.hidden=true;
+  }
   show('signin',true);
   pilotState(pilotCopy.checking,false,false);
   await initializePilot();
@@ -722,12 +730,14 @@ if(root){
   if(!token){pilotState(pilotCopy.tokenMissing,false,true);$('login-feedback').textContent=pilotCopy.tokenMissing;return}
   loginBusy=true;pilotSubmit.disabled=true;delete pilotStatus.dataset.diagnostic;
   $('login-feedback').textContent=de?'Anmeldecode wird angefordert…':'Zahtev za kod je u toku…';
+  let codeSent=false;
   try{
    const d=await api('auth/start','POST',{email,language:de?'de':'sr',turnstileToken:token});
-   challenge=d.challengeId;show('verify-form',true);$('login-feedback').textContent=i18n.sent;pilotStatus.textContent=i18n.sent;notice(i18n.sent);
+   challenge=d.challengeId;codeSent=true;stopLoginChallengeTimer();show('verify-form',true);$('login-feedback').textContent=i18n.sent;pilotState(i18n.sent,false,false);notice(i18n.sent);$('otp').focus();
   }catch(error){loginFeedback(error)}
-  finally{loginBusy=false;beginLoginChallenge();try{window.turnstile?.reset(turnstileId)}catch{stopLoginChallengeTimer();pilotState(pilotCopy.challenge,false,true)}}
+  finally{loginBusy=false;if(!codeSent){beginLoginChallenge();try{window.turnstile?.reset(turnstileId)}catch{stopLoginChallengeTimer();pilotState(pilotCopy.challenge,false,true)}}}
  });
+ $('otp-resend')?.addEventListener('click',async()=>{if(loginBusy)return;challenge=null;show('verify-form',false);$('otp').value='';$('verify-feedback').textContent='';$('login-feedback').textContent='';await initializePilot();});
  $('verify-form').addEventListener('submit',async event=>{
   event.preventDefault();if(loginBusy)return;
   loginBusy=true;const button=$('verify-form').querySelector('button[type="submit"]');button.disabled=true;

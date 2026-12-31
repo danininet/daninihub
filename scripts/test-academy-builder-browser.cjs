@@ -108,6 +108,10 @@ async function scenario(browser, language, width) {
   await page.locator('#verify-form button').click();
   await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(submittedOtp,1);
+  assert.equal(await page.locator('#account-products a[href$="#office-membership"]').getAttribute('href'),'/'+language+'/wissen/produkte/#office-membership');
+  assert.equal(await page.locator('#account-products a[href$="#team-membership"]').getAttribute('href'),'/'+language+'/wissen/produkte/#team-membership');
+  assert.equal(await page.locator('#account-products a[href$="#office-membership"]').isVisible(),true);
+  assert.equal(await page.locator('#account-products a[href$="#team-membership"]').isVisible(),true);
   await page.waitForFunction(()=>document.querySelectorAll('[data-account-product]').length===6);
   assert.equal(await page.locator('[data-account-product=autocheck]').getAttribute('data-mode'),'sandbox');
   assert.match(await page.locator('[data-account-product=autocheck]').innerText(),/TEST/);

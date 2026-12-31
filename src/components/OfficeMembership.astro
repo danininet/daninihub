@@ -7,7 +7,7 @@ const de=locale==='de';
 ---
 <div id={plan+"-membership"} data-office-membership data-sku={sku} data-locale={locale}>
  <p data-office-pending role="status">{de?"Bestellbarkeit wird geprüft…":"Proverava se dostupnost pretplate…"}</p>
- <p data-office-unavailable class="pd-member-unavailable" hidden>{de?'Derzeit nicht buchbar. Keine Abbuchung.':'Trenutno nije moguće ugovoriti. Nema naplate.'}</p>
+ <div data-office-unavailable class="pd-member-unavailable" hidden><p>{de?'Bestellbarkeit derzeit nicht bestätigt. Keine Abbuchung.':'Dostupnost pretplate trenutno nije potvrđena. Nema naplate.'}</p><button type="button" data-office-reload>{de?'Seite neu laden und erneut prüfen':'Osveži stranicu i proveri ponovo'}</button></div>
  <div data-office-ready hidden>
  <CommercialCheckoutInfo locale={locale} sku={sku} />
  <p data-office-status role="status" aria-live="polite"></p>

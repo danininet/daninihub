@@ -109,3 +109,28 @@ test('paid ZIP packages are bound to their own SKU, live amount and delivery ide
  }
  assert.equal(ids.size,3);
 });
+
+test('transient read failure recovers without changing price or exposing checkout on wrong data',async()=>{
+ const {fetchCommercePublicConfig,fetchPublicOfferConfig}=await import('../../src/lib/public-product-offer.mjs');
+ let count=0;
+ const result=await fetchPublicOfferConfig('RFQ-10',async()=>{count++;if(count===1)return {ok:false,status:503};return {ok:true,json:async()=>({...ready,sku:'RFQ-10',amount:1990,billingCountry:'DE',paymentAuthorization:'manual'})};});
+ assert.equal(count,2);assert.equal(result.amount,1990);assert.equal(result.paymentAuthorization,'manual');
+ count=0;assert.equal(await fetchPublicOfferConfig('RFQ-10',async()=>{count++;return {ok:true,json:async()=>({...ready,sku:'RFQ-10',amount:1})}}),null);assert.equal(count,1);
+ count=0;assert.equal(await fetchPublicOfferConfig('RFQ-10',async()=>{count++;return {ok:false,status:404}}),null);assert.equal(count,1);
+ for(const sku of ['BUS-PRO','TEAM']){
+  const {officeOffer}=await import('../../src/lib/office-membership-client.mjs');
+  count=0;const p=await fetchCommercePublicConfig('/api/academy/'+(sku==='TEAM'?'team':'office')+'-membership/public-config',data=>officeOffer(data,sku),async(_path,options)=>{assert.equal(options.credentials,'omit');assert.ok(options.signal);count++;if(count===1)throw Error('temporary connection failure');return {ok:true,json:async()=>({enabled:true,mode:'live',sku,amount:APPROVED_CATALOG_PRICES[sku],currency:'eur',interval:'month'})};});
+  assert.equal(p.sku,sku);assert.equal(count,2);
+ }
+});
+test('failed shared configuration is not permanently cached',async()=>{
+ const original=globalThis.fetch;let count=0;
+ try{
+  globalThis.fetch=async()=>{count++;return count<=2?{ok:false,status:503}:{ok:true,json:async()=>ready};};
+  const mod=await import('../../src/lib/public-product-offer.mjs?retry-cache-regression');
+  const [a,b]=await Promise.all([mod.fetchPublicOffer('ACADEMY-STARTER'),mod.fetchPublicOfferConfig('ACADEMY-STARTER')]);
+  assert.equal(a,null);assert.equal(b,null);assert.equal(count,2);
+  assert.deepEqual(await mod.fetchPublicOffer('ACADEMY-STARTER'),{sku:'ACADEMY-STARTER',amount:2400,currency:'eur'});
+  assert.equal(count,3);
+ }finally{globalThis.fetch=original;}
+});

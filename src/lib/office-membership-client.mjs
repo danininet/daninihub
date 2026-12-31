@@ -1,8 +1,10 @@
+import {fetchCommercePublicConfig} from './public-product-offer.mjs';
 const prices={'BUS-PRO':2990,'TEAM':7990};
 export function officeOffer(p,sku='BUS-PRO'){return Object.hasOwn(prices,sku)&&p?.enabled===true&&p.mode==='live'&&p.sku===sku&&p.currency==='eur'&&p.amount===prices[sku]&&p.interval==='month';}
 export function officeCheckoutUrl(data){const u=new URL(data?.url);if(u.origin!=='https://checkout.stripe.com'||u.username||u.password||!/^\/(?:c|g)\/pay\/cs_live_[A-Za-z0-9_]+$/.test(u.pathname))throw Error('invalid_checkout');return u.href;}
 export async function connectOfficeMembership(root){
  const pending=root.querySelector('[data-office-pending]'),unavailable=root.querySelector('[data-office-unavailable]');
+ root.querySelector('[data-office-reload]')?.addEventListener('click',()=>location.reload());
  const showUnavailable=()=>{if(pending)pending.hidden=true;if(unavailable)unavailable.hidden=false;};
  if(location.origin!=='https://daninihub.com'){showUnavailable();return;}
  const sku=root.dataset.sku||'BUS-PRO';if(!Object.hasOwn(prices,sku))return;const API='/api/academy/'+(sku==='TEAM'?'team':'office')+'-membership/';const de=root.dataset.locale==='de',amount=(prices[sku]/100).toFixed(2).replace('.',','),t=(de,sr)=>root.dataset.locale==='de'?de:sr,find=x=>root.querySelector('[data-office-'+x+']'),ready=find('ready'),status=find('status'),login=find('login'),checkout=find('checkout'),use=find('use'),cancel=find('cancel'),address=find('address');let automatic=false;
@@ -10,7 +12,7 @@ export async function connectOfficeMembership(root){
  async function refresh(){login.hidden=checkout.hidden=use.hidden=cancel.hidden=address.hidden=true;
  try{const c=await request('config');if(c.enabled!==true)return;if(c.active){use.hidden=cancel.hidden=false;status.textContent=t('Mitgliedschaft aktiv.','Članstvo je aktivno.');}else if(['none','pending','replaceable'].includes(c.state)){checkout.hidden=false;address.hidden=!automatic;status.textContent=t('Monatlich '+amount+' €. Nur ein aktives Abo pro Konto.','Mesečno '+amount+' €. Samo jedna aktivna pretplata po nalogu.');}else{cancel.hidden=c.cancellable!==true;status.textContent=t('Zahlung oder Zugang derzeit nicht bestätigt.','Plaćanje ili pristup trenutno nisu potvrđeni.');}}
  catch(e){if(e.status===401){login.hidden=false;status.textContent=t('Für die Bestellung anmelden.','Prijavite se za narudžbinu.');}else status.textContent=t('Zugang konnte nicht geprüft werden.','Pristup nije potvrđen.');}}
- try{const offer=await request('public-config');if(!officeOffer(offer,sku)){showUnavailable();return;}automatic=offer.taxMode==='stripe_auto_de'&&offer.country==='DE';}catch{showUnavailable();return;}
+ const offer=await fetchCommercePublicConfig(API+'public-config',payload=>officeOffer(payload,sku));if(!offer){showUnavailable();return;}automatic=offer.taxMode==='stripe_auto_de'&&offer.country==='DE';
  if(pending)pending.hidden=true;find('unavailable').hidden=true;ready.hidden=false;await refresh();
  checkout.addEventListener('click',async()=>{const data={language:de?'de':'sr'};
  if(automatic){const fields=['street','postcode','city','country-confirm'].map(find);if(fields.some(x=>!x.reportValidity()))return;data.address={country:'DE',line1:fields[0].value,postal_code:fields[1].value,city:fields[2].value,confirmed:fields[3].checked};}

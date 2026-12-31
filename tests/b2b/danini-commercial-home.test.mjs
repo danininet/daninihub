@@ -26,7 +26,7 @@ test('Starter Pack page states concrete contents and transparent order status on
  const s=read('src/pages/[locale]/akademija/starter-pack/index.astro');
  assert.match(s,/2 PDF vodiča, 2 Excel radne sveske, 2 interaktivna HTML obrasca/);
  assert.match(s,/2 PDF-Leitfäden, 2 Excel-Arbeitsmappen, 2 interaktive HTML-Arbeitsblätter/);
- assert.match(s,/28 strana, 14 po jeziku/);assert.match(s,/28 Seiten, 14 je Sprache/);assert.match(s,/sku="ACADEMY-STARTER" href="#starter-pack-sandbox"/);const gate=read('src/components/PublicProductOffer.astro');assert.match(gate,/Online-Kauf derzeit nicht verfügbar/);assert.match(gate,/Kupovina trenutno nije dostupna/);assert.match(gate,/<div data-offer-live hidden>/);assert.match(gate,/fetchPublicOffer\(sku\)/);
+ assert.match(s,/28 strana, 14 po jeziku/);assert.match(s,/28 Seiten, 14 je Sprache/);assert.match(s,/sku="ACADEMY-STARTER" href="#starter-pack-sandbox"/);const gate=read('src/components/PublicProductOffer.astro');assert.match(gate,/Bestellbarkeit derzeit nicht bestätigt/);assert.match(gate,/Dostupnost naručivanja trenutno nije potvrđena/);assert.match(gate,/<div data-offer-live hidden>/);assert.match(gate,/fetchPublicOffer\(sku\)/);
  assert.doesNotMatch(s,/Kupi odmah|Jetzt kaufen/);
 });
 

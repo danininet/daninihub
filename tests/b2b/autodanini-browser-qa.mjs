@@ -65,7 +65,15 @@ try {
     const h1=await page.locator('.auto-hero h1').textContent();
     assert.match(h1,locale==='de'?/Auto in Deutschland gefunden/:/Našao si auto u Nemačkoj/);
     assert.equal(await page.locator('#vehicle-source').count(),1);
-    const freeButton=page.locator('#auto-digital-products .button.secondary');
+    const freeButton=page.locator('#auto-digital-products a[download]');
+    const subscribe=page.locator('#auto-digital-products a[href^="https://a8e58478.sibforms.com/serve/"]');
+    const purchase=page.locator('#auto-digital-products a[href="#autocheck-purchase"]');
+    const checklist=page.locator('#auto-digital-products a[href="/'+locale+'/wissen/checkliste/"]');
+    for(const link of [subscribe,purchase,checklist]){
+      assert.equal(await link.count(),1);
+      assert.ok(await link.isVisible());
+    }
+    assert.equal(await page.locator('#autocheck-purchase').count(),1);
     assert.equal(await freeButton.count(),1);
     assert.ok(await freeButton.isVisible());
     const material=locale==='de'?'/de/materialien/7-fragen-vor-der-anzahlung.txt':'/sr/materiali/7-pitanja-pre-kapare.txt';

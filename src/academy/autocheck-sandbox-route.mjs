@@ -183,18 +183,32 @@ export async function autoCheckSandboxRoute(req,env,{store,client,config,assets}
 }
 
 const publicReady=new WeakMap();
+// Retry only non-mutating Stripe reads after explicit transport/provider failures.
+// Authentication, configuration/price mismatches and rate limits never retry.
+async function readinessRead(read){
+ try{return await read();}
+ catch(e){
+  if(e?.type!=='StripeConnectionError'&&!(e?.type==='StripeAPIError'&&Number.isInteger(e.statusCode)&&e.statusCode>=500&&e.statusCode<=599))throw e;
+  return read();
+ }
+}
 export async function commercialPublicConfig(client,c){
  if(c?.mode!=='live'||sandboxOrigin(c)!==QA_ORIGIN||c.enabled!==true)fail('not_found',404);
  const p=sandboxProductPolicy(c),cached=publicReady.get(client),cacheKey=[c.priceId,c.taxMode,c.vatPolicy?.taxRateId,c.manualCapture===true].join(':');
  if(cached&&cached.key===cacheKey&&cached.until>Date.now())return cached.promise;
  let stage='account_price';
  const promise=(async()=>{
-  const [account,price]=await Promise.all([client.accounts.retrieveCurrent(),client.prices.retrieve(c.priceId)]);
+  const [account,price]=await Promise.all([readinessRead(()=>client.accounts.retrieveCurrent()),readinessRead(()=>client.prices.retrieve(c.priceId))]);
   if(account?.id!==c.account||account.charges_enabled!==true||price?.id!==c.priceId||price.active!==true||price.livemode!==true||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==p.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==p.sku||price.metadata?.environment!=='live')fail('not_found',404);
-  stage='vat_rate'; await checkoutVatRateReady(client,c);
+  stage='vat_rate'; await readinessRead(()=>checkoutVatRateReady(client,c));
   return {enabled:true,mode:'live',sku:p.sku,amount:p.amount,amountCents:p.amount,currency:'eur',...(c.manualCapture===true?{billingCountry:'DE',paymentAuthorization:'manual'}:{})};
  })().catch(e=>{const code=typeof e?.code==='string'&&/^[A-Za-z_]{3,80}$/.test(e.code)?e.code:'unclassified';const kind=typeof e?.type==='string'&&/^[A-Za-z]{3,60}$/.test(e.type)?e.type:(typeof e?.name==='string'&&/^[A-Za-z]{3,60}$/.test(e.name)?e.name:'Error');console.error(JSON.stringify({event:'commercial_public_config_error',sku:c.sku,stage,code,kind,status:Number.isSafeInteger(e?.statusCode)?e.statusCode:undefined}));throw e;});
- publicReady.set(client,{key:cacheKey,until:Date.now()+30000,promise});
+ // Keep concurrent requests coalesced through the probe itself, including a
+ // slow retry. Cache the outcome (success or failure) for the normal 30s window.
+ const entry={key:cacheKey,until:Infinity,promise};
+ publicReady.set(client,entry);
+ const settle=()=>{entry.until=Date.now()+30000;};
+ void promise.then(settle,settle);
  return promise;
 }
 // Shared signed Stripe checkout primitives; the caller must enforce stage, origin and auth.

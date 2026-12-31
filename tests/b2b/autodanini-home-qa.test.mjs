@@ -30,13 +30,16 @@ test('Balkan-first copy and sample deliverables are labeled fictional in DE/SR',
  assert.doesNotMatch(home,/KI-Berater und Fahrzeugprüfung/);
 });
 
-test('AutoDanini pilot exposes feedback and keeps protected inquiry code available for a later release',()=>{
+test('AutoDanini offers product support separately from protected purchase and inquiry',()=>{
  const contact=readFileSync('src/components/AutoContact.astro','utf8');
  assert.doesNotMatch(home,/<AutoContact\b/);
  assert.match(home,/id="contact"/);
- assert.match(home,/mailto:info@daninihub\.com\?subject=DANINI%20-%20Pilotphase/);
- assert.match(home,/keine Aufträge für kostenpflichtige Dienstleistungen/);
- assert.match(home,/ne prihvatamo narudžbine za plaćene usluge/);
+ assert.match(home,/mailto:info@daninihub\.com\?subject=DANINI%20-%20AUTO-CHECK/);
+ assert.match(home,/Fragen zu AUTO-CHECK und Bestellungen/);
+ assert.match(home,/Pitanja o AUTO-CHECK-u i narudžbinama/);
+ assert.match(home,/<PublicProductOffer locale=\{locale\} sku="AUTO-CHECK" href="#autocheck-sandbox"/);
+ const support=home.split('id="contact"')[1].split('</section>')[0];
+ assert.doesNotMatch(support,/<form|buy\.stripe\.com|<input/);
  assert.match(contact,/id="contact"/);
  assert.match(contact,/data-auto-enquiry data-locale=\{locale\}/);
  assert.match(contact,/fetch\("\/api\/lead\/status"/);

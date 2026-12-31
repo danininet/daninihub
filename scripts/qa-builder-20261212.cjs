@@ -14,14 +14,15 @@ async function scenario(browser, language, width) {
   const session = await browser.newContext({viewport:{width,height:width<700?844:900},acceptDownloads:true});
   await session.addInitScript(() => {
     // Turnstile is specifically mocked for browser E2E; backend has separate tests.
-    let options, response='';
+    let options, response='', generation=0;
     window.turnstile={
-      render:(_selector,config)=>{options=config;response='';return 1;},
-      reset:()=>{response='';},
+      render:(_selector,config)=>{options=config;response='';generation++;return 1;},
+      reset:()=>{response='';generation++;},
       getResponse:()=>response
     };
     window.__daniniLoginChallenge={
       rendered:()=>!!options,
+      generation:()=>generation,
       ready:()=>{response='E2E_MOCK_TURNSTILE';options?.callback?.(response);},
       rejected:()=>{response='';options?.['error-callback']?.('600010');}
     };
@@ -89,8 +90,10 @@ async function scenario(browser, language, width) {
   await page.evaluate(()=>window.__daniniLoginChallenge.rejected());
   assert.equal(await page.locator('#login-form button[type="submit"]').isDisabled(),true,'Rejected challenge cannot enable OTP');
   assert.equal(await page.locator('#pilot-login-retry').isVisible(),true,'Rejected challenge offers retry');
+  const beforeRetry=await page.evaluate(()=>window.__daniniLoginChallenge.generation());
   await page.locator('#pilot-login-retry').click();
-  await page.waitForFunction(()=>document.querySelector('#pilot-login-retry')?.hidden===true);
+  await page.waitForFunction(before=>window.__daniniLoginChallenge.generation()>before,beforeRetry);
+  assert.equal(await page.locator('#login-form button[type="submit"]').isDisabled(),true,'Retry still requires verification');
   await page.evaluate(()=>window.__daniniLoginChallenge.ready());
   await page.waitForFunction(()=>document.querySelector('#login-form button[type="submit"]')?.disabled===false);
   assert.equal(await page.locator('#login-form button[type="submit"]').isDisabled(),false,'Configured sign-in button should be enabled');

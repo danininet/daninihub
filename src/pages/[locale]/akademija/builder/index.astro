@@ -47,6 +47,7 @@ const de=locale==="de";
     <h2 id="pilot-login-heading">{de?"Ihr DANINI-Konto":"Vaš DANINI nalog"}</h2>
     <a class="bb-pilot-link" href="#login-form">{de?"Zur Anmeldung":"Idi na prijavu"}</a>
   </div>
+  <p id="purchase-login-context" class="bb-purchase-context" hidden>{de?"Sie kaufen: ":"Kupujete: "}<strong></strong>. {de?"E-Mail bestätigen, danach geht es direkt zu Ihrer Bestellung.":"Potvrdite e-mail, zatim se vraćate direktno na narudžbinu."}</p>
   <p id="pilot-login-status" role="status" aria-live="polite">{de?"Die Anmeldung wird geprüft. Sie können den kostenlosen Builder auch ohne Konto nutzen.":"Proveravam prijavu. Besplatni Builder možeš koristiti i bez naloga."}</p>
   <button type="button" id="pilot-login-retry" class="bb-outline" hidden>{de?"Anmeldung erneut prüfen":"Ponovo proveri prijavu"}</button>
   <p class="bb-demo-label">{de?"DANINI-KONTO":"DANINI NALOG"}</p>
@@ -54,7 +55,7 @@ const de=locale==="de";
   <h2>{de?"Mit E-Mail anmelden":"Prijavi se preko e-maila"}</h2>
   <p>{de?"Sie erhalten einen einmaligen Code. Keine automatische Newsletter-Anmeldung.":"Dobićeš jednokratni kod. Nema automatske prijave na newsletter."}</p>
   <form id="login-form" aria-describedby="pilot-login-status"><label for="email">E-mail</label><input type="email" name="email" id="email" maxlength="254" required autocomplete="email" /><div id="turnstile"></div><button class="bb-btn" type="submit" disabled>{de?"Einmalcode senden":"Pošalji kod za prijavu"}</button><p id="login-feedback" role="status" aria-live="polite"></p></form>
-  <form id="verify-form" hidden><label for="otp">{de?"8-stelliger Einmalcode":"Jednokratni kod (8 cifara)"}</label><input id="otp" name="code" required pattern="[0-9]{8}" inputmode="numeric" autocomplete="one-time-code" maxlength="8" /><button type="submit" class="bb-btn">{de?"Anmelden":"Prijavi se"}</button><p id="verify-feedback" role="status" aria-live="polite"></p></form>
+  <form id="verify-form" hidden><label for="otp">{de?"8-stelliger Einmalcode":"Jednokratni kod (8 cifara)"}</label><input id="otp" name="code" required pattern="[0-9]{8}" inputmode="numeric" autocomplete="one-time-code" maxlength="8" /><button type="submit" class="bb-btn">{de?"Anmelden":"Prijavi se"}</button><p id="verify-feedback" role="status" aria-live="polite"></p><button class="bb-outline" type="button" id="otp-resend">{de?"Neuen Code anfordern":"Zatraži novi kod"}</button></form>
  </section>
  <section id="dashboard" hidden aria-label={de?"Mein DANINI Arbeitsbereich":"Moj DANINI radni prostor"}>
   <div class="bb-card bb-account-overview">
@@ -171,7 +172,7 @@ const de=locale==="de";
 .bb-pilot-link,.bb-login-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border:1px solid #096b69;border-radius:9px;color:#075955;font-weight:800;text-decoration:none}
 .bb-login-link{margin-left:12px;background:#fff;color:#0d5155}
 #pilot-login-status{font-size:.91rem;line-height:1.5;color:#315064}
-#pilot-login-retry[hidden]{display:none!important}
+#pilot-login-retry[hidden],#purchase-login-context[hidden],.bb-hero[hidden],.bb-pilot-link[hidden]{display:none!important}
 #login-form button[type="submit"]:disabled{background:#e4ecee;color:#34515b;border-color:#839da4;cursor:not-allowed;opacity:1}
 @media(max-width:650px){.bb-login-link{margin:12px 0 0;display:flex;width:100%}.bb-pilot-heading{align-items:stretch}}
 

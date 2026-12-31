@@ -93,8 +93,14 @@ const path=require('node:path');
        await page.locator('#catalog-areas a[href="#products-'+area+'"]').click();
        if(new URL(page.url()).hash!=='#products-'+area||!await page.locator('#products-'+area).isVisible())throw Error('Area CTA not reachable '+area);
       }
-      await page.locator('#catalog-status [data-catalog-cta="planned"]').click();
-      if(!await page.locator('#planned').evaluate(d=>d.open)||await page.locator('[data-catalog-state="planned"]:visible').count()!==15)throw Error('Planned product catalogue not revealed');
+      await page.locator('#catalog-areas [data-catalog-cta="planned"]').click();
+      if(new URL(page.url()).hash!=='#planned'||!await page.locator('#planned').evaluate(d=>d.open))throw Error('Planned product catalogue not revealed');
+      const planned=await page.locator('#planned [data-catalog-id]:visible').count();
+      if(planned!==4)throw Error('Expected four remaining planned concepts, got '+planned);
+      const offers=await page.locator('[data-product-sku]:visible').evaluateAll(els=>els.map(e=>e.dataset.productSku).sort());
+      if(offers.join(',')!==['ACADEMY-STARTER','AUTO-CHECK','AUTO-KIT-DE','AUTO-KIT-SR','DPL-SR','RFQ-10'].sort().join(','))throw Error('Six distinct product offers not visible '+offers);
+      const memberships=await page.locator('[data-office-membership]:visible').evaluateAll(els=>els.map(e=>e.dataset.sku).sort());
+      if(memberships.join(',')!=='BUS-PRO,TEAM')throw Error('Membership offers missing '+memberships);
       const results=await page.evaluate(()=>{
        const rgb=s=>(s.match(/[0-9.]+/g)||[]).map(Number);
        const mix=(fg,bg)=>{const a=fg[3]??1;return fg.slice(0,3).map((v,i)=>v*a+bg[i]*(1-a));};

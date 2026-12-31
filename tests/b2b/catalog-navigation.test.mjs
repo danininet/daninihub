@@ -63,7 +63,7 @@ test('new owner decision: commercial products have explicit DE/SR outputs and fu
  assert.equal(commercialCatalog.find(p=>p.id==='RFQ-10').units,10);
  assert.equal(commercialCatalog.find(p=>p.id==='BUILDER-PRO').group,'academy');
  assert.doesNotMatch(home,/DANINI je besplatna edukativna i demonstraciona platforma/);
- assert.match(home,/komercijalni/);assert.match(catalog,/commercialCatalog/);
+ assert.match(home,/Proizvodi i usluge/);assert.match(home,/Pogledajte sadržaj, cenu i naručivanje/);assert.match(catalog,/commercialCatalog/);
 });
 
 test('catalog places actual product and availability summary above free-tool navigation',()=>{

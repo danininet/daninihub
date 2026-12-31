@@ -9,7 +9,7 @@ export const ACCOUNT_PRODUCTS=Object.freeze([
  Object.freeze({id:'digitalna-prodaja-lokacije',sku:'DPL-SR',title:'Digitalna prodaja lokacije',path:'wissen/produkte/digitalna-prodaja-lokacije/#starter-pack-sandbox',download:'ZIP'}),
 ]);
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-const validOrder=o=>o&&UUID.test(o.id)&&['de','sr'].includes(o.language)&&['pending','paid','revoked'].includes(o.status)&&Number.isSafeInteger(o.createdAt)&&o.createdAt>=0&&o.createdAt<=8640000000000000;
+const validOrder=o=>o&&UUID.test(o.id)&&['de','sr'].includes(o.language)&&['pending','paid','revoked','payment_failed'].includes(o.status)&&Number.isSafeInteger(o.createdAt)&&o.createdAt>=0&&o.createdAt<=8640000000000000;
 export async function loadAccountProducts(api){
  return Promise.all(ACCOUNT_PRODUCTS.map(async product=>{
   try{
@@ -28,8 +28,8 @@ export async function loadAccountProducts(api){
  }));
 }
 const COPY={
- de:{unavailable:'Bestellungen konnten nicht abgerufen werden. Derzeit ist kein Zugriff bestätigt.',test:'TEST · Kein echter Kauf',live:'Bestellungen',empty:'Keine Bestellungen in diesem Bereich.',pending:'Zahlung nicht bestätigt',paid:'Zahlung bestätigt',revoked:'Erstattung / Zugriff gesperrt',credit:'Verbleibende RFQ-Guthaben',hold:'Guthaben gesperrt: Erstattung wird geprüft.',open:'Zum Produkt',download:'Herunterladen',testDownload:'Testdatei herunterladen',reference:'Referenz',latest:'Letzte 20 Bestellungen'},
- sr:{unavailable:'Narudžbine trenutno nisu učitane. Pristup nije potvrđen.',test:'TEST · Nije stvarna kupovina',live:'Narudžbine',empty:'Nema narudžbina u ovoj oblasti.',pending:'Plaćanje nije potvrđeno',paid:'Plaćanje potvrđeno',revoked:'Refundacija / pristup blokiran',credit:'Preostali RFQ krediti',hold:'Krediti su blokirani: refundacija se proverava.',open:'Idi na proizvod',download:'Preuzmi',testDownload:'Preuzmi testni fajl',reference:'Referenca',latest:'Poslednjih 20 narudžbina'}
+ de:{unavailable:'Bestellungen konnten nicht abgerufen werden. Derzeit ist kein Zugriff bestätigt.',test:'TEST · Kein echter Kauf',live:'Bestellungen',empty:'Keine Bestellungen in diesem Bereich.',pending:'Zahlung nicht bestätigt',paid:'Zahlung bestätigt',revoked:'Erstattung / Zugriff gesperrt',payment_failed:'Zahlung fehlgeschlagen',credit:'Verbleibende RFQ-Guthaben',hold:'Guthaben gesperrt: Erstattung wird geprüft.',open:'Zum Produkt',download:'Herunterladen',testDownload:'Testdatei herunterladen',reference:'Referenz',latest:'Letzte 20 Bestellungen'},
+ sr:{unavailable:'Narudžbine trenutno nisu učitane. Pristup nije potvrđen.',test:'TEST · Nije stvarna kupovina',live:'Narudžbine',empty:'Nema narudžbina u ovoj oblasti.',pending:'Plaćanje nije potvrđeno',paid:'Plaćanje potvrđeno',revoked:'Refundacija / pristup blokiran',payment_failed:'Plaćanje nije uspelo',credit:'Preostali RFQ krediti',hold:'Krediti su blokirani: refundacija se proverava.',open:'Idi na proizvod',download:'Preuzmi',testDownload:'Preuzmi testni fajl',reference:'Referenca',latest:'Poslednjih 20 narudžbina'}
 };
 export function renderAccountProducts(container,items,language){
  const t=COPY[language==='de'?'de':'sr'],doc=container.ownerDocument;

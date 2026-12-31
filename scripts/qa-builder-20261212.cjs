@@ -102,7 +102,7 @@ async function scenario(browser, language, width) {
   await page.locator('#login-form button').click();
   await page.locator('#verify-form').waitFor({state:'visible'});
   await page.locator('#otp').fill('12345678');
-  await page.locator('#verify-form button').click();
+  await page.locator('#verify-form button[type="submit"]').click();
   await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(submittedOtp,1);
   await page.locator('#project-title').fill('Moj online projekat');

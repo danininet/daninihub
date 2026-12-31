@@ -32,7 +32,7 @@ async function runNativeJob(pool,job,work,{key=null}={}){
   const age=previous?now-Number(previous.started_at):COOLDOWN;
   if(!Number.isSafeInteger(age)||age<0)throw Error('native_job_clock');
   const terminal=previous&&!['running','error'].includes(previous.status);
-  if(key&&terminal)return {status:'duplicate',idempotency_key:key,previousStatus:previous.status};
+  if(key&&terminal)return {status:'duplicate',idempotency_key:key,previousStatus:previous.status,previousRunId:previous.run_id,previousAttempt:Number(previous.attempt)};
   if(previous&&age<COOLDOWN)return {status:'cooldown'};
   // New work begins only after the previous bounded retry series finishes.
   const continuing=previous&&!terminal&&Number(previous.attempt)<MAX_ATTEMPTS;
@@ -61,4 +61,23 @@ async function runNativeJob(pool,job,work,{key=null}={}){
  }catch{return {status:'error',error:'native_job_unavailable',run_id,executionUncertain:started};}
  finally{if(acquired){try{const [[row]]=await conn.execute('SELECT RELEASE_LOCK('+LOCK+') AS released',[lockKey]);reusable=row?.released===1||row?.released==='1';}catch{}}if(reusable)conn.release();else conn.destroy();}
 }
-module.exports={runNativeJob,COOLDOWN,MAX_ATTEMPTS,LEASE_SECONDS};
+// Owner-only readback of the existing durable ledger. No mutations, no customer
+// input, idempotency keys, actor data or result text; unknown rows do not prove a run.
+async function readNativeJobEvidence(pool){
+ const names=['budget-observer',...tools],statuses=['success','error','running','blocked','denied','rejected','review'];
+ const unavailable=()=>({available:false,jobs:names.map(job=>({job,status:'unavailable'})),registeredCoreFunctions:tools.size});
+ if(!pool||typeof pool.execute!=='function')return unavailable();
+ try{
+  const jobs=[];
+  for(const job of names){
+   const [rows]=await pool.execute("SELECT run_id,attempt,started_at,finished_at,status FROM danini_native_job_runs WHERE job_name=? ORDER BY started_at DESC,run_id DESC LIMIT 1",[job]);
+   if(!Array.isArray(rows)||rows.length>1)throw Error('invalid_evidence');
+   if(rows.length===0){jobs.push({job,status:'not_recorded'});continue;}
+   const r=rows[0],attempt=Number(r.attempt),startedAt=Number(r.started_at),finishedAt=r.finished_at==null?null:Number(r.finished_at);
+   if(typeof r.run_id!=='string'||!/^[a-f0-9-]{36}$/i.test(r.run_id)||!statuses.includes(r.status)||!Number.isSafeInteger(attempt)||attempt<1||attempt>MAX_ATTEMPTS||!Number.isSafeInteger(startedAt)||startedAt<=0||(finishedAt!==null&&(!Number.isSafeInteger(finishedAt)||finishedAt<startedAt))||(r.status==='running'?finishedAt!==null:finishedAt===null))throw Error('invalid_evidence');
+   jobs.push({job,runId:r.run_id,attempt,startedAt,finishedAt,status:r.status});
+  }
+  return {available:true,jobs,registeredCoreFunctions:tools.size};
+ }catch{return unavailable();}
+}
+module.exports={runNativeJob,readNativeJobEvidence,COOLDOWN,MAX_ATTEMPTS,LEASE_SECONDS};

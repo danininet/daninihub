@@ -1,6 +1,7 @@
 'use strict';
 const {createImportOSStore}=require('./importos-store.js');
 const {financialPolicy,freeBucket}=require('./hostinger-ai-provider.cjs');
+const {readNativeJobEvidence}=require('./hostinger-native-job.cjs');
 function integer(v){const n=typeof v==='string'&&/^\d+$/.test(v)?Number(v):v;if(!Number.isSafeInteger(n)||n<0)throw Error('invalid_finance_record');return n;}
 function period(used,limit,guard){
  if(!guard||!Number.isSafeInteger(limit)||limit<=0||used===null)return {reservedMicroEur:used,limitMicroEur:limit??null,state:'unavailable'};
@@ -37,7 +38,8 @@ async function readFinance(pool,env,now=new Date()){
   providerTokenConfigured: typeof env.HOSTINGER_WORKERS_AI_TOKEN === 'string' && !!env.HOSTINGER_WORKERS_AI_TOKEN.trim(),
   turnstileConfigured: !!env.DANINI_TURNSTILE_SITEKEY && !!env.DANINI_TURNSTILE_SECRET
  };
- return {guardEnabled:guard,daily,monthly,sandbox,alerts,asOf:date,actualProviderCost:null,aiConfiguration,freeRequests};
+ const nativeOperations=await readNativeJobEvidence(pool);
+ return {guardEnabled:guard,daily,monthly,sandbox,alerts,asOf:date,actualProviderCost:null,aiConfiguration,freeRequests,nativeOperations};
 }
 function createOwnerFinance({env=process.env,loadCore=()=>require('./hostinger-gmail-core.cjs'),poolFactory}={}){
  let pool;

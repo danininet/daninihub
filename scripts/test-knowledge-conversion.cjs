@@ -114,12 +114,17 @@ for(const lang of ['de','sr']){
   }
   assert.ok(products.includes('id="available"')&&products.includes('id="planned"'));
   for(const name of ['academy','auto','business'])assert.ok(products.includes('/images/danini-editorial/'+name+'.webp'));
-  assert.equal((products.match(/data-catalog-state="planned"/g)||[]).length,15,'planned catalog count '+lang);
-  assert.equal(new Set([...products.matchAll(/data-catalog-id="([^"]+)"/g)].map(m=>m[1])).size,15);
+  const toolIds=['AUTO-DOSSIER','AUTO-IMPORT','TENDER','DIGI-CHECK'];
+  const plannedIds=['COMM-DOSSIER','MACHINE-DOSSIER','BUILDER-PRO','SETUP'];
+  const published={'AUTO-KIT-SR':'data-product-sku="AUTO-KIT-SR"','AUTO-KIT-DE':'data-product-sku="AUTO-KIT-DE"','AUTO-CHECK':'data-product-sku="AUTO-CHECK"','RFQ-10':'data-product-sku="RFQ-10"','BUS-PRO':'id="office-membership"','TEAM':'id="team-membership"','PARTNER-PRO':'href="/'+lang+'/wissen/partner/"'};
+  const exposed=[...products.matchAll(/data-catalog-id="([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(exposed.sort(),[...toolIds,...plannedIds].sort(),'nonduplicated tool and planned catalog IDs '+lang);
+  for(const [id,marker] of Object.entries(published))assert.ok(products.includes(marker),'published concept lacks actual destination '+id+' '+lang);
+  for(const sku of ['ACADEMY-STARTER','DPL-SR'])assert.ok(products.includes('data-product-sku="'+sku+'"'),'additional actual package '+sku);
   assert.ok(products.includes(lang==='de'?'In Vorbereitung · nicht bestellbar':'U pripremi · nije u prodaji'));
   assert.ok(builder.includes('id="account"')&&builder.includes('href="#account"'));
   assert.ok(builder.indexOf('id="account"')<builder.indexOf('id="signin"'));
-  console.log('PASS '+lang+' catalog navigation, free tools, 15 planned concepts, stable account anchor');
+  console.log('PASS '+lang+' catalog navigation, 15 concepts across distinct actual destinations, stable account anchor');
 }
 
 // Commercial intent: real free products are shown before collapsed unreleased ideas.
@@ -131,7 +136,7 @@ for(const lang of ['de','sr']){
  assert.equal(new Set(ids).size,11);
  assert.ok(html.indexOf('id="working-products"')<html.indexOf('data-free-product='));
  assert.equal((html.match(/data-working-preview="true"/g)||[]).length,4);
- assert.equal((html.match(/data-working-preview="false"/g)||[]).length,11);
+ assert.equal((html.match(/data-working-preview="false"/g)||[]).length,4);
  assert.match(html,/<details[^>]*id="planned"/);
  const liveHome=read(lang+'/index.html');
  assert.ok(liveHome.includes('href="/'+lang+'/wissen/produkte/#digital-products"'),'Home should link directly to real products');
@@ -142,11 +147,11 @@ for(const lang of ['de','sr']){
  }
  for(const href of ['/'+lang+'/auto-check/#vehicle-categories','/'+lang+'/wissen/checkliste/#seller-message','/'+lang+'/business/#business-check','/'+lang+'/business/#offer-draft','/'+lang+'/business/#tender-quick-audit','/'+lang+'/wissen/dokumente/'])assert.ok(html.includes('href="'+href+'"'),'Missing direct tool '+href);
 }
-console.log('PASS 22 available product presentations and distinct planned concepts');
+console.log('PASS distinct free tools, published product offers and unreleased concepts');
 for(const lang of ['de','sr']){
  const html=read(lang+'/wissen/produkte/index.html');
  assert.doesNotMatch(html,/<details[^>]*\bopen\b[^>]*id="planned"/);
- const cards=[...html.matchAll(/<article[^>]*data-catalog-id="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];assert.equal(cards.length,15);
+ const cards=[...html.matchAll(/<article[^>]*data-catalog-id="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];assert.equal(cards.length,8);
  for(const [,id,card] of cards){
   assert.ok(card.includes('pd-commercial-result'),'missing product result '+id);
   const href=card.match(/href="(\/[^"#]+)(?:#([^"]+))?"/);assert.ok(href,'missing preview '+id);
@@ -162,7 +167,7 @@ for(const lang of ['de','sr']){
   }
  }
 }
-console.log('PASS all 30 product preview destinations and declared anchors');
+console.log('PASS all 16 unreleased/working tool preview destinations and declared anchors');
 
 for(const lang of ['de','sr']){
  const route='/'+lang+'/akademija/starter-pack/';

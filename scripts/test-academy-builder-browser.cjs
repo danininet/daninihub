@@ -108,7 +108,7 @@ async function scenario(browser, language, width) {
   assert.equal(await page.locator('#otp-resend').isVisible(),true,'User can explicitly request a new code');
   assert.ok((await page.locator('#pilot-login-status').innerText()).includes(language==='de'?'E-Mails':'e-mail'));
   await page.locator('#otp').fill('12345678');
-  await page.locator('#verify-form button').click();
+  await page.locator('#verify-form button[type="submit"]').click();
   await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(submittedOtp,1);
   assert.equal(await page.locator('#account-products a[href$="#office-membership"]').getAttribute('href'),'/'+language+'/wissen/produkte/#office-membership');
@@ -185,7 +185,7 @@ async function scenario(browser, language, width) {
   await page.locator('#login-form button').click();
   await page.locator('#verify-form').waitFor({state:'visible'});
   await page.locator('#otp').fill('12345678');
-  await page.locator('#verify-form button').click();
+  await page.locator('#verify-form button[type="submit"]').click();
   await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#project-list button').count(),1);
   await page.locator('#project-list button').click();

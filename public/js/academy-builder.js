@@ -493,19 +493,33 @@ if(root){
  $('team-own-project').onchange=()=>{ $('team-code-output').value='';$('team-invite-code').hidden=true;teamAction(teamMembers)};
  $('team-accept').onsubmit=e=>{e.preventDefault();teamAction(async g=>{await api('team/accept','POST',{token:$('team-token').value.trim()});if(teamCurrent(g))await refreshTeamWorkspace()})};
  $('team-invite').onsubmit=e=>{e.preventDefault();teamAction(async g=>{const pid=$('team-own-project').value;const r=await api('team/projects/'+pid+'/invite','POST',{role:$('team-role').value});if(teamCurrent(g)&&$('team-own-project').value===pid){$('team-code-output').value=r.token;$('team-invite-code').hidden=false;$('team-status').textContent=tmsg('Einladung erstellt.','Pozivnica je kreirana.')}})};
+ let loginChallengeTimer=null;
+ function stopLoginChallengeTimer(){
+  if(loginChallengeTimer!==null){clearTimeout(loginChallengeTimer);loginChallengeTimer=null}
+ }
+ function beginLoginChallenge(){
+  stopLoginChallengeTimer();pilotState(pilotCopy.pending,false,false);
+  loginChallengeTimer=setTimeout(()=>{
+   loginChallengeTimer=null;
+   if(!pilotReady&&!loginBusy){pilotState(pilotCopy.timeout,false,true)}
+  },20000);
+ }
  async function loadTurnstile(){
   const widget=await ensureTurnstile();
-  pilotState(pilotCopy.pending,false,false);
-  if(turnstileId!==null){widget.reset(turnstileId);return}
-  turnstileId=widget.render('#turnstile',{sitekey:siteKey,action:'academy-login',language:de?'de':'sr',theme:'auto',
-   callback:token=>{if(token){delete pilotStatus.dataset.diagnostic;pilotState(pilotCopy.ready,true,false);}},
-   'expired-callback':()=>pilotState(pilotCopy.expired,false,true),
-   'error-callback':code=>{
-    pilotState(pilotCopy.challenge,false,true);
-    pilotStatus.dataset.diagnostic=String(code||'unknown').slice(0,64);
-   },
-   'timeout-callback':()=>pilotState(pilotCopy.expired,false,true)
-  });
+  beginLoginChallenge();
+  try{
+   if(turnstileId!==null){widget.reset(turnstileId);return}
+   turnstileId=widget.render('#turnstile',{sitekey:siteKey,action:'academy-login',language:de?'de':'sr',theme:'auto',
+    callback:token=>{if(token){stopLoginChallengeTimer();delete pilotStatus.dataset.diagnostic;pilotState(pilotCopy.ready,true,false);}},
+    'expired-callback':()=>{stopLoginChallengeTimer();pilotState(pilotCopy.expired,false,true)},
+    'error-callback':code=>{
+     stopLoginChallengeTimer();pilotState(pilotCopy.challenge,false,true);
+     pilotStatus.dataset.diagnostic=String(code||'unknown').slice(0,64);
+     return true;
+    },
+    'timeout-callback':()=>{stopLoginChallengeTimer();pilotState(pilotCopy.expired,false,true)}
+   });
+  }catch(e){stopLoginChallengeTimer();throw e}
  }
  // Carry only a short-lived project pointer across the two same-origin Builder pages.
  // The target resolves it through the authenticated projects API, never through the URL.
@@ -535,7 +549,8 @@ if(root){
   expired:'Die Sicherheitsprüfung ist abgelaufen. Bitte erneut prüfen.',
   tokenMissing:'Bitte die Cloudflare-Sicherheitsprüfung zuerst abschließen.',
   ready:'Anmeldung bereit. Nur ausdrücklich eingeladene E-Mail-Adressen können einen Einmalcode erhalten.',
-  pending:'Bitte warten, bis die Sicherheitsprüfung geladen ist.'
+  timeout:'Die Sicherheitsprüfung hat noch keine Antwort geliefert. Bitte erneut prüfen.',
+   pending:'Bitte schließen Sie die Sicherheitsprüfung ab.'
  }:{
   checking:'Proveravam prijavu. Besplatni Builder iznad radi i bez naloga.',
   unavailable:'Test prijava još nije dostupna. Besplatni Builder iznad radi bez naloga.',
@@ -544,7 +559,8 @@ if(root){
   expired:'Bezbednosna provera je istekla. Uradi je ponovo.',
   tokenMissing:'Prvo završi Cloudflare bezbednosnu proveru.',
   ready:'Prijava je spremna. Samo pozvane e-mail adrese mogu primiti jednokratni kod.',
-  pending:'Sačekaj da se učita bezbednosna provera.'
+  timeout:'Bezbednosna provera još nije odgovorila. Pokušajte ponovo.',
+   pending:'Završite bezbednosnu proveru ispod.'
  };
  let pilotLoading=false,pilotReady=false,publicRegistration=false;
  const purchaseReturn=()=>{const params=new URLSearchParams(location.search),key=params.get('purchase'),paths={team:'wissen/produkte/',office:'wissen/produkte/',academy:'akademija/starter-pack/',rfq:'business/',autocheck:'auto-check/','auto-kit-sr':'wissen/produkte/auto-kit-sr/','auto-kit-de':'wissen/produkte/auto-kit-de/','digitalna-prodaja-lokacije':'wissen/produkte/digitalna-prodaja-lokacije/'},anchors={team:'team-membership',office:'office-membership',academy:'starter-pack-sandbox',rfq:'rfq-credit-sandbox',autocheck:'autocheck-sandbox','auto-kit-sr':'starter-pack-sandbox','auto-kit-de':'starter-pack-sandbox','digitalna-prodaja-lokacije':'starter-pack-sandbox'};const ownerQA=location.origin==='https://daninihub.com'&&params.get('danini_qa')==='1',stage=location.origin==='https://gleaming-orangered-crow-58.hostingersite.com';if((publicRegistration||ownerQA||stage)&&Object.hasOwn(paths,key)){location.assign('/'+(de?'de':'sr')+'/'+paths[key]+(ownerQA?'?danini_qa=1':'')+'#'+anchors[key]);return true;}return false;};
@@ -710,7 +726,7 @@ if(root){
    const d=await api('auth/start','POST',{email,language:de?'de':'sr',turnstileToken:token});
    challenge=d.challengeId;show('verify-form',true);$('login-feedback').textContent=i18n.sent;pilotStatus.textContent=i18n.sent;notice(i18n.sent);
   }catch(error){loginFeedback(error)}
-  finally{loginBusy=false;pilotState(pilotCopy.pending,false,false);window.turnstile?.reset(turnstileId)}
+  finally{loginBusy=false;beginLoginChallenge();try{window.turnstile?.reset(turnstileId)}catch{stopLoginChallengeTimer();pilotState(pilotCopy.challenge,false,true)}}
  });
  $('verify-form').addEventListener('submit',async event=>{
   event.preventDefault();if(loginBusy)return;

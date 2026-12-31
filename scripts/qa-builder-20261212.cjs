@@ -14,10 +14,18 @@ async function scenario(browser, language, width) {
   const session = await browser.newContext({viewport:{width,height:width<700?844:900},acceptDownloads:true});
   await session.addInitScript(() => {
     // Turnstile is specifically mocked for browser E2E; backend has separate tests.
-    // Test fixture must reproduce the explicit solved-challenge callback.
-     let options, token='';
-     const solve=()=>setTimeout(()=>{token='E2E_MOCK_TURNSTILE'; options?.callback?.(token);},25);
-     window.turnstile={render:(_target,opts)=>{options=opts;solve();return 1;},reset:()=>{token='';solve();},getResponse:()=>token};
+    let options, response='', generation=0;
+    window.turnstile={
+      render:(_selector,config)=>{options=config;response='';generation++;return 1;},
+      reset:()=>{response='';generation++;},
+      getResponse:()=>response
+    };
+    window.__daniniLoginChallenge={
+      rendered:()=>!!options,
+      generation:()=>generation,
+      ready:()=>{response='E2E_MOCK_TURNSTILE';options?.callback?.(response);},
+      rejected:()=>{response='';options?.['error-callback']?.('600010');}
+    };
   });
   const page = await session.newPage();
   const consoleErrors=[]; const apiCalls=[];
@@ -77,6 +85,16 @@ async function scenario(browser, language, width) {
     throw e;
   }
   assert.equal(await page.locator('#demo').isVisible(),true,'Free Builder remains visible with pilot login');
+  await page.waitForFunction(()=>window.__daniniLoginChallenge?.rendered());
+  assert.equal(await page.locator('#login-form button[type="submit"]').isDisabled(),true,'No OTP before challenge success');
+  await page.evaluate(()=>window.__daniniLoginChallenge.rejected());
+  assert.equal(await page.locator('#login-form button[type="submit"]').isDisabled(),true,'Rejected challenge cannot enable OTP');
+  assert.equal(await page.locator('#pilot-login-retry').isVisible(),true,'Rejected challenge offers retry');
+  const beforeRetry=await page.evaluate(()=>window.__daniniLoginChallenge.generation());
+  await page.locator('#pilot-login-retry').click();
+  await page.waitForFunction(before=>window.__daniniLoginChallenge.generation()>before,beforeRetry);
+  assert.equal(await page.locator('#login-form button[type="submit"]').isDisabled(),true,'Retry still requires verification');
+  await page.evaluate(()=>window.__daniniLoginChallenge.ready());
   await page.waitForFunction(()=>document.querySelector('#login-form button[type="submit"]')?.disabled===false);
   assert.equal(await page.locator('#login-form button[type="submit"]').isDisabled(),false,'Configured sign-in button should be enabled');
   assert.ok((await page.locator('#pilot-login-status').innerText()).includes(language==='de'?'bereit':'spremna'));

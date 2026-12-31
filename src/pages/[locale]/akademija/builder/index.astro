@@ -53,7 +53,7 @@ const de=locale==="de";
   <p data-pilot-access>{de?"Die Verfügbarkeit der Anmeldung wird geprüft. Der kostenlose Builder bleibt ohne Konto nutzbar.":"Proveravamo dostupnost prijave. Besplatni Builder ostaje dostupan bez naloga."}</p>
   <h2>{de?"Mit E-Mail anmelden":"Prijavi se preko e-maila"}</h2>
   <p>{de?"Sie erhalten einen einmaligen Code. Keine automatische Newsletter-Anmeldung.":"Dobićeš jednokratni kod. Nema automatske prijave na newsletter."}</p>
-  <form id="login-form" aria-describedby="pilot-login-status"><label for="email">E-mail</label><input type="email" name="email" id="email" maxlength="254" required autocomplete="email" /><div id="turnstile"></div><button class="bb-btn" type="submit">{de?"Einmalcode senden":"Pošalji kod za prijavu"}</button><p id="login-feedback" role="status" aria-live="polite"></p></form>
+  <form id="login-form" aria-describedby="pilot-login-status"><label for="email">E-mail</label><input type="email" name="email" id="email" maxlength="254" required autocomplete="email" /><div id="turnstile"></div><button class="bb-btn" type="submit" disabled>{de?"Einmalcode senden":"Pošalji kod za prijavu"}</button><p id="login-feedback" role="status" aria-live="polite"></p></form>
   <form id="verify-form" hidden><label for="otp">{de?"8-stelliger Einmalcode":"Jednokratni kod (8 cifara)"}</label><input id="otp" name="code" required pattern="[0-9]{8}" inputmode="numeric" autocomplete="one-time-code" maxlength="8" /><button type="submit" class="bb-btn">{de?"Anmelden":"Prijavi se"}</button><p id="verify-feedback" role="status" aria-live="polite"></p></form>
  </section>
  <section id="dashboard" hidden aria-label={de?"Mein DANINI Arbeitsbereich":"Moj DANINI radni prostor"}>
@@ -172,6 +172,7 @@ const de=locale==="de";
 .bb-login-link{margin-left:12px;background:#fff;color:#0d5155}
 #pilot-login-status{font-size:.91rem;line-height:1.5;color:#315064}
 #pilot-login-retry[hidden]{display:none!important}
+#login-form button[type="submit"]:disabled{background:#e4ecee;color:#34515b;border-color:#839da4;cursor:not-allowed;opacity:1}
 @media(max-width:650px){.bb-login-link{margin:12px 0 0;display:flex;width:100%}.bb-pilot-heading{align-items:stretch}}
 
 @media(max-width:760px){.bb-dashboard-cards{grid-template-columns:1fr}}

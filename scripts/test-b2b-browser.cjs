@@ -27,9 +27,9 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         const target="http://127.0.0.1:4321/"+locale+"/"+section+"/";
         await noJs.goto(target,{waitUntil:"domcontentloaded"});
         assert.equal(await noJs.locator(selector).count(),0,locale+" "+section+" must not expose a paid-service form");
-        const subject=section==="business"?"DANINI%20Business%20Produktfrage":"DANINI%20-%20Pilotphase";
+        const subject=section==="business"?"DANINI%20Business%20Produktfrage":"DANINI%20-%20AUTO-CHECK";
         assert.equal(await noJs.locator('main a[href="mailto:info@daninihub.com?subject='+subject+'"]').count(),1);
-        if(section==="business"){const offer=noJs.locator('[data-product-sku="RFQ-10"]');assert.equal(await offer.count(),1);assert.equal(await offer.locator('[data-offer-live]').isVisible(),false);assert.equal(await offer.locator('[data-offer-unavailable]').isVisible(),true);}
+        if(section==="business"){const offer=noJs.locator('[data-product-sku="RFQ-10"]');assert.equal(await offer.count(),1);assert.equal(await offer.locator('[data-offer-live]').isVisible(),false);assert.equal(await offer.locator('[data-offer-unavailable]').isVisible(),false);assert.equal(await offer.locator('noscript .offer-availability').isVisible(),true);}
         assert.equal(new URL(noJs.url()).search,"",locale+" "+section+" must not leak fields into URL");
       }
       await noJs.close();
@@ -87,7 +87,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.equal(await page.locator('header .business-nav a[href="https://autodanini.de/'+locale+'/#pakete"]').count(),1);
         assert.ok(await productEntry.evaluate(el=>el.getBoundingClientRect().top<window.innerHeight),locale+' product entry appears immediately');
         assert.ok(await page.locator('.nav-products').isVisible(),locale+' conspicuous products and services navigation');
-        assert.match(await productEntry.locator('.d-entry-starter .d-entry-status').innerText(),locale==='de'?/Bestellung noch nicht möglich/:/kupovina još nije aktivna/);
+        assert.match(await productEntry.locator('.d-entry-starter .d-entry-status').innerText(),locale==='de'?/Paketinhalt, Preis und Bestellung ansehen/:/Pogledajte sadržaj, cenu i naručivanje/);
         assert.ok(await productEntry.locator('img').evaluate(el=>el.complete&&el.naturalWidth>0),locale+' actual product visual loaded');
         assert.equal(await productEntry.locator('.d-entry-catalog .d-entry-status').count(),2,locale+' each paid package links to availability details');
         await page.screenshot({ path: "outputs/b2b/" + locale + "-danini-" + width + ".png", fullPage: true });
@@ -153,7 +153,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.ok(Math.max(...channels) < 175, locale + " supplemental copy is too pale on white: " + infoColor);
         assert.deepEqual(errors, [], locale + " browser errors");
         await page.screenshot({ path: "outputs/b2b/" + locale + "-business-" + width + ".png", fullPage: true });
-        // The AutoDanini pilot offers demos and manual feedback.
+        // Product support is separate from the verified checkout.
         const autoResponse = await page.goto(base + "auto-check/", { waitUntil: "networkidle" });
         assert.equal(autoResponse.status(), 200, locale + " AutoDanini HTTP 200");
         const auto = await page.evaluate(() => ({
@@ -163,7 +163,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
           demo: document.querySelector(".auto-example-stamp")?.textContent?.trim() || "",
           form: !!document.querySelector("[data-auto-enquiry]"),
           fallback: !!document.querySelector('a[href^="mailto:info@daninihub.com"]'),
-          feedback: !!document.querySelector('#contact a[href="mailto:info@daninihub.com?subject=DANINI%20-%20Pilotphase"]')
+          feedback: !!document.querySelector('#contact a[href="mailto:info@daninihub.com?subject=DANINI%20-%20AUTO-CHECK"]')
         }));
         assert.equal(auto.overflow, false, locale + " AutoDanini overflow");
         assert.equal(auto.h1, 1, locale + " AutoDanini H1");
@@ -173,7 +173,7 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         assert.ok(await page.locator('main a[href="/auto/import/"]').count());
         assert.match(auto.demo, /DEMO/);
         assert.equal(auto.form,false,locale+" no individual AutoDanini form");
-        assert.ok(auto.fallback && auto.feedback,locale+" AutoDanini pilot contact");
+        assert.ok(auto.fallback && auto.feedback,locale+" AutoDanini product support");
         await page.screenshot({ path: "outputs/b2b/" + locale + "-auto-" + width + ".png", fullPage: true });
         assert.equal(leadPosts,0,locale+" no commercial lead submitted");
         await page.unroute("**/api/lead");

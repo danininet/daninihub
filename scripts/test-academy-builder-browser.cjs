@@ -104,6 +104,9 @@ async function scenario(browser, language, width) {
   await page.locator('#email').fill(language==='de'?'alice@beispiel.test':'ana@primer.test');
   await page.locator('#login-form button').click();
   await page.locator('#verify-form').waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>window.__daniniLoginChallenge.generation()),1,'Do not launch a second challenge after OTP is issued');
+  assert.equal(await page.locator('#otp-resend').isVisible(),true,'User can explicitly request a new code');
+  assert.ok((await page.locator('#pilot-login-status').innerText()).includes(language==='de'?'E-Mails':'e-mail'));
   await page.locator('#otp').fill('12345678');
   await page.locator('#verify-form button').click();
   await page.locator('#dashboard').waitFor({state:'visible'});
@@ -433,6 +436,30 @@ async function turnstileFailure(browser,language){
  }finally{await context.close()}
 }
 
+async function focusedPurchase(browser,language){
+ const context=await browser.newContext({viewport:{width:390,height:844}});
+ const page=await context.newPage();let aiCalls=0,widgets=[];
+ await context.addInitScript(()=>{window.__daniniPurchaseWidgets=[];window.turnstile={render:(_target,options)=>{window.__daniniPurchaseWidgets.push(options.action);setTimeout(()=>options.callback?.('MOCK_ONLY'),0);return 1},reset:()=>{},getResponse:()=> 'MOCK_ONLY'}});
+ await page.route('**/api/academy/**',route=>{
+  const p=new URL(route.request().url()).pathname;
+  if(p.endsWith('/config'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,publicRegistration:true,siteKey:'1x00000000000000000000AA'})});
+  if(p.endsWith('/session'))return route.fulfill({status:200,contentType:'application/json',body:'{"authenticated":false}'});
+  if(p.endsWith('/ai/status'))aiCalls++;
+  return route.fulfill({status:404,contentType:'application/json',body:'{"error":"not_found"}'});
+ });
+ try{
+  const res=await page.goto(BASE+'/'+language+'/akademija/builder/?purchase=academy#account',{waitUntil:'domcontentloaded'});
+  assert.equal(res.status(),200);
+  await page.waitForFunction(()=>document.querySelector('#login-form button[type="submit"]')?.disabled===false);
+  assert.equal(await page.locator('#demo').isVisible(),false);
+  assert.equal(await page.locator('.bb-hero').isVisible(),false);
+  assert.match(await page.locator('#purchase-login-context').innerText(),/AI Business Starter Pack/);
+  widgets=await page.evaluate(()=>window.__daniniPurchaseWidgets);
+  assert.deepEqual(widgets,['academy-login']);assert.equal(aiCalls,0);
+  console.log('PASS '+language+' purchase entry has a single login challenge and a focused product context');
+ }finally{await context.close()}
+}
+
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH || undefined,args:['--no-sandbox']});
  try{
@@ -442,5 +469,6 @@ async function turnstileFailure(browser,language){
   for(const lang of ['sr','de'])await optionalAi(browser,lang);
   for(const lang of ['sr','de'])await turnstileRacing(browser,lang);
   for(const lang of ['sr','de'])await turnstileFailure(browser,lang);
+  for(const lang of ['sr','de'])await focusedPurchase(browser,lang);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

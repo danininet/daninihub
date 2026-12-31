@@ -1,4 +1,5 @@
 import {checkoutVatConfigured} from './commercial-vat.mjs';
+import catalogPrices from './commercial-prices.json' with {type:'json'};
 // Fixed product identity; no customer-selected SKU, amount or file path.
 import {createHash} from 'node:crypto';
 import {open} from 'node:fs/promises';
@@ -53,11 +54,11 @@ export function sandboxProductPolicy(config){
   return {sku:'AUTO-CHECK',amount:2900};
  }
  if(config?.sku==='RFQ-10'){
-  if(config.amount!==1234||config.taxMode!=='none'||config.taxApproved!==true)fail('sandbox_required');
-  return {sku:'RFQ-10',amount:1234};
+  if(![1234,catalogPrices['RFQ-10']].includes(config.amount)||config.taxMode!=='none'||config.taxApproved!==true)fail('sandbox_required');
+  return {sku:'RFQ-10',amount:config.amount};
  }
- if(config.sku!==STARTER_PACK_SKU||!Number.isSafeInteger(config.amount)||config.amount<1||config.amount>100000||config.taxMode!=='none'||config.taxApproved!==true)fail('sandbox_required');
- return {sku:STARTER_PACK_SKU,amount:config.amount};
+ if(!staticPackage(config.sku)||!Number.isSafeInteger(config.amount)||config.amount<1||config.amount>100000||config.taxMode!=='none'||config.taxApproved!==true||(config.sku!==STARTER_PACK_SKU&&config.amount!==catalogPrices[config.sku]))fail('sandbox_required');
+ return {sku:config.sku,amount:config.amount};
 }
 export function starterPackPrepared(actor,language,sku=STARTER_PACK_SKU){
  const pkg=staticPackage(sku);if(!pkg)fail('invalid_input');

@@ -21,14 +21,14 @@ const de=locale==="de";
         <strong>{de?"Unterlagen zur Prüfung":"Dokumentacija za proveru"}</strong>
         <p class="da-privacy">{de?"Hier sind keine Datei-Uploads möglich. Nutzen Sie die passenden Formulare auf daninihub.com.":"Ovde nije moguće dodavati datoteke. Koristi namenske formulare na daninihub.com."}</p>
         <a href={`https://daninihub.com/${locale}/ai-savetnik/`}>{de?"Fahrzeug-Screenshot prüfen":"Provera screenshota oglasa"}</a>
-        <a href={`https://daninihub.com/${locale}/business/#anfrage`}>{de?"Frage zum Business-Pilot stellen":"Postavi pitanje o poslovnom pilotu"}</a>
+        <a href={`https://daninihub.com/${locale}/business/#anfrage`}>{de?"Frage zu DANINI Business stellen":"Postavi pitanje o DANINI Business uslugama"}</a>
       </div>
       <div class="da-project-box">
         <label class="da-label" for="danini-assistant-project">{de?"Mein eigenes Projekt (freiwillig)":"Moj projekat (opciono)"}</label>
         <select id="danini-assistant-project" aria-describedby="danini-assistant-project-notice">
           <option value="">{de?"Ohne Projektdaten fragen":"Pitaj bez podataka projekta"}</option>
         </select>
-        <p id="danini-assistant-project-notice" class="da-privacy">{de?"Projektzugang für angemeldete Testnutzer. Nur bei ausdrücklicher Auswahl werden Ihre Projektschritte für diese KI-Frage übertragen.":"Pristup projektu za prijavljene test korisnike. Samo izričito izabrani koraci projekta šalju se AI za taj odgovor."}</p>
+        <p id="danini-assistant-project-notice" class="da-privacy">{de?"Projektzugang für angemeldete Nutzer. Nur bei ausdrücklicher Auswahl werden Ihre Projektschritte für diese KI-Frage übertragen.":"Pristup projektu nakon prijave. Samo izričito izabrani koraci projekta šalju se AI za taj odgovor."}</p>
         <button type="button" class="da-refresh" id="danini-assistant-project-reload">{de?"Meine Projekte laden":"Učitaj moje projekte"}</button>
       </div>
       <div class="da-dialog" id="danini-assistant-history" role="log" aria-label={de?"Bisheriger Dialog":"Dosadašnji razgovor"} aria-live="polite"></div>

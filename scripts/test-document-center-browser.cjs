@@ -55,7 +55,7 @@ async function testDocumentCenter(page,base,lang,width){
   assert.ok(await page.locator('[data-document-pdf-status] a[download]').isVisible(),'Mobile download fallback missing');
   if(width===390){await page.emulateMedia({media:'print'});assert.equal(await page.locator('header:visible,footer:visible,[data-danini-assistant]:visible').count(),0,'Print contains site chrome');assert.ok(await page.locator('.draft-warning').isVisible(),'Draft warning missing in print');const pdf=await page.pdf({format:'A4',printBackground:true});assert.equal(pdf.subarray(0,5).toString(),'%PDF-');assert.ok(pdf.length>3000);await page.emulateMedia({media:'screen'});}
  }
- console.log('PASS Documents '+lang+' '+width+': '+count+' contrast checks; 6 draft pages, 2 actual downloads, 6 print actions');
+ console.log('PASS Documents '+lang+' '+width+': '+count+' contrast checks; 6 draft pages, 8 actual downloads, 6 print actions');
  await page.goto(home,{waitUntil:'domcontentloaded'});
 }
 module.exports={testDocumentCenter};

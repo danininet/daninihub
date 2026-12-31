@@ -1,4 +1,5 @@
 ---
+import SalesPath from "./SalesPath.astro";
 import Base from "../layouts/Base.astro";
 import DaniniIcon from "./DaniniIcon.astro";
 import TenderQuickAudit from "./TenderQuickAudit.astro";
@@ -182,6 +183,7 @@ const learningExamples = de ? [
     <a class="button" href="mailto:info@daninihub.com?subject=DANINI%20Business%20Produktfrage">{de ? "Frage oder Feedback per E-Mail senden" : "Pošalji pitanje ili utisak mejlom"}</a>
   </div>
 </section>
+<SalesPath locale={locale} area="business"/>
 </Base>
 <style>
 /* Business-only clipping of non-content overflow on narrow viewports.

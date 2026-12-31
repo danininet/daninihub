@@ -12,7 +12,7 @@ const de=locale==="de";
 <Base locale={locale} slug="akademija/builder" noindex={false}
  title={de?"Kostenloser Online Business Builder – in sechs Schritten zum Startpaket":"Besplatni Online Business Builder – poslovni paket u šest koraka"}
  description={de?"Kostenloses Tool: Geschäftsidee in sechs Schritten strukturieren, individuelles Startpaket als Text/JSON exportieren oder als PDF drucken. Ohne Anmeldung.":"Besplatan alat: razradi poslovnu ideju kroz šest koraka i izvezi operativni paket kao TXT/JSON ili PDF. Bez prijave."}>
-<section class="bb-hero"><div class="wrap"><p class="bb-eyebrow">DANINI / ONLINE BUSINESS BUILDER · {de?"KOSTENLOS & SOFORT NUTZBAR":"BESPLATNO I ODMAH DOSTUPNO"}</p><h1>{de?"Ihre Geschäftsidee. Sechs Schritte. Ein konkretes Startpaket.":"Tvoja poslovna ideja. Šest koraka. Konkretan poslovni paket."}</h1><p>{de?"Nutzen Sie den kostenlosen Builder direkt ohne Anmeldung: entwickeln Sie Ihren Plan und speichern Sie Ihr Ergebnis als TXT, JSON oder druckbares PDF. Der Entwurf ist keine geprüfte Marktanalyse; Ihre Eingaben bleiben im Browser-Tab.":"Koristi besplatni Builder odmah i bez prijave: razradi plan i sačuvaj rezultat kao TXT, JSON ili PDF. Nacrt nije potvrđena analiza tržišta; tvoji unosi ostaju u kartici browsera."}</p><a class="bb-start-link" href="#demo">{de?"Jetzt kostenlos starten":"Započni besplatno"}</a><a class="bb-login-link" href="#account">{de?"Zum kostenlosen Testkonto":"Prijava na besplatan test nalog"}</a></div></section>
+<section class="bb-hero"><div class="wrap"><p class="bb-eyebrow">DANINI / ONLINE BUSINESS BUILDER · {de?"KOSTENLOS & SOFORT NUTZBAR":"BESPLATNO I ODMAH DOSTUPNO"}</p><h1>{de?"Ihre Geschäftsidee. Sechs Schritte. Ein konkretes Startpaket.":"Tvoja poslovna ideja. Šest koraka. Konkretan poslovni paket."}</h1><p>{de?"Nutzen Sie den kostenlosen Builder direkt ohne Anmeldung: entwickeln Sie Ihren Plan und speichern Sie Ihr Ergebnis als TXT, JSON oder druckbares PDF. Der Entwurf ist keine geprüfte Marktanalyse; Ihre Eingaben bleiben im Browser-Tab.":"Koristi besplatni Builder odmah i bez prijave: razradi plan i sačuvaj rezultat kao TXT, JSON ili PDF. Nacrt nije potvrđena analiza tržišta; tvoji unosi ostaju u kartici browsera."}</p><a class="bb-start-link" href="#demo">{de?"Jetzt kostenlos starten":"Započni besplatno"}</a><a class="bb-login-link" href="#account">{de?"Zum DANINI-Konto":"Otvori DANINI nalog"}</a></div></section>
 <div class="wrap bb-shell" id="builder" data-locale={locale}>
  <p id="notice" class="bb-notice" role="status" aria-live="polite">{de?"Prüfe Verfügbarkeit…":"Proveravam dostupnost…"}</p>
  <section class="bb-card bb-demo" id="demo" hidden aria-labelledby="demo-heading">
@@ -44,13 +44,13 @@ const de=locale==="de";
  <div id="account" class="bb-account-anchor" aria-hidden="true"></div>
  <section class="bb-card bb-pilot" id="signin" aria-labelledby="pilot-login-heading">
   <div class="bb-pilot-heading">
-    <h2 id="pilot-login-heading">{de?"Kostenloses Konto für eingeladene Tester":"Besplatan nalog za pozvane test korisnike"}</h2>
+    <h2 id="pilot-login-heading">{de?"Ihr DANINI-Konto":"Vaš DANINI nalog"}</h2>
     <a class="bb-pilot-link" href="#login-form">{de?"Zur Anmeldung":"Idi na prijavu"}</a>
   </div>
   <p id="pilot-login-status" role="status" aria-live="polite">{de?"Die Anmeldung wird geprüft. Sie können den kostenlosen Builder auch ohne Konto nutzen.":"Proveravam prijavu. Besplatni Builder možeš koristiti i bez naloga."}</p>
   <button type="button" id="pilot-login-retry" class="bb-outline" hidden>{de?"Anmeldung erneut prüfen":"Ponovo proveri prijavu"}</button>
-  <p class="bb-demo-label">{de?"EINGELADENER FREE-PILOT":"POZIVNI FREE PILOT"}</p>
-  <p data-pilot-access>{de?"Nur für ausdrücklich eingeladene Testpersonen. Die kostenlose Erstellung eines lokalen Geschäftsplans bleibt oben ohne Anmeldung verfügbar.":"Samo za izričito pozvane test korisnike. Besplatni formular iznad ostaje dostupan bez naloga."}</p>
+  <p class="bb-demo-label">{de?"DANINI-KONTO":"DANINI NALOG"}</p>
+  <p data-pilot-access>{de?"Die Verfügbarkeit der Anmeldung wird geprüft. Der kostenlose Builder bleibt ohne Konto nutzbar.":"Proveravamo dostupnost prijave. Besplatni Builder ostaje dostupan bez naloga."}</p>
   <h2>{de?"Mit E-Mail anmelden":"Prijavi se preko e-maila"}</h2>
   <p>{de?"Sie erhalten einen einmaligen Code. Keine automatische Newsletter-Anmeldung.":"Dobićeš jednokratni kod. Nema automatske prijave na newsletter."}</p>
   <form id="login-form" aria-describedby="pilot-login-status"><label for="email">E-mail</label><input type="email" name="email" id="email" maxlength="254" required autocomplete="email" /><div id="turnstile"></div><button class="bb-btn" type="submit">{de?"Einmalcode senden":"Pošalji kod za prijavu"}</button><p id="login-feedback" role="status" aria-live="polite"></p></form>
@@ -145,7 +145,7 @@ const de=locale==="de";
     <p>{de?"Bestätigen Sie nur, wenn Sie vorher alle benötigten Exporte gesichert haben.":"Potvrdi tek nakon što sačuvaš potrebne izvoze."}</p>
   </section>
  </section>
- <p class="bb-fine">{de?"Ohne Erfolgsgarantie. Daten werden nur nach Anmeldung gespeichert; bei abgeschalteter Pilotfunktion werden keine Projekte angenommen. Teilen Sie keine fremden personenbezogenen Daten, Passwörter oder Geschäftsgeheimnisse.":"Bez garancije uspeha. Podaci se čuvaju tek nakon prijave; kada je pilot isključen, projekti se ne primaju. Ne unosite tuđe lične podatke, lozinke niti poslovne tajne."}</p>
+ <p class="bb-fine">{de?"Ohne Erfolgsgarantie. Projekte werden nur bei aktiver Speicherfunktion und nach Anmeldung gespeichert. Teilen Sie keine fremden personenbezogenen Daten, Passwörter oder Geschäftsgeheimnisse.":"Bez garancije uspeha. Projekti se čuvaju samo nakon prijave i kada je čuvanje dostupno. Ne unosite tuđe lične podatke, lozinke niti poslovne tajne."}</p>
 </div>
 <script is:inline src={`/js/academy-builder.js?v=${builderAssetHash}`} defer></script>
 <style>

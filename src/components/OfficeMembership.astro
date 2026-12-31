@@ -6,7 +6,8 @@ const team=sku==='TEAM',plan=team?'team':'office',amount=team?'79,90':'29,90';
 const de=locale==='de';
 ---
 <div id={plan+"-membership"} data-office-membership data-sku={sku} data-locale={locale}>
- <p data-office-unavailable class="pd-member-unavailable">{de?'Derzeit nicht buchbar. Keine Abbuchung.':'Trenutno nije moguće ugovoriti. Nema naplate.'}</p>
+ <p data-office-pending role="status">{de?"Bestellbarkeit wird geprüft…":"Proverava se dostupnost pretplate…"}</p>
+ <p data-office-unavailable class="pd-member-unavailable" hidden>{de?'Derzeit nicht buchbar. Keine Abbuchung.':'Trenutno nije moguće ugovoriti. Nema naplate.'}</p>
  <div data-office-ready hidden>
  <CommercialCheckoutInfo locale={locale} sku={sku} />
  <p data-office-status role="status" aria-live="polite"></p>

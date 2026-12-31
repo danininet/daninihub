@@ -153,6 +153,23 @@ for(const page of indexablePages){
   const calculatorSchema={'@context':'https://schema.org','@type':'WebApplication',name:'AutoDanini – kalkulator uvoza automobila',url:canonical,applicationCategory:'FinanceApplication',operatingSystem:'Web browser',inLanguage:['sr','de'],isAccessibleForFree:true,description:'Informativna procena troškova uvoza vozila iz Nemačke za Srbiju, BiH i Hrvatsku; nije službeni carinski obračun.'};
   html=html.replace('</head>','<script type="application/ld+json">'+JSON.stringify(calculatorSchema)+'</script></head>');
  }
+ if(['import','selbstimport','uvoz-vodic'].includes(page)){
+  const language=page==='selbstimport'?'de':'sr';
+  const order=language==='de'?['de','sr']:['sr','de'];
+  const newsletter="https://a8e58478.sibforms.com/serve/MUIFAHUD1JscbmZFnlKZvu0ehfz-xI7oXT866t9tqXhOkqVTYBbSN5UEROHCZZdQ31MxDwjCRFVGhM6_F8o0zpybKsQ2zCHtDWIpFf9xqVPO2sNGsPywAV2oVeUlrCtlZTeswoOlYpk8qRsqGuguKzUKC6bqgcarJCn7McvBxn0vCN7jE8kdqg3Y5-uFeURR11WpzOBM9KF1VQNf";
+  const blocks=order.map(lang=>{
+   const de=lang==='de';
+   const base='https://daninihub.com/'+lang+'/';
+   return '<div lang="'+lang+'" style="flex:1 1 240px;min-width:0"><h3 style="color:#152c3b">'+(de?'Vor der Fahrt oder Anzahlung':'Pre puta ili kapare')+'</h3>'+
+    '<p>'+(de?'Nutzen Sie zuerst die kostenlose Checkliste. Wenn Sie weitere Tipps wünschen, melden Sie sich freiwillig an. Für ein konkretes Angebot gibt es das individuelle AUTO-CHECK-Dossier.':'Prvo koristite besplatnu kontrolnu listu. Za dodatne savete prijavite se dobrovoljno. Za konkretnu ponudu postoji individualni AUTO-CHECK dosije.')+'</p>'+
+    '<p><a style="color:#174e63;text-decoration:underline" href="'+base+'wissen/checkliste/">'+(de?'Kostenlose Checkliste öffnen':'Otvori besplatnu listu')+'</a></p>'+
+    '<p><a style="color:#174e63;text-decoration:underline" href="'+newsletter+'">'+(de?'Kostenlose Tipps per E-Mail (mit Bestätigung)':'Besplatni saveti mejlom (uz potvrdu)')+'</a></p>'+
+    '<p><a style="display:inline-block;background:#164e63;color:#fff;padding:12px 16px;border-radius:8px;text-decoration:none;font-weight:700" href="'+base+'auto-check/#autocheck-purchase">'+(de?'AUTO-CHECK – Angebot ansehen':'AUTO-CHECK – pogledaj ponudu')+'</a></p></div>';
+  }).join('');
+  const funnel='<section class="section" aria-label="AutoDanini" style="background:#f1f5f9;color:#152c3b"><div class="wrap" style="display:flex;flex-wrap:wrap;gap:28px">'+blocks+'</div></section>';
+  if(!html.includes('</main>'))throw Error('Missing semantic main: '+page);
+  html=html.replace('</main>',funnel+'</main>');
+ }
  if(page!=='index'&&page!=='contact'){
   // Plain descriptive internal links improve visitor discovery without promising unavailable services.
   const related=(relatedPages[page]||['buyers','guides','contact']);

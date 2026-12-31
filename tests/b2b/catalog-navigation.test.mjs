@@ -63,7 +63,7 @@ test('new owner decision: commercial products have explicit DE/SR outputs and fu
  assert.equal(commercialCatalog.find(p=>p.id==='RFQ-10').units,10);
  assert.equal(commercialCatalog.find(p=>p.id==='BUILDER-PRO').group,'academy');
  assert.doesNotMatch(home,/DANINI je besplatna edukativna i demonstraciona platforma/);
- assert.match(home,/komercijalni/);assert.match(catalog,/commercialCatalog/);
+ assert.match(home,/Proizvodi i usluge/);assert.match(home,/Pogledajte sadržaj, cenu i naručivanje/);assert.match(catalog,/commercialCatalog/);
 });
 
 test('catalog places actual product and availability summary above free-tool navigation',()=>{
@@ -75,11 +75,11 @@ test('catalog places actual product and availability summary above free-tool nav
  assert.ok(catalog.indexOf('id="starter-pack"')<catalog.indexOf('id="available"'));
  assert.match(catalog,/id="catalog-areas"/);
  for(const a of ['#products-auto','#products-business','#products-academy','#planned'])assert.ok(catalog.includes('href="'+a+'"'),a);
- assert.match(catalog,/data-catalog-cta="planned"/);
+ assert.match(catalog,/publishedProductIds\.has\(item\.id\)/);assert.match(catalog,/id="planned" data-offer-status="planned"/);
  assert.match(catalog,/location\.hash\s*===\s*"#planned"/);
 });
 
-test('four usable product versions have precise destinations without changing commerce gate',async()=>{const {commercialCatalog}=await import('../../src/lib/danini-catalog.mjs');assert.deepEqual(commercialCatalog.filter(p=>p.workingPreview).map(p=>p.id),['AUTO-DOSSIER','AUTO-IMPORT','TENDER','DIGI-CHECK']);assert.equal(commercialCatalog.find(p=>p.id==='AUTO-IMPORT').previewPath,'/auto/import/#import-plan');assert.equal(commercialCatalog.find(p=>p.id==='DIGI-CHECK').previewPath,'business/#business-process-audit');assert.match(catalog,/item\.previewPath\.startsWith/);assert.match(catalog,/Radna verzija dostupna · kupovina još nije moguća/);});
+test('four usable product versions have precise destinations without changing commerce gate',async()=>{const {commercialCatalog}=await import('../../src/lib/danini-catalog.mjs');assert.deepEqual(commercialCatalog.filter(p=>p.workingPreview).map(p=>p.id),['AUTO-DOSSIER','AUTO-IMPORT','TENDER','DIGI-CHECK']);assert.equal(commercialCatalog.find(p=>p.id==='AUTO-IMPORT').previewPath,'/auto/import/#import-plan');assert.equal(commercialCatalog.find(p=>p.id==='DIGI-CHECK').previewPath,'business/#business-process-audit');assert.match(catalog,/item\.previewPath\.startsWith/);assert.match(catalog,/Besplatno dostupno · bez naručivanja/);});
 test('working product versions appear above all long free and unavailable catalog sections',()=>{
  assert.ok(catalog.includes('id="working-products"'));
  assert.ok(catalog.indexOf('id="working-products"')<catalog.indexOf('id="available"'));

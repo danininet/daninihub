@@ -16,7 +16,10 @@ async function scenario(browser, language, width) {
   const session = await browser.newContext({viewport:{width,height:width<700?844:900},acceptDownloads:true});
   await session.addInitScript(() => {
     // Turnstile is specifically mocked for browser E2E; backend has separate tests.
-    window.turnstile={render:()=>1,reset:()=>{},getResponse:()=>'E2E_MOCK_TURNSTILE'};
+    // Test fixture must reproduce the explicit solved-challenge callback.
+     let options, token='';
+     const solve=()=>setTimeout(()=>{token='E2E_MOCK_TURNSTILE'; options?.callback?.(token);},25);
+     window.turnstile={render:(_target,opts)=>{options=opts;solve();return 1;},reset:()=>{token='';solve();},getResponse:()=>token};
   });
   const page = await session.newPage();
   const consoleErrors=[]; const apiCalls=[];
@@ -360,7 +363,8 @@ async function turnstileRacing(browser,language){
  await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',async route=>{
   scriptRequests++;
   await route.fulfill({status:200,contentType:'application/javascript',body:`
-   window.turnstile={render:function(target){const box=document.querySelector(target);if(!box)throw Error('missing target');
+   window.turnstile={render:function(target,options){const box=document.querySelector(target);if(!box)throw Error('missing target');
+      setTimeout(()=>options?.callback?.('MOCK_TEST_TOKEN_LONG'),25);
       return target.includes('demo')?5:7;},reset:function(){},getResponse:function(){return 'MOCK_TEST_TOKEN_LONG'}};
   `});
  });

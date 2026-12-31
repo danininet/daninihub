@@ -30,13 +30,18 @@ test('Balkan-first copy and sample deliverables are labeled fictional in DE/SR',
  assert.doesNotMatch(home,/KI-Berater und Fahrzeugprüfung/);
 });
 
-test('AutoDanini pilot exposes feedback and keeps protected inquiry code available for a later release',()=>{
+test('AutoDanini support and protected product ordering retain separate inquiry safeguards',()=>{
  const contact=readFileSync('src/components/AutoContact.astro','utf8');
  assert.doesNotMatch(home,/<AutoContact\b/);
  assert.match(home,/id="contact"/);
- assert.match(home,/mailto:info@daninihub\.com\?subject=DANINI%20-%20Pilotphase/);
- assert.match(home,/keine Aufträge für kostenpflichtige Dienstleistungen/);
- assert.match(home,/ne prihvatamo narudžbine za plaćene usluge/);
+ assert.match(home,/mailto:info@daninihub\.com\?subject=DANINI%20-%20AUTO-CHECK/);
+ assert.match(home,/Bitte senden Sie keine vertraulichen Unterlagen oder personenbezogenen Daten Dritter/);
+ assert.match(home,/Molimo vas da ne šaljete poverljiva dokumenta ni lične podatke drugih osoba/);
+ assert.match(home,/<PublicProductOffer\b[^>]*sku="AUTO-CHECK"/);
+ const offer=readFileSync('src/components/PublicProductOffer.astro','utf8');
+ assert.match(offer,/<div data-offer-live hidden>/);
+ assert.match(offer,/fetchPublicOffer\(sku\)/);
+ assert.match(offer,/live\.hidden=!offer/);
  assert.match(contact,/id="contact"/);
  assert.match(contact,/data-auto-enquiry data-locale=\{locale\}/);
  assert.match(contact,/fetch\("\/api\/lead\/status"/);
@@ -102,8 +107,8 @@ test('DANINI homepage opens one existing tool per visitor goal in DE and SR',()=
  }
  assert.ok(landing.includes('const checklist = "/" + locale + "/wissen/checkliste/";'));
  assert.ok(landing.includes('const builder = academy + "builder/";'));
- assert.match(landing,/derzeit ist keine Bestellung kostenpflichtiger Produkte möglich/);
- assert.match(landing,/kupovina plaćenih proizvoda trenutno nije dostupna/);
+ assert.match(landing,/Kaufdossier und Bestellung ansehen/);
+ assert.match(landing,/Pogledajte dosije i naručivanje/);
  assert.match(landing,/class="d-card d-card-auto"/);
  assert.match(landing,/class="d-card d-card-business"/);
  assert.match(landing,/data-home-demo="auto"/);

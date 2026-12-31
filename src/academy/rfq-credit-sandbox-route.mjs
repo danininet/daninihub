@@ -1,4 +1,5 @@
 import {checkoutVatConfigured} from '../../core/commercial-vat.mjs';
+import catalogPrices from '../../core/commercial-prices.json' with {type:'json'};
 // Stripe TEST-only RFQ-10 purchase + consumption. Existing Academy session,
 // Stripe verification, InnoDB order and credit tables; no new account system.
 import {isConfigured} from './auth.mjs';
@@ -15,7 +16,7 @@ const exact=(x,keys)=>x!==null&&typeof x==='object'&&Object.getPrototypeOf(x)===
 export async function rfqCreditSandboxRoute(req,env,{store,client,config,pool}={}){
  const u=new URL(req.url),path=u.pathname,method=req.method;
  if(!isConfigured(env)||sandboxOrigin(config)===null||env.SITE_ORIGIN!==sandboxOrigin(config)||u.origin!==sandboxOrigin(config)||!path.startsWith(P)||!store||!client||!pool||
- config?.sku!=='RFQ-10'||(config.mode==='sandbox'&&config.amount!==1234)||!['sandbox','live'].includes(config.mode)||config.production!==(config.mode==='live')||config.enabled!==true||config.taxApproved!==true||!checkoutVatConfigured(config))return error(404,'not_found');
+ config?.sku!=='RFQ-10'||(config.mode==='sandbox'&&![1234,catalogPrices['RFQ-10']].includes(config.amount))||!['sandbox','live'].includes(config.mode)||config.production!==(config.mode==='live')||config.enabled!==true||config.taxApproved!==true||!checkoutVatConfigured(config))return error(404,'not_found');
  try{
   if(path===P+'webhook'&&method==='POST')return await verifiedSandboxWebhook(req,store,client,config);
   if(method!=='GET'&&req.headers.get('origin')!==sandboxOrigin(config)||method==='GET'&&req.headers.has('origin')&&req.headers.get('origin')!==sandboxOrigin(config))return error(403,'invalid_origin');

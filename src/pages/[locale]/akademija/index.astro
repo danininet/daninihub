@@ -1,4 +1,5 @@
 ---
+import SalesPath from "../../../components/SalesPath.astro";
 import Base from "../../../layouts/Base.astro";
 import { daniniBrandLogo } from "../../../lib/danini-brand-logo";
 import DaniniIcon from "../../../components/DaniniIcon.astro";
@@ -118,7 +119,8 @@ const prompts=de?[
  </div>
  <p class="ed-privacy">{de?"Keine Anmeldung und keine Zahlungsabwicklung. Markdown-Dateien lassen sich in einem Texteditor öffnen.":"Bez naloga i naplate. Markdown (.md) fajlovi otvaraju se u običnom uređivaču teksta."}</p>
 </div></section>
-<section class="ed-section" aria-label={de?"Unverbindliches Interesse":"Neobavezno interesovanje"}><div class="wrap"><h2>{de?"Mehr lernen? Fragen Sie unverbindlich nach.":"Želiš dodatne lekcije? Pošalji neobavezan upit."}</h2><p>{de?"Die sechs Arbeitslektionen sind verfügbar; das kostenpflichtige Starter Pack kann derzeit nicht gekauft werden. Sie können freiwillig eine sachliche Frage zum Lernmaterial senden. Diese Anfrage wird nur zur Bearbeitung Ihres Anliegens verwendet, nicht als Newsletter-Anmeldung. Keine automatischen Werbenachrichten.":"Šest radnih lekcija je dostupno; plaćeni Starter Pack trenutno nije moguće kupiti. Možeš dobrovoljno poslati pitanje o edukativnim materijalima. Upit služi samo za odgovor na tvoje pitanje, ne predstavlja prijavu na marketing listu. Nema automatskih prodajnih poruka."}</p><a class="ed-btn" href={de?"mailto:info@daninihub.com?subject=DANINI%20Akademie%20Lernfrage":"mailto:info@daninihub.com?subject=DANINI%20Akademija%20pitanje"}>{de?"Lernfrage per E-Mail stellen":"Pitanje o Akademiji (e-mail)"} →</a></div></section>
+<section class="ed-section" aria-label={de?"Unverbindliches Interesse":"Neobavezno interesovanje"}><div class="wrap"><h2>{de?"Mehr lernen? Fragen Sie unverbindlich nach.":"Želiš dodatne lekcije? Pošalji neobavezan upit."}</h2><p>{de?"Die sechs Arbeitslektionen sind verfügbar; die Produktseite zeigt den Inhalt und die aktuelle Bestellbarkeit des Starter Packs. Sie können freiwillig eine sachliche Frage zum Lernmaterial senden. Diese Anfrage wird nur zur Bearbeitung Ihres Anliegens verwendet, nicht als Newsletter-Anmeldung. Keine automatischen Werbenachrichten.":"Šest radnih lekcija je dostupno; stranica Starter Pack-a prikazuje sadržaj i trenutnu dostupnost kupovine. Možeš dobrovoljno poslati pitanje o edukativnim materijalima. Upit služi samo za odgovor na tvoje pitanje, ne predstavlja prijavu na marketing listu. Nema automatskih prodajnih poruka."}</p><a class="ed-btn" href={de?"mailto:info@daninihub.com?subject=DANINI%20Akademie%20Lernfrage":"mailto:info@daninihub.com?subject=DANINI%20Akademija%20pitanje"}>{de?"Lernfrage per E-Mail stellen":"Pitanje o Akademiji (e-mail)"} →</a></div></section>
+<SalesPath locale={locale} area="academy"/>
 </Base>
 <script>
 const prompts=Array.from(document.querySelectorAll<HTMLElement>(".ed-prompt blockquote"));

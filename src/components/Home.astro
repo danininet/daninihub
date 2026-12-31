@@ -62,6 +62,10 @@ const de = locale === "de";
             <a class="button" href={`/${locale}/wissen/checkliste/`}>{de ? "Checkliste öffnen" : "Otvori kontrolnu listu"}</a>
           </article>
         </div>
+        <div class="auto-precheck-grid" style="margin-top:1rem">
+          <article><h3>{de ? "Weitere Kauftipps per E-Mail" : "Dodatni saveti za kupovinu mejlom"}</h3><p>{de ? "Kostenlos und freiwillig. Die Anmeldung wird per E-Mail bestätigt; Sie können sich jederzeit abmelden." : "Besplatno i dobrovoljno. Prijava se potvrđuje mejlom, a odjava je moguća u svakom trenutku."}</p><a class="button secondary" href="https://a8e58478.sibforms.com/serve/MUIFAHUD1JscbmZFnlKZvu0ehfz-xI7oXT866t9tqXhOkqVTYBbSN5UEROHCZZdQ31MxDwjCRFVGhM6_F8o0zpybKsQ2zCHtDWIpFf9xqVPO2sNGsPywAV2oVeUlrCtlZTeswoOlYpk8qRsqGuguKzUKC6bqgcarJCn7McvBxn0vCN7jE8kdqg3Y5-uFeURR11WpzOBM9KF1VQNf">{de ? "Kostenlose Tipps abonnieren" : "Prijavi se za besplatne savete"}</a></article>
+          <article><h3>{de ? "Ein konkretes Angebot prüfen" : "Proveri konkretnu ponudu"}</h3><p>{de ? "Individuelles Kaufdossier mit Rückfragen, offenen Nachweisen und Kosten." : "Individualni dosije sa pitanjima prodavcu, dokumentima koji nedostaju i pregledom troškova."}</p><a class="button" href="#autocheck-purchase">AUTO-CHECK · {catalogPrice(locale,"AUTO-CHECK")}</a></article>
+        </div>
         <p class="micro">{de ? "Die Lernmaterialien sind direkt und kostenlos verfügbar. Die Unterlagen ersetzen keine technische Untersuchung oder individuelle Rechtsberatung." : "Materijali su direktno i besplatno dostupni. Materijali ne zamenjuju tehnički pregled niti individualni pravni savet."}</p>
       </div>
     </section>

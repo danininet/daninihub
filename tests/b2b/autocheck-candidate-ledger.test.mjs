@@ -64,3 +64,10 @@ test('paid owner can request provider candidate through explicitly enabled priva
  const first=await req();assert.equal(first.status,200);assert.equal((await first.json()).state,'complete');
  assert.equal((await req()).status,200);assert.equal(f.calls(),1);
 });
+
+test('provider candidate ledger independently rejects oversized token count and malformed free model',async()=>{
+ for(const change of [{model:'malformed:free'},{usage:{cost:0,promptTokens:4097,completionTokens:5}},{usage:{cost:0,promptTokens:0,completionTokens:5}},{usage:{cost:0,promptTokens:10,completionTokens:0}}]){
+  const f=fixture('paid');const s=createSandboxOrderStore(f.pool,config,{candidateProvider:{async suggest(){return {...f.output,...change};}}});
+  await assert.rejects(s.generateCandidate(actor,id),{code:'invalid_model_result'});assert.equal(f.candidate().state,'failed');assert.equal(f.candidate().result_json,null);
+ }
+});

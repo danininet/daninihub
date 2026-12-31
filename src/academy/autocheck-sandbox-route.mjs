@@ -67,7 +67,7 @@ async function checkout(store,client,c,actor,id){
  if(o.sessionId){session=await client.checkout.sessions.retrieve(o.sessionId);}
  else {
   const price=await client.prices.retrieve(c.priceId);
-  if(price?.id!==c.priceId||price.active!==true||price.livemode!==live||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==o.amount||price.tax_behavior!=='unspecified'||price.metadata?.danini_sku!==o.sku||price.metadata?.environment!==c.mode)fail('price_configuration_invalid',503);
+  if(price?.id!==c.priceId||price.active!==true||price.livemode!==live||price.type!=='one_time'||price.currency!=='eur'||price.unit_amount!==o.amount||(live?price.tax_behavior!=='unspecified':!['unspecified','inclusive'].includes(price.tax_behavior))||price.metadata?.danini_sku!==o.sku||price.metadata?.environment!==c.mode)fail('price_configuration_invalid',503);
   await checkoutVatRateReady(client,c);
   const metadata={order_id:o.id,owner_id:o.ownerId,sku:o.sku,...(live?{digital_delivery_consent:'yes',contract_snapshot:contractHash}:{})};
   const starter=o.sku==='ACADEMY-STARTER',rfq=o.sku==='RFQ-10',pkg=staticPackage(o.sku);
@@ -92,9 +92,14 @@ async function webhook(req,store,client,c){
  let event;try{event=client.webhooks.constructEvent(rawBody,signature,c.signingSecret,300)}catch{fail('signature_invalid',400)}
  if(event.livemode!==(c.mode==='live')||(event.account!=null&&event.account!==c.account))fail('event_mismatch',400);
  if(event.type==='checkout.session.completed'){
-  const eventSku=event.data?.object?.metadata?.sku;
+  // Subscription/setup sessions are not one-time Checkout orders.
+  const session=event.data?.object;
+  if(session?.mode==='subscription'||session?.mode==='setup')return result({received:true,ignored:true});
+  const eventSku=session?.metadata?.sku;
   if(c.qaActorId&&event.data?.object?.metadata?.owner_id!==c.qaActorId)return result({received:true,ignored:true});
-  if((['AUTO-CHECK','RFQ-10'].includes(eventSku)||staticPackage(eventSku))&&eventSku!==(c.sku||'AUTO-CHECK'))return result({received:true,ignored:true});
+  // Stripe sends account-wide Checkout/refund events to every enabled endpoint.
+  // Membership SKUs belong exclusively to their membership webhook routes.
+  if((['AUTO-CHECK','RFQ-10','BUS-PRO','TEAM'].includes(eventSku)||staticPackage(eventSku))&&eventSku!==(c.sku||'AUTO-CHECK'))return result({received:true,ignored:true});
   const id=event.data?.object?.metadata?.order_id;if(!uuid.test(id||''))fail('event_mismatch',400);
   // The outer signature/account gate already passed; a late completion cannot
   // restore an irrevocably revoked order. Acknowledge it to stop provider retry.
@@ -104,7 +109,9 @@ async function webhook(req,store,client,c){
  if(event.type==='charge.refunded'){
   const eventSku=event.data?.object?.metadata?.sku;
   if(c.qaActorId&&event.data?.object?.metadata?.owner_id!==c.qaActorId)return result({received:true,ignored:true});
-  if((['AUTO-CHECK','RFQ-10'].includes(eventSku)||staticPackage(eventSku))&&eventSku!==(c.sku||'AUTO-CHECK'))return result({received:true,ignored:true});
+  // Stripe sends account-wide Checkout/refund events to every enabled endpoint.
+  // Membership SKUs belong exclusively to their membership webhook routes.
+  if((['AUTO-CHECK','RFQ-10','BUS-PRO','TEAM'].includes(eventSku)||staticPackage(eventSku))&&eventSku!==(c.sku||'AUTO-CHECK'))return result({received:true,ignored:true});
   const id=await store.findOrderByCharge(event.data?.object?.id);
   if(!id)fail('refund_reconciliation_required',503); // provider retry, not a false acknowledgment
   const out=await store.verifyRefund(id,client,{rawBody,signature});return result({received:true,duplicate:out.duplicate});

@@ -5,7 +5,7 @@ const { initializeAcademy, academyTableScope } = require('./hostinger-academy-db
 const { stageConfig, createStageDependencies, sendStageResponse } = require('./hostinger-autocheck-stage.cjs');
 const { stageRfqCreditConfig, createRfqCreditStageDependencies } = require('./hostinger-rfq-credit-stage.cjs');
 const { stageStarterPackConfig, createStarterPackStageDependencies } = require('./hostinger-starter-pack-stage.cjs');
-const {sandboxConnection}=require('./hostinger-commerce-qa.cjs');
+const {sandboxConnection,commerceRequestContext}=require('./hostinger-commerce-qa.cjs');
 const {officeConfig,teamConfig,membershipConfig}=require('./hostinger-membership.cjs');
 const HOST = 'gleaming-orangered-crow-58.hostingersite.com';
 const ORIGIN = 'https://' + HOST;
@@ -129,14 +129,14 @@ function mountHostingerAcademy(app, express, env = process.env) {
   const autoCheckWebhook = '/api/academy/autocheck/webhook';
   const parseRawHook = express.raw({type:'application/json',limit:100000,inflate:false});
   const autoCheckSend = async(req,res) => {
-    const ctx=academyContext(env,req.hostname),s=stageConfig(env,ctx);
+    const ctx=commerceRequestContext(academyContext(env,req.hostname),req.query),s=stageConfig(env,ctx);
     if(!s||!connectionOptions)return res.sendStatus(404);
     try {
       const {autoCheckSandboxRoute}=await import('./src/academy/autocheck-sandbox-route.mjs');
       const {isConfigured}=await import('./src/academy/auth.mjs');
       if(!isConfigured({...ctx.env,DANINI_DB:true}))return res.sendStatus(404);
       const {db,pool}=await sandboxConnection(ctx,s.config,req,getConnection);
-      const productDependencies=await depsFor(stageDependencies,ctx.origin,async()=>createStageDependencies(pool,s,await confirmationFor(pool,s.config.mode)));
+      const productDependencies=await depsFor(stageDependencies,ctx.origin+'|'+s.config.mode,async()=>createStageDependencies(pool,s,await confirmationFor(pool,s.config.mode)));
       const headers=new Headers();
       for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){
         const value=req.get(name);if(value)headers.set(name,value);
@@ -147,7 +147,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
     } catch(e){if(e.code==='commerce_qa_not_found')return res.sendStatus(404);return res.status(503).json({error:'autocheck_service_unavailable'});}
   };
   app.all(/^\/api\/academy\/autocheck\/(?:public-config|config|orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download|candidate|candidate-pdf|generate-candidate))?)?|webhook)$/, (req,res,next)=>{
-    const ctx=academyContext(env,req.hostname);
+    const ctx=commerceRequestContext(academyContext(env,req.hostname),req.query);
     if(!stageConfig(env,ctx))return res.sendStatus(404);
     const hook=req.path===autoCheckWebhook;
     if(hook&&req.method!=='POST'||!hook&&!['GET','POST'].includes(req.method))return res.sendStatus(405);
@@ -160,13 +160,13 @@ function mountHostingerAcademy(app, express, env = process.env) {
   const starterPackDependencies=new Map();
   const packageSku=path=>({'starter-pack':'ACADEMY-STARTER','auto-kit-sr':'AUTO-KIT-SR','auto-kit-de':'AUTO-KIT-DE','digitalna-prodaja-lokacije':'DPL-SR'})[path.split('/')[3]];
   const starterPackSend=async(req,res)=>{
-    const ctx=academyContext(env,req.hostname),s=stageStarterPackConfig(env,ctx,packageSku(req.path));
+    const ctx=commerceRequestContext(academyContext(env,req.hostname),req.query),s=stageStarterPackConfig(env,ctx,packageSku(req.path));
     if(!s||!connectionOptions)return res.sendStatus(404);
     try{
       const {isConfigured}=await import('./src/academy/auth.mjs');
       if(!isConfigured({...ctx.env,DANINI_DB:true}))return res.sendStatus(404);
       const {db,pool}=await sandboxConnection(ctx,s.config,req,getConnection);
-      const productDependencies=await depsFor(starterPackDependencies,ctx.origin+'|'+s.config.sku,async()=>createStarterPackStageDependencies(pool,s,await confirmationFor(pool,s.config.mode)));
+      const productDependencies=await depsFor(starterPackDependencies,ctx.origin+'|'+s.config.mode+'|'+s.config.sku,async()=>createStarterPackStageDependencies(pool,s,await confirmationFor(pool,s.config.mode)));
       const {starterPackSandboxRoute}=await import('./src/academy/starter-pack-sandbox-route.mjs');
       const headers=new Headers();
       for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){
@@ -178,7 +178,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
     }catch(e){if(e.code==='commerce_qa_not_found')return res.sendStatus(404);return res.status(503).json({error:'starter_pack_unavailable'});}
   };
   app.all(/^\/api\/academy\/(?:starter-pack|auto-kit-sr|auto-kit-de|digitalna-prodaja-lokacije)\/(?:public-config|config|orders(?:\/[0-9a-f-]{36}(?:\/(?:checkout|download))?)?|webhook)$/, (req,res,next)=>{
-    const ctx=academyContext(env,req.hostname);
+    const ctx=commerceRequestContext(academyContext(env,req.hostname),req.query);
     if(!stageStarterPackConfig(env,ctx,packageSku(req.path)))return res.sendStatus(404);
     const hook=req.path.endsWith('/webhook');
     if(hook&&req.method!=='POST'||!hook&&!['GET','POST'].includes(req.method))return res.sendStatus(405);
@@ -189,13 +189,13 @@ function mountHostingerAcademy(app, express, env = process.env) {
   // RFQ-10 uses the same Academy session, Stripe proof and private order ledger.
   const rfqCreditDependencies=new Map();
   const rfqCreditSend=async(req,res)=>{
-    const ctx=academyContext(env,req.hostname),s=stageRfqCreditConfig(env,ctx);
+    const ctx=commerceRequestContext(academyContext(env,req.hostname),req.query),s=stageRfqCreditConfig(env,ctx);
     if(!s||!connectionOptions)return res.sendStatus(404);
     try{
       const {isConfigured}=await import('./src/academy/auth.mjs');
       if(!isConfigured({...ctx.env,DANINI_DB:true}))return res.sendStatus(404);
       const {db,pool}=await sandboxConnection(ctx,s.config,req,getConnection);
-      const productDependencies=await depsFor(rfqCreditDependencies,ctx.origin,async()=>createRfqCreditStageDependencies(pool,s,await confirmationFor(pool,s.config.mode)));
+      const productDependencies=await depsFor(rfqCreditDependencies,ctx.origin+'|'+s.config.mode,async()=>createRfqCreditStageDependencies(pool,s,await confirmationFor(pool,s.config.mode)));
       const {rfqCreditSandboxRoute}=await import('./src/academy/rfq-credit-sandbox-route.mjs');
       const headers=new Headers();
       for(const name of ['origin','content-type','content-length','cookie','stripe-signature']){
@@ -206,7 +206,7 @@ function mountHostingerAcademy(app, express, env = process.env) {
     }catch(e){if(e.code==='commerce_qa_not_found')return res.sendStatus(404);const code=typeof e?.code==='string'&&/^(?:ER_[A-Z_]+|[a-z_]{3,80}|ERR_[A-Z_]+|E[A-Z]{2,20})$/.test(e.code)?e.code:'unclassified';console.error(JSON.stringify({event:'rfq_credit_runtime_error',code,errno:Number.isSafeInteger(e?.errno)?e.errno:undefined,kind:typeof e?.name==='string'&&/^[A-Za-z]{1,30}$/.test(e.name)?e.name:'Error'}));return res.status(503).json({error:'rfq_credit_unavailable'});}
   };
   app.all(/^\/api\/academy\/rfq-credit\/(?:public-config|config|run|orders(?:\/[0-9a-f-]{36}(?:\/checkout)?)?|webhook)$/, (req,res,next)=>{
-    const ctx=academyContext(env,req.hostname);
+    const ctx=commerceRequestContext(academyContext(env,req.hostname),req.query);
     if(!stageRfqCreditConfig(env,ctx))return res.sendStatus(404);
     const hook=req.path==='/api/academy/rfq-credit/webhook';
     if(hook&&req.method!=='POST'||!hook&&!['GET','POST'].includes(req.method))return res.sendStatus(405);

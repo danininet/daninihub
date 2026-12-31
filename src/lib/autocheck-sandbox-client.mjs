@@ -7,6 +7,10 @@ const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]
 export const isAutoCheckStage=origin=>origin===STAGE;
 // The URL is only an opt-in to a hidden config probe; the server verifies the owner.
 export const isCommerceTestPage=(origin,search='')=>isAutoCheckStage(origin)||(origin==='https://daninihub.com'&&new URLSearchParams(search).get('danini_qa')==='1');
+export function commerceApiPath(path,origin,search=''){
+ // Only the established canonical owner QA page opts in; regular purchases are unchanged.
+ return origin==='https://daninihub.com'&&isCommerceTestPage(origin,search)?path+(path.includes('?')?'&':'?')+'danini_qa=1':path;
+}
 export function commerceAccountLink(locale,product,origin,search=''){
  if(!['de','sr'].includes(locale)||!['autocheck','rfq','academy','auto-kit-sr','auto-kit-de','digitalna-prodaja-lokacije'].includes(product))throw Error('invalid_purchase_context');
  const qa=origin==='https://daninihub.com'&&isCommerceTestPage(origin,search);
@@ -61,7 +65,7 @@ export async function resolvePaidCandidate(config,raw,send){
  return {state:response.state,path:response.state==='complete'?API+'orders/'+order.id+'/candidate-pdf':null};
 }
 async function request(path,body){
- const res=await fetch(API+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:body===undefined?{}:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const res=await fetch(commerceApiPath(API+path,window.location.origin,window.location.search),{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:body===undefined?{}:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
  if(!res.ok)throw Object.assign(Error('request_failed'),{status:res.status});
  return res.json();
 }
@@ -101,7 +105,7 @@ export async function connectAutoCheckPanel(root){
   orderId.textContent=current.id;orderAmount.textContent=new Intl.NumberFormat(de?'de-DE':'sr-RS',{style:'currency',currency:'EUR'}).format(current.amount/100);
   checkout.hidden=!current.checkout||mode==='live';consentRow.hidden=true;download.hidden=!current.download||(mode==='sandbox'&&config.candidateGenerationEnabled===true);
   candidate.hidden=true;candidate.removeAttribute('href');
-  if(current.download&&(mode==='live'||config.candidateGenerationEnabled!==true))download.href=API+'orders/'+current.id+'/download';else download.removeAttribute('href');
+  if(current.download&&(mode==='live'||config.candidateGenerationEnabled!==true))download.href=commerceApiPath(API+'orders/'+current.id+'/download',window.location.origin,window.location.search);else download.removeAttribute('href');
   const msg={pending:pick('Čeka se potvrda testne uplate.','Warten auf die bestätigte Testzahlung.'),paid:pick('Uplata u sandboxu potvrđena. Preuzmi svoj testni dosije.','Testzahlung bestätigt. Laden Sie Ihr Testdossier herunter.'),revoked:pick('Testna refundacija je opozvala preuzimanje.','Die Testrückerstattung hat den Download widerrufen.'),payment_failed:pick('Testna uplata nije uspela.','Die Testzahlung war nicht erfolgreich.')};
   if(mode==='live'){
    if(current.status==='pending'){
@@ -118,7 +122,7 @@ export async function connectAutoCheckPanel(root){
    say(pick('Potvrđena testna uplata. Pripremam privatnog AI kandidata…','Testzahlung bestätigt. Privater KI-Kandidat wird erstellt…'));
    try{
     const out=await resolvePaidCandidate(config,raw,request);
-    if(out.state==='complete'){candidate.href=out.path;candidate.hidden=false;say(pick('Privatni AI kandidat je spreman za pregled i preuzimanje. Nije komercijalna analiza.','Privater KI-Kandidat ist zur Prüfung und zum Download bereit. Keine kommerzielle Analyse.'));}
+    if(out.state==='complete'){candidate.href=commerceApiPath(out.path,window.location.origin,window.location.search);candidate.hidden=false;say(pick('Privatni AI kandidat je spreman za pregled i preuzimanje. Nije komercijalna analiza.','Privater KI-Kandidat ist zur Prüfung und zum Download bereit. Keine kommerzielle Analyse.'));}
     else if(out.state==='reserved')say(pick('Obrada je rezervisana. Osveži status; ne plaćaj ponovo.','Erstellung reserviert. Status aktualisieren, nicht erneut zahlen.'));
     else say(pick('AI kandidat nije napravljen. Testni dosije nije zamenjen neproverenim rezultatom. Ne plaćaj ponovo.','KI-Kandidat nicht erstellt. Kein Ersatz durch ein ungeprüftes Ergebnis. Nicht erneut zahlen.'));
    }catch{say(pick('Privatni AI rezultat trenutno nije dostupan. Ne plaćaj ponovo; osveži status ili koristi podršku.','Privates KI-Ergebnis derzeit nicht verfügbar. Nicht erneut zahlen; Status aktualisieren oder Support nutzen.'));}

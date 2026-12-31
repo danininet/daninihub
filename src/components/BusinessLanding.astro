@@ -1,4 +1,5 @@
 ---
+import SalesPath from "./SalesPath.astro";
 import Base from "../layouts/Base.astro";
 import DaniniIcon from "./DaniniIcon.astro";
 import TenderQuickAudit from "./TenderQuickAudit.astro";
@@ -133,6 +134,7 @@ const learningExamples = de ? [
         <h2 id="business-demo-title">{de ? "Was bekommt ein Unternehmen konkret?" : "Šta firma konkretno dobija?"}</h2>
         <p>{de ? "Beispiel: Ein Produktionsbetrieb vom Balkan möchte einem deutschen Einkäufer antworten. Vor einem Angebot fehlen Menge, Zeichnungsversion und Liefertermin. DANINI bereitet eine prüfbare Rückfrage und einen nächsten Schritt vor." : "Primer: proizvođač sa Balkana dobio je upit nemačkog kupca. Pre izrade ponude nedostaju količina, verzija tehničkog crteža i rok isporuke. DANINI priprema pregled nedostataka i nacrt odgovora na nemačkom."}</p>
         <a class="b-btn" href="#anfrage">{de ? "Frage zum Beispiel stellen" : "Postavi pitanje o primeru"}</a>
+        <a class="b-extra-link" href={de?"/de/wissen/laeuft-dein-betrieb-ohne-ki/#wiki-video":"/sr/wissen/radi-li-posao-bez-ai/#wiki-video"}>{de?"Video: Kundenanfragen prüfen und bearbeiten (3–4 Min.)":"Video: kako proveriti i obraditi upit kupca (3–4 min.)"} →</a>
       </div>
       <div class="b-demo-document">
         <p class="b-demo-stamp">{de ? "DEMO · KEIN KUNDENPROJEKT" : "DEMO · NIJE STVARNI KLIJENT"}</p>
@@ -181,6 +183,7 @@ const learningExamples = de ? [
     <a class="button" href="mailto:info@daninihub.com?subject=DANINI%20Business%20Produktfrage">{de ? "Frage oder Feedback per E-Mail senden" : "Pošalji pitanje ili utisak mejlom"}</a>
   </div>
 </section>
+<SalesPath locale={locale} area="business"/>
 </Base>
 <style>
 /* Business-only clipping of non-content overflow on narrow viewports.

@@ -44,11 +44,18 @@ async function testDocumentCenter(page,base,lang,width){
   count+=await contrast(page,'.contract-doc :is(h1,h2,p,a,button)');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'detail overflow');
   await page.evaluate(()=>{window.print=()=>window.__printCalled=true;});
-  await page.locator('.contract-doc button').click();
+  await page.locator('[data-document-print]').click();
   assert.ok(await page.evaluate(()=>window.__printCalled),'print button did not trigger');
+  const [draftPdf]=await Promise.all([page.waitForEvent('download'),page.locator('[data-document-pdf]').click()]);
+  assert.equal(await draftPdf.failure(),null);
+  assert.match(draftPdf.suggestedFilename(),/\.pdf$/i);
+  const downloaded=fs.readFileSync(await draftPdf.path());
+  assert.equal(downloaded.subarray(0,5).toString(),'%PDF-');
+  assert.ok(downloaded.length>3000,'Draft PDF is empty');
+  assert.ok(await page.locator('[data-document-pdf-status] a[download]').isVisible(),'Mobile download fallback missing');
   if(width===390){await page.emulateMedia({media:'print'});assert.equal(await page.locator('header:visible,footer:visible,[data-danini-assistant]:visible').count(),0,'Print contains site chrome');assert.ok(await page.locator('.draft-warning').isVisible(),'Draft warning missing in print');const pdf=await page.pdf({format:'A4',printBackground:true});assert.equal(pdf.subarray(0,5).toString(),'%PDF-');assert.ok(pdf.length>3000);await page.emulateMedia({media:'screen'});}
  }
- console.log('PASS Documents '+lang+' '+width+': '+count+' contrast checks; 6 draft pages, 2 actual downloads, 6 print actions');
+ console.log('PASS Documents '+lang+' '+width+': '+count+' contrast checks; 6 draft pages, 8 actual downloads, 6 print actions');
  await page.goto(home,{waitUntil:'domcontentloaded'});
 }
 module.exports={testDocumentCenter};

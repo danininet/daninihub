@@ -1,0 +1,27 @@
+---
+import {catalogPrice} from "../lib/public-product-offer.mjs";
+const {locale, area}=Astro.props as {locale:"de"|"sr";area:"auto"|"business"|"academy"};
+const de=locale==="de";
+const root="/"+locale+"/";
+const newsletter="https://a8e58478.sibforms.com/serve/MUIFAHUD1JscbmZFnlKZvu0ehfz-xI7oXT866t9tqXhOkqVTYBbSN5UEROHCZZdQ31MxDwjCRFVGhM6_F8o0zpybKsQ2zCHtDWIpFf9xqVPO2sNGsPywAV2oVeUlrCtlZTeswoOlYpk8qRsqGuguKzUKC6bqgcarJCn7McvBxn0vCN7jE8kdqg3Y5-uFeURR11WpzOBM9KF1VQNf";
+const offers={
+ auto:{free:root+"wissen/checkliste/",paid:root+"auto-check/#autocheck-purchase",price:catalogPrice(locale,"AUTO-CHECK"),name:"AUTO-CHECK",title:de?"Vor der Anzahlung die offenen Fragen klären":"Pre kapare razjasnite otvorena pitanja",copy:de?"Nutzen Sie die kostenlose Prüfliste und die Verkäuferfragen. Wenn Sie ein konkretes Inserat prüfen möchten, öffnen Sie das individuelle Kaufdossier.":"Koristite besplatnu kontrolnu listu i pitanja za prodavca. Za konkretnu ponudu vozila otvorite lični dosije kupovine.",topic:de?"Fahrzeugkauf":"Kupovina vozila"},
+ business:{free:root+"business/#offer-draft",paid:root+"business/#rfq-manager",price:catalogPrice(locale,"RFQ-10"),name:"RFQ-10",title:de?"Aus Kundenanfragen klare Angebote vorbereiten":"Od poslovnih upita do jasnih ponuda",copy:de?"Nutzen Sie den Angebotsentwurf. Mit RFQ-10 erhalten Sie zehn zusätzliche bearbeitete Vorgänge inklusive Rückfragen und Kalkulation.":"Koristite nacrt ponude. Uz RFQ-10 dobijate deset dodatnih obrađenih upita, sa pitanjima i kalkulacijom.",topic:de?"Business":"Poslovanje"},
+ academy:{free:root+"akademija/#starter-kit",paid:root+"akademija/starter-pack/",price:catalogPrice(locale,"ACADEMY-STARTER"),name:"AI Business Starter Pack",title:de?"Aus einer Idee ein überprüfbares Angebot entwickeln":"Od ideje do ponude koju možete proveriti",copy:de?"Starten Sie mit kostenlosen Arbeitsblättern. Das zweisprachige Starter Pack ergänzt sie um praktische PDF-, Excel- und HTML-Arbeitshilfen.":"Počnite besplatnim radnim listovima. Dvojezični Starter Pack dopunjuje ih praktičnim PDF, Excel i HTML materijalima.",topic:de?"Akademie":"Akademija"}
+};
+const item=offers[area];
+const visual=area==='auto'?'/images/danini-editorial/auto.webp':area==='business'?'/images/danini-editorial/business.webp':`/images/danini-editorial/starter-pack-${locale}.webp`;
+---
+<section class="ds-path" data-danini-sales-path={area} aria-labelledby={"ds-title-"+area}>
+ <div class="wrap ds-inner">
+  <div class="ds-intro"><p class="ds-kicker">{de?"IHR NÄCHSTER SCHRITT":"VAŠ SLEDEĆI KORAK"}</p><h2 id={"ds-title-"+area}>{item.title}</h2><p>{item.copy}</p></div>
+  <div class="ds-grid">
+   <article><span>01 · {de?"KOSTENLOS":"BESPLATNO"}</span><h3>{de?"Direkt ausprobieren":"Koristite odmah"}</h3><p>{de?"Ohne Newsletter-Pflicht und ohne Bestellung.":"Bez obavezne prijave na newsletter i bez kupovine."}</p><a href={item.free}>{de?"Kostenlos öffnen":"Otvorite besplatan alat"} →</a></article>
+   <article><span>02 · {de?"FREIWILLIG":"DOBROVOLJNO"}</span><h3>{de?"Tipps per E-Mail":"Saveti mejlom"}</h3><p>{de?"Wählen Sie im Formular das Thema "+item.topic+" und Ihre Sprache. Bestätigen Sie die Anmeldung per E-Mail.":"U obrascu izaberite temu "+item.topic+" i jezik. Potvrdite prijavu mejlom."}</p><a href={newsletter} rel="noopener noreferrer">{de?"Tipps abonnieren":"Prijavite se za savete"} →</a></article>
+   <article class="ds-paid"><img src={visual} alt="" width="600" height="340" loading="lazy" decoding="async"/><span>03 · {de?"PRODUKT":"PROIZVOD"}</span><h3>{item.name} · {item.price}</h3><p>{de?"Leistungsumfang und aktuelle Bestellbarkeit auf der Produktseite prüfen.":"Pogledajte sadržaj paketa i trenutnu dostupnost kupovine."}</p><a href={item.paid}>{de?"Produkt ansehen":"Pogledajte proizvod"} →</a></article>
+  </div>
+ </div>
+</section>
+<style>
+.ds-path{padding:clamp(35px,6vw,70px) 0;background:#eef5f6;color:#112e42}.ds-inner{max-width:1120px}.ds-kicker{font-size:.78rem;letter-spacing:.13em;font-weight:800;color:#0b6063}.ds-intro h2{color:#112e42;font-size:clamp(1.65rem,3vw,2.5rem);line-height:1.2;margin:.3em 0}.ds-intro p{color:#25475b;max-width:70ch}.ds-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}.ds-grid article{display:flex;flex-direction:column;min-width:0;padding:24px;background:#fff;border:1px solid #9dbdc3;border-radius:15px}.ds-grid article>span{font-weight:800;font-size:.78rem;color:#0b6264}.ds-grid article h3{color:#112e42;font-size:1.2rem;margin:.65rem 0}.ds-grid article p{color:#294759;flex:1;margin:0 0 18px}.ds-grid article a{display:flex;align-items:center;min-height:48px;padding:10px 14px;background:#e5f1f2;color:#095257;font-weight:800;border-radius:8px;text-decoration:none}.ds-grid article a:focus-visible{outline:3px solid #976400;outline-offset:3px}.ds-grid .ds-paid{background:#112e42;color:#fff;border-color:#112e42}.ds-paid img{width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:15px}.ds-grid .ds-paid h3,.ds-grid .ds-paid p{color:#fff}.ds-grid .ds-paid>span{color:#f6d36b}.ds-grid .ds-paid a{background:#f6d36b;color:#112e42}@media(max-width:760px){.ds-grid{grid-template-columns:1fr}.ds-grid article{padding:20px}}
+</style>

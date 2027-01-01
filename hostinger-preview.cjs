@@ -24,6 +24,7 @@ app.use(require('./hostinger-autodanini-de.cjs').createAutoDaniniDomain({directo
 if (functionalFrontend) {
   const gmail = require('./hostinger-native-gmail.cjs').createNativeGmail();
   app.get('/portal/finance', require('./hostinger-owner-finance.cjs').createOwnerFinance());
+  app.post('/portal/core/execute', express.json({limit:65536,strict:true}), require('./hostinger-owner-core.cjs').createOwnerCoreDispatch({stagingConfigured:()=>b2bStagingConfigured?.()===true}));
   app.get('/portal/gmail-intake', gmail);
   app.post('/portal/gmail-intake/poll', express.json({limit:1000,strict:true}), gmail);
 }
@@ -101,3 +102,4 @@ app.listen(port,'0.0.0.0',()=>{
     });
   }
 });
+

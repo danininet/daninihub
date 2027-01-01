@@ -97,10 +97,12 @@ test('DANINI homepage opens one existing tool per visitor goal in DE and SR',()=
   assert.match(landing,/id="pilot-auto-beispiel"/);
  assert.ok(landing.includes('href={business + "#offer-draft"}'));
   assert.match(landing,/id="pilot-business-beispiel"/);
- const top=landing.split('<section class="d-hero"')[1].split('</section>')[0];
+ const start=landing.indexOf('<div class="wrap d-free-wrap">');
+ assert.ok(start>landing.indexOf('id="product-entry"'));
+ const top=landing.slice(start,landing.indexOf('</section>',start));
  const actions=[...top.matchAll(/<a class="d-visual-service" ([^>\n]+)>([\s\S]*?)<\/a>/g)];
  assert.equal(actions.length,3);
- for (const [i,[href,de,sr]] of [["href={checklist}","Gebrauchtwagen vor der Anzahlung prüfen","Proveri auto pre kapare"],["href={business + \"#offer-draft\"}","Antwort auf eine Kundenanfrage vorbereiten","Pripremi odgovor nemačkom kupcu"],["href={builder}","Geschäftsidee prüfen","Proveri poslovnu ideju"]].entries()){
+ for (const [i,[href,de,sr]] of [["href={checklist}","Gebrauchtwagen vor der Anzahlung prüfen","Proverite auto pre kapare"],["href={business + \"#offer-draft\"}","Antwort auf eine Kundenanfrage vorbereiten","Pripremite odgovor nemačkom kupcu"],["href={builder}","Geschäftsidee prüfen","Proverite poslovnu ideju"]].entries()){
   assert.equal(actions[i][1],href);
   assert.ok(actions[i][2].includes(de));
   assert.ok(actions[i][2].includes(sr));

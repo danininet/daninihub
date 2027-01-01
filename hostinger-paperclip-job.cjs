@@ -81,6 +81,16 @@ async function dispatch({api,roster}){
  // Admission is distinct from business completion. The Paperclip run is authoritative.
  return {status:'wake_accepted',verifiedAgents:35,wakeups:1,agentId,issueId:task.id,runId};
 }
+function readiness(env) {
+ const missing=[];
+ for(const key of ['PAPERCLIP_API_URL','PAPERCLIP_API_KEY','DANINI_AGENT_ROSTER_FILE'])
+  if(!env[key]?.trim())missing.push(key);
+ for(const key of ['HOSTINGER_AI_FINANCIAL_GUARD','DANINI_PAPERCLIP_ADAPTER_BUDGET_VERIFIED'])
+  if(env[key]!=='true')missing.push(key);
+ let rosterValid=false;
+ try {readRoster(env.DANINI_AGENT_ROSTER_FILE);rosterValid=true;}catch{}
+ return {missing,rosterValid,enabled:env.DANINI_PAPERCLIP_CRON_ENABLED==='true'};
+}
 async function runPaperclipJob({env=process.env,fetcher=globalThis.fetch,loadRoster=readRoster,connect=options=>require('mysql2/promise').createPool(options)}={}){
  if(env.DANINI_PAPERCLIP_CRON_ENABLED!=='true')return {status:'disabled',wakeups:0};
  // Existing external adapter budgets/provider and authorization must be checked at the
@@ -101,6 +111,10 @@ async function runPaperclipJob({env=process.env,fetcher=globalThis.fetch,loadRos
 }
 if(require.main===module){
  require('./hostinger-runtime-env.cjs').loadRuntimeEnv(__dirname);
- runPaperclipJob().then(r=>{console.log(JSON.stringify({event:'danini_paperclip_cron',...r}));if(['blocked','adapter_budget_not_verified'].includes(r.status))process.exitCode=1;});
+ if(process.argv.includes('--check-config')) {
+  const report=readiness(process.env);
+  console.log(JSON.stringify({event:'danini_paperclip_config',...report}));
+  if(report.missing.length||!report.rosterValid)process.exitCode=1;
+ } else runPaperclipJob().then(r=>{console.log(JSON.stringify({event:'danini_paperclip_cron',...r}));if(['blocked','adapter_budget_not_verified'].includes(r.status))process.exitCode=1;});
 }
-module.exports={validateRoster,verifyLiveRoster,apiClient,dispatch,runPaperclipJob};
+module.exports={readRoster,readiness,validateRoster,verifyLiveRoster,apiClient,dispatch,runPaperclipJob};

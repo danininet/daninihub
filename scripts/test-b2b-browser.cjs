@@ -99,6 +99,31 @@ const testOfferDemo = require("./test-b2b-offer-demo.cjs");
         for(const img of await productEntry.locator('img').all())assert.ok(await img.evaluate(el=>el.complete&&el.naturalWidth>0),locale+' actual product visual loaded');
         assert.equal(await productEntry.locator('.d-entry-catalog .d-entry-status').count(),2,locale+' each paid package links to availability details');
         await page.screenshot({ path: "outputs/b2b/" + locale + "-danini-" + width + ".png", fullPage: true });
+        const shopResponse=await page.goto(base+"wissen/produkte/",{waitUntil:"networkidle"});
+        assert.equal(shopResponse.status(),200,locale+" catalog HTTP 200");
+        const storefront=page.locator('#shop-catalog');
+        const catalogCards=storefront.locator('[data-shop-product]');
+        assert.equal(await catalogCards.count(),8);
+        assert.equal(await storefront.locator('[data-shop-product]:visible').count(),8);
+        assert.ok(await storefront.locator('[data-shop-product="TEAM"]').innerText().then(s=>s.includes("79,90")));
+        assert.ok(await storefront.locator('[data-shop-product="BUS-PRO"]').innerText().then(s=>s.includes("29,90")));
+        for(const [area,count] of [["auto",3],["business",3],["academy",2],["all",8]]){
+          await storefront.locator('[data-shop-filter="'+area+'"]').click();
+          assert.equal(await storefront.locator('[data-shop-product]:visible').count(),count,locale+" filter "+area);
+        }
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,locale+" catalog overflow");
+        for(const card of await catalogCards.all()){
+          const href=await card.locator("a.pd-shop-link").getAttribute("href");
+          assert.ok(href?.startsWith("/"+locale+"/")||["#office-membership","#team-membership"].includes(href),locale+" catalog destination");
+        }
+        for(const slug of ["auto-kit-sr","auto-kit-de","digitalna-prodaja-lokacije"]){
+          const resp=await page.goto(base+"wissen/produkte/"+slug+"/",{waitUntil:"networkidle"});
+          assert.equal(resp.status(),200,locale+" product "+slug);
+          assert.equal(await page.locator(".package-steps article").count(),3);
+          assert.equal(await page.locator(".package-faq details").count(),3);
+          assert.equal(await page.locator("[data-public-product-offer]").count(),1);
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,locale+" product overflow "+slug);
+        }
         let leadPosts = 0;
         await page.route("**/api/lead", route => {
           if (route.request().method() === "POST") leadPosts++;

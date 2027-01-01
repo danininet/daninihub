@@ -1,5 +1,5 @@
 import {catalogPrice,fetchPublicOffer,APPROVED_CATALOG_PRICES} from './public-product-offer.mjs';
-import {checkoutDestination,isCommerceTestPage,commerceAccountLink,commerceApiPath} from './autocheck-sandbox-client.mjs';
+import {checkoutDestination,isCommerceTestPage,commerceAccountLink,commerceApiPath,pollReturnedOrder,returnedCheckoutOrder} from './autocheck-sandbox-client.mjs';
 const api='/api/academy/rfq-credit/';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function rfqCreditOrderState(o,mode='sandbox'){
@@ -16,6 +16,7 @@ export async function connectRfqCreditSandbox(root){
  const controls=$('controls'),login=$('login'),status=$('status'),history=$('history'),prepare=$('prepare'),checkout=$('checkout'),refresh=$('refresh'),run=$('run'),download=$('download'),result=$('result'),output=$('output');
  login.href=commerceAccountLink(lang,'rfq',window.location.origin,window.location.search);
  const fields=root.closest('#offer-draft')?.querySelector('[data-offer-tool]');
+ const returnedId=returnedCheckoutOrder(window.location.search,'rfq_credit_order');
  let current=null,busy=false,pendingDraft=null,mode='sandbox',manual=false;
  const consent=$('consent'),consentRow=$('live-consent');
  const say=m=>{status.textContent=m};
@@ -33,7 +34,7 @@ export async function connectRfqCreditSandbox(root){
  const persist=v=>{pendingDraft=v;try{if(v)sessionStorage.setItem(draftKey,v);else sessionStorage.removeItem(draftKey)}catch{}};
  const showBalance=n=>{if(!Number.isSafeInteger(n)||n<0)throw Error('invalid_balance');$('balance').textContent=String(n)};
  const clearOutput=()=>{output.value='';result.hidden=download.hidden=true;};
- const showOrder=o=>{current=rfqCreditOrderState(o,mode);$('order').hidden=false;$('id').textContent=o.id;$('amount').textContent=new Intl.NumberFormat(lang==='de'?'de-DE':'sr-RS',{style:'currency',currency:'EUR'}).format(o.amount/100);checkout.hidden=!current.checkout;consentRow.hidden=mode!=='live'||!current.checkout;prepare.disabled=current.checkout;if(!current.checkout)persist(null);if(current.status==='revoked')clearOutput();if(current.status==='payment_failed'){clearOutput();say(manual?t('Autorisierung aufgehoben; kein Betrag eingezogen. Ihre Bank kann die Reservierung vorübergehend anzeigen.','Autorizacija poništena; naplata nije izvršena. Banka može privremeno prikazivati rezervaciju.'):t('Zahlung fehlgeschlagen.','Uplata nije uspela.'));}};
+ const showOrder=o=>{current=rfqCreditOrderState(o,mode);$('order').hidden=false;$('id').textContent=o.id;$('amount').textContent=new Intl.NumberFormat(lang==='de'?'de-DE':'sr-RS',{style:'currency',currency:'EUR'}).format(o.amount/100);const awaiting=mode==='live'&&current.id===returnedId&&current.status==='pending';checkout.hidden=!current.checkout||awaiting;consentRow.hidden=mode!=='live'||!current.checkout||awaiting;prepare.disabled=current.checkout;if(!current.checkout)persist(null);if(current.status==='revoked')clearOutput();if(current.status==='payment_failed'){clearOutput();say(manual?t('Autorisierung aufgehoben; kein Betrag eingezogen. Ihre Bank kann die Reservierung vorübergehend anzeigen.','Autorizacija poništena; naplata nije izvršena. Banka može privremeno prikazivati rezervaciju.'):t('Zahlung fehlgeschlagen.','Uplata nije uspela.'));}};
  const recent=async()=>{const r=await request('orders');history.replaceChildren(new Option(t('Neue Bestellung','Nova porudžbina'),''));
   if(!Array.isArray(r.orders)||r.orders.length>20)throw Error('invalid_history');
   for(const item of r.orders){if(!uuid.test(item.id||'')||!['pending','paid','revoked','payment_failed'].includes(item.status))throw Error('invalid_history');history.append(new Option(item.id.slice(0,8)+' · '+({pending:t('offen','čeka uplatu'),paid:mode==='live'?t('bezahlt','plaćeno'):t('bezahlt TEST','plaćeno TEST'),revoked:t('erstattet','refundirano'),payment_failed:t('Zahlung fehlgeschlagen','uplata nije uspela')})[item.status],item.id));}
@@ -57,6 +58,6 @@ export async function connectRfqCreditSandbox(root){
  }));
  download.addEventListener('click',()=>{if(!output.value)return;const url=URL.createObjectURL(new Blob([output.value],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=mode==='live'?'DANINI-RFQ-Entwurf.txt':'DANINI-RFQ-Entwurf-TEST.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  try{if(!testPage){const p=await fetchPublicOffer('RFQ-10');if(!p)return;mode='live';copyLive();root.hidden=false;login.hidden=false;signInNotice();}const c=await request('config');if(c.enabled!==true||c.sku!=='RFQ-10'||c.mode!==mode)return;manual=c.paymentAuthorization==='manual'&&c.billingCountry==='DE';if(manual){$('live-description').textContent+=' '+t('Nur mit Rechnungsadresse und Kartenausgabe in Deutschland. Der Betrag wird zunächst reserviert und erst nach Prüfung eingezogen.','Samo sa adresom za račun i karticom izdatom u Nemačkoj. Iznos se rezerviše, a naplaćuje tek posle provere.');checkout.textContent=t('Karte autorisieren und bestellen','Autorizuj karticu i naruči');}root.hidden=false;login.hidden=true;controls.hidden=false;say('');showBalance(c.balance);
-  const id=new URLSearchParams(location.search).get('rfq_credit_order');if(uuid.test(id||''))await read(id);await recent();
+  const id=new URLSearchParams(location.search).get('rfq_credit_order');if(uuid.test(id||'')){if(mode==='live'&&id===returnedId){await work(async()=>{const state=await pollReturnedOrder(async()=>{await read(id);return current.status;});if(state==='pending')say(t('Bestätigung steht noch aus. Status aktualisieren, nicht erneut bezahlen.','Potvrda još nije stigla. Osvežite status bez ponovnog plaćanja.'));else if(state==='paid')say(t('Zahlung bestätigt. Ihr Guthaben ist verfügbar.','Uplata potvrđena. Krediti su dostupni.'));else if(state==='revoked')say(t('Erstattung: Zugang widerrufen.','Povraćaj sredstava: pristup opozvan.'));});}else await read(id);}await recent();
  }catch(e){if(e.status===401){root.hidden=false;login.hidden=false;controls.hidden=true;if(mode==='live')signInNotice();}else if(root.hidden===false)say(mode==='live'?t('Bestellstatus derzeit nicht verfügbar. Bitte erneut anmelden.','Status narudžbine trenutno nije dostupan. Prijavi se ponovo.'):t('Teststatus konnte nicht gelesen werden.','Status testa nije dostupan.'));}
 }

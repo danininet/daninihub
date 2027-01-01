@@ -5,7 +5,8 @@ const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 test('homepage presents the real Starter Pack and catalog before the free tool demos',()=>{
  const s=read('src/components/DaniniLanding.astro');
  const entry=s.indexOf('id="product-entry"'),hero=s.indexOf('class="d-hero"');
- assert.ok(entry>=0&&entry<hero,'product entry must appear before the tool demos');
+ const free=s.indexOf('class="wrap d-free-wrap"'),demo=s.indexOf('data-home-demo=');
+ assert.ok(hero>=0&&hero<entry&&entry<free&&free<demo,'product entry must appear inside opening hero before free tools and demos');
  const top=s.slice(entry,s.indexOf("</section>",entry));
  assert.ok(top.includes('starterPack')&&top.includes('starterVisual'));
  assert.match(top,/Pogledajte sadržaj, cenu i naručivanje/);
@@ -53,4 +54,15 @@ test('buyer benefit precedes file formats and technical implementation; status r
  const auto=read('docs/launch/autodanini-de/build.cjs');
  assert.match(auto,/izbegnite nepotreban put|Izbegnite nepotreban put/);
  assert.match(auto,/id="autocheck-pay" hidden/); assert.match(auto,/id="autocheck-approved-price" class="product-price"/); const autoCheckout=read('docs/launch/autodanini-de/interest.js'); assert.match(autoCheckout,/config\?\.enabled!==true\|\|config\.mode!=='live'\|\|config\.sku!=='AUTO-CHECK'/); assert.match(autoCheckout,/config\.currency!=='eur'\|\|config\.amountCents!==2900/); assert.match(autoCheckout,/pay\.hidden=true;pay\.removeAttribute\('href'\)/);
+});
+
+test('catalog opens with eight existing priced products and category filters before free tools',()=>{
+ const s=read('src/pages/[locale]/wissen/produkte/index.astro');
+ const grid=s.indexOf('id="shop-catalog"'),free=s.indexOf('id="digital-products"');
+ assert.ok(grid>=0&&grid<free);
+ const data=s.slice(s.indexOf('const shopCards = ['),s.indexOf('const groups ='));
+ const expected=['AUTO-CHECK','AUTO-KIT-SR','AUTO-KIT-DE','RFQ-10','BUS-PRO','TEAM','ACADEMY-STARTER','DPL-SR'];
+ assert.deepEqual([...data.matchAll(/sku:"([^"]+)"/g)].map(x=>x[1]).sort(),expected.sort());
+ assert.match(s,/catalogPrice\(locale,card.sku\)/);assert.match(s,/\[data-shop-filter\]/);assert.match(s,/card.hidden=!visible/);
+ assert.match(s,/#office-membership/);assert.match(s,/#team-membership/);assert.match(s,/Details & Bestellung/);assert.match(s,/Detalji i naručivanje/);
 });

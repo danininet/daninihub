@@ -23,3 +23,7 @@ test('reject forged role or unregistered tool before executing',async()=>{
  const handler=createOwnerCoreDispatch({env,authorize:async()=>env.DIRECTOR_EMAIL,connect:async()=>{throw Error('must not connect')}});
  for(const body of [{...task,role:'CEO'},{...task,task_type:'shell.exec'}])assert.equal((await invoke(handler,{body})).code,400);
 });
+test('staging check passes server-resolved enabled and configured values to the existing runner',async()=>{
+ const handler=createOwnerCoreDispatch({env:{...env,DANINI_STAGING_HEALTH:'true'},authorize:async()=>env.DIRECTOR_EMAIL,connect:async()=>({}),stagingConfigured:()=>true,runnerFactory:async(_pool,options)=>{assert.deepEqual(options,{stagingEnabled:true,stagingConfigured:true});return async()=>({status:'success'});}});
+ assert.equal((await invoke(handler,{body:{...task,task_type:'operations.staging.configuration',input:{}}})).code,200);
+});

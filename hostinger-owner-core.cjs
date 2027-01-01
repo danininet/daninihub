@@ -17,14 +17,14 @@ function validEnvelope(v){
  ['task_id','correlation_id','task_type','input'].every(k=>Object.hasOwn(v,k))&&
  ident(v.task_id)&&ident(v.correlation_id)&&Object.hasOwn(roles,v.task_type);
 }
-function createOwnerCoreDispatch({env=process.env,authorize=(req,e)=>require('./hostinger-gmail-core.cjs').authorizeOwner(req,e),connect=async options=>require('mysql2/promise').createPool(options),runnerFactory=async pool=>(await import('./core/danini-core-tasks.mjs')).createDurableCoreTaskRunner(pool)}={}){
+function createOwnerCoreDispatch({env=process.env,authorize=(req,e)=>require('./hostinger-gmail-core.cjs').authorizeOwner(req,e),connect=async options=>require('mysql2/promise').createPool(options),stagingConfigured=()=>false,runnerFactory=async (pool,options)=>(await import('./core/danini-core-tasks.mjs')).createDurableCoreTaskRunner(pool,options)}={}){
  let runtime;
  async function runner(){
   if(!runtime)runtime=(async()=>{
    const {connectionOptions}=createImportOSStore({env});
    if(!connectionOptions)throw Error('database_required');
    const pool=await connect({...connectionOptions,connectionLimit:2,queueLimit:8,connectTimeout:5000});
-   try{return await runnerFactory(pool);}catch(e){await pool.end?.().catch(()=>{});throw e;}
+   try{return await runnerFactory(pool,{stagingEnabled:env.DANINI_STAGING_HEALTH==='true',stagingConfigured:stagingConfigured()===true});}catch(e){await pool.end?.().catch(()=>{});throw e;}
   })().catch(e=>{runtime=undefined;throw e;});
   return runtime;
  }

@@ -87,16 +87,12 @@ const path=require('node:path');
       if(await page.locator('[data-free-product]').count()!==11)throw Error('Existing available tool cards lost');
       const order=await page.evaluate(()=>document.querySelector('#catalog-status').getBoundingClientRect().top<document.querySelector('#starter-pack').getBoundingClientRect().top&&document.querySelector('#starter-pack').getBoundingClientRect().top<document.querySelector('#available').getBoundingClientRect().top);
       if(!order)throw Error('Prepared Starter Pack not visible before long free-tool catalog');
-      if(await page.locator('#planned').evaluate(d=>d.open))throw Error('Planned catalog expanded before explicit selection');
+      if(await page.locator('#planned,[data-working-preview="false"]').count())throw Error('Internal development inventory exposed');
       if(await page.locator('#working-products [data-working-preview="true"]:visible').count()!==4)throw Error('Working products must be visible without expanding planned products');
       for(const area of ['auto','business','academy']){
        await page.locator('#catalog-areas a[href="#products-'+area+'"]').click();
        if(new URL(page.url()).hash!=='#products-'+area||!await page.locator('#products-'+area).isVisible())throw Error('Area CTA not reachable '+area);
       }
-      await page.locator('#catalog-areas [data-catalog-cta="planned"]').click();
-      if(new URL(page.url()).hash!=='#planned'||!await page.locator('#planned').evaluate(d=>d.open))throw Error('Planned product catalogue not revealed');
-      const planned=await page.locator('#planned [data-catalog-id]:visible').count();
-      if(planned!==4)throw Error('Expected four remaining planned concepts, got '+planned);
       const offers=await page.locator('[data-product-sku]:visible').evaluateAll(els=>els.map(e=>e.dataset.productSku).sort());
       if(offers.join(',')!==['ACADEMY-STARTER','AUTO-CHECK','AUTO-KIT-DE','AUTO-KIT-SR','DPL-SR','RFQ-10'].sort().join(','))throw Error('Six distinct product offers not visible '+offers);
       const memberships=await page.locator('[data-office-membership]:visible').evaluateAll(els=>els.map(e=>e.dataset.sku).sort());
@@ -106,12 +102,12 @@ const path=require('node:path');
        const mix=(fg,bg)=>{const a=fg[3]??1;return fg.slice(0,3).map((v,i)=>v*a+bg[i]*(1-a));};
        const bg=el=>{const chain=[];for(let p=el;p;p=p.parentElement)chain.unshift(p);return chain.reduce((base,p)=>{const s=getComputedStyle(p);return mix(rgb(s.backgroundColor),base);},[255,255,255]);};
        const lum=c=>c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
-       const selectors=['.pd-intro h2','.pd-intro p','.pd-digital > .pd-eyebrow','.pd-digital h2','.pd-digital .pd-body h3','.pd-digital .pd-body p','.pd-digital .pd-cta','.pd-digital-note','.pd-case-link','.pd-education h2','.pd-education p','.pd-education .pd-cta','.pd-edu-scheme strong','.pd-edu-scheme span','.pd-next h2','.pd-next p','.pd-card .pd-eyebrow','.pd-card .pd-body p','.pd-card .pd-cta','.pd-hero-actions a','.pd-status-box h2','.pd-status-box p','.pd-status-box a','.pd-tag','.pd-area-nav a','.pd-quick-body p','.pd-quick-body h3','.pd-quick-links a','.pd-planned h3','.pd-planned-card h4','.pd-planned-card p','.pd-planned-card a'];
+       const selectors=['.pd-intro h2','.pd-intro p','.pd-digital > .pd-eyebrow','.pd-digital h2','.pd-digital .pd-body h3','.pd-digital .pd-body p','.pd-digital .pd-cta','.pd-digital-note','.pd-case-link','.pd-education h2','.pd-education p','.pd-education .pd-cta','.pd-edu-scheme strong','.pd-edu-scheme span','.pd-next h2','.pd-next p','.pd-card .pd-eyebrow','.pd-card .pd-body p','.pd-card .pd-cta','.pd-hero-actions a','.pd-status-box h2','.pd-status-box p','.pd-status-box a','.pd-tag','.pd-area-nav a','.pd-quick-body p','.pd-quick-body h3','.pd-quick-links a','.pd-planned-card h3','.pd-planned-card p','.pd-planned-card a'];
        return selectors.flatMap(sel=>{const els=[...document.querySelectorAll(sel)];if(!els.length)throw Error('Missing contrast target '+sel);return els.map(el=>{const back=bg(el),fore=mix(rgb(getComputedStyle(el).color),back);const a=lum(back),b=lum(fore);return {sel,text:el.textContent.trim().slice(0,80),ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};});});
       });
       const bad=results.filter(x=>x.ratio<4.5);
       if(bad.length)throw Error('Catalog contrast below 4.5:1 '+url+' '+width+' '+JSON.stringify(bad));
-      console.log('PASS '+results.length+' catalog contrast and explicit availability/area/planned navigation '+lang+' '+width);
+      console.log('PASS '+results.length+' catalog contrast and explicit availability and area navigation '+lang+' '+width);
      }
      if(route==='dokumente/'){
  await require('./test-document-center-browser.cjs').testDocumentCenter(page,base,lang,width);
@@ -155,7 +151,7 @@ const path=require('node:path');
    await page.locator('.sp-faq summary').first().click();if(!await page.locator('.sp-faq details').first().evaluate(d=>d.open))throw Error('Starter Pack FAQ');
    await page.screenshot({path:path.join(output,'starter-pack-'+lang+'-'+width+'.png'),fullPage:true});
    const catalog=await page.goto(base+'/'+lang+'/wissen/produkte/',{waitUntil:'domcontentloaded'});
-   if(catalog?.status()!==200||await page.locator('#planned').evaluate(d=>d.open))throw Error('Catalog product hierarchy');
+   if(catalog?.status()!==200||await page.locator('#planned').count())throw Error('Catalog product hierarchy');
    await page.locator('#starter-pack a.pd-cta').click();if(page.url()!==product)throw Error('Catalog link incorrect');
    await page.close();
    console.log('PASS Starter Pack '+lang+' '+width+' artwork, product page, FAQ and catalogue navigation');

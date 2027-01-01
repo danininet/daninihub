@@ -40,9 +40,9 @@ test('buyer benefit precedes file formats and technical implementation; status r
  const catalog=read('src/pages/[locale]/wissen/produkte/index.astro');
  assert.match(catalog,/Pre nego što uložite novac, utvrdite kome je vaša ponuda potrebna/);
  assert.match(catalog,/Odgovorite nemačkom kupcu bez preuranjenog obećanja/);
- assert.match(catalog,/Dodatne planirane usluge \(nisu u prodaji\)/);
- assert.match(catalog,/Weitere geplante Leistungen \(nicht bestellbar\)/);
- assert.match(catalog,/!publishedProductIds\.has\(item\.id\)/);
+ assert.doesNotMatch(catalog,/Dodatne planirane usluge \(nisu u prodaji\)/);
+ assert.doesNotMatch(catalog,/Weitere geplante Leistungen \(nicht bestellbar\)/);
+ assert.doesNotMatch(catalog,/!publishedProductIds\.has\(item\.id\)/);
  assert.match(catalog,/<PublicProductOffer\b[^>]*sku="AUTO-CHECK"/);
  const pack=read('src/pages/[locale]/akademija/starter-pack/index.astro');
  assert.match(pack,/Rezultati koje ćete imati na kraju rada/);

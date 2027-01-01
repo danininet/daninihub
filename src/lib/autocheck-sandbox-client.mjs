@@ -50,6 +50,21 @@ export function recentOrders(value){
   seen.add(o.id);return {id:o.id,language:o.language,status:o.status,createdAt:o.createdAt};
  });
 }
+// The return URL is only a hint for read-only polling, never proof of payment.
+export function returnedCheckoutOrder(search,param){
+ const q=new URLSearchParams(search);
+ const refs=q.getAll(param),returns=q.getAll('checkout');
+ return returns.length===1&&returns[0]==='returned'&&refs.length===1&&UUID.test(refs[0])?refs[0]:null;
+}
+export async function pollReturnedOrder(read,delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
+ for(let n=0;n<6;n++){
+  if(n)await delay(2000);
+  const state=await read();
+  if(!['pending','paid','revoked','payment_failed'].includes(state))throw Error('invalid_order_state');
+  if(state!=='pending')return state;
+ }
+ return 'pending';
+}
 export function checkoutDestination(value,mode='sandbox'){
  const id=value?.sessionId;
  if(typeof id!=='string'||!['sandbox','live'].includes(mode)||!(mode==='live'?/^cs_live_[A-Za-z0-9_-]+$/:/^cs_test_[A-Za-z0-9_-]+$/).test(id))throw Error('invalid_checkout');
@@ -79,6 +94,7 @@ export async function connectAutoCheckPanel(root){
  const sectorField=form.querySelector('select[name=sector]'),partsFields=form.querySelector('[data-parts-fields]');
  const syncParts=()=>{if(partsFields&&sectorField){const active=['parts','tyres'].includes(sectorField.value);partsFields.hidden=!active;partsFields.disabled=!active;}};
  if(sectorField){sectorField.addEventListener('change',syncParts);syncParts();}
+ const returnedId=returnedCheckoutOrder(window.location.search,'autocheck_order');
  let current=null,draftId=crypto.randomUUID(),draftFingerprint=null,busy=false,config={},mode='sandbox';
  const say=s=>{status.textContent=s};
  const q=s=>root.querySelector(s),consent=q('[data-consent]'),consentRow=q('[data-live-consent]');
@@ -109,6 +125,7 @@ export async function connectAutoCheckPanel(root){
   const msg={pending:pick('Čeka se potvrda testne uplate.','Warten auf die bestätigte Testzahlung.'),paid:pick('Uplata u sandboxu potvrđena. Preuzmi svoj testni dosije.','Testzahlung bestätigt. Laden Sie Ihr Testdossier herunter.'),revoked:pick('Testna refundacija je opozvala preuzimanje.','Die Testrückerstattung hat den Download widerrufen.'),payment_failed:pick('Testna uplata nije uspela.','Die Testzahlung war nicht erfolgreich.')};
   if(mode==='live'){
    if(current.status==='pending'){
+    if(current.id===returnedId){say(pick('Proverava se potvrda uplate. Ne plaćajte ponovo.','Zahlungsbestätigung wird geprüft. Bitte nicht erneut bezahlen.'));return;}
     say(pick('AI priprema pitanja za tvoj dosije pre plaćanja…','KI erstellt Rückfragen vor der Zahlung…'));
     try{const out=await request('orders/'+current.id+'/generate-candidate',{});
      if(out.state==='complete'){checkout.hidden=false;consentRow.hidden=false;say(pick('Dosije je pripremljen. Plati za privatni PDF.','Dossier vorbereitet. Bezahlen und privates PDF herunterladen.'));}
@@ -156,6 +173,6 @@ export async function connectAutoCheckPanel(root){
  }));
  refresh.addEventListener('click',()=>{if(current?.id)read(current.id)});
  reset.addEventListener('click',()=>{current=null;remember(null);orderBox.hidden=true;form.hidden=false;login.hidden=true;draftId=crypto.randomUUID();draftFingerprint=null;form.reset();syncParts();download.removeAttribute('href');candidate.hidden=true;candidate.removeAttribute('href');say(mode==='live'?pick('Novi dosije.','Neues Dossier.'):pick('Novi testni predmet.','Neuer Testvorgang.'));window.history.replaceState(null,'',window.location.pathname+(testPage&&window.location.origin==='https://daninihub.com'?'?danini_qa=1':'')+'#autocheck-sandbox')});
- try{if(!testPage){const p=await fetchPublicOffer('AUTO-CHECK');if(!p)return;mode='live';copyLive();}const c=await request('config');if(c.enabled!==true||c.mode!==mode||c.fixtureOnly!==(mode==='sandbox'))return;config=c;if(config.paymentAuthorization==='manual'&&config.billingCountry==='DE'){q('[data-live-description]').textContent+=' '+pick('Kupovina je dostupna sa adresom za račun i karticom izdatom u Nemačkoj. Iznos se rezerviše, a naplaćuje tek posle provere.','Der Kauf ist mit Rechnungsadresse und Kartenausgabe in Deutschland möglich. Der Betrag wird zunächst reserviert und erst nach Prüfung eingezogen.');checkout.textContent=pick('Autorizuj karticu i naruči','Karte autorisieren und bestellen');}root.hidden=false;form.hidden=false;history.hidden=false;const id=orderReference(window.location.search)||saved();if(UUID.test(id||''))await read(id);else say(mode==='live'?pick('Unesi stvarne tehničke podatke bez ličnih podataka trećih lica.','Geben Sie technische Angaben ohne personenbezogene Daten Dritter ein.'):pick('Koristi izmišljene podatke i Stripe test karticu.','Nutzen Sie fiktive Daten und die Stripe-Testkarte.'));}
+ try{if(!testPage){const p=await fetchPublicOffer('AUTO-CHECK');if(!p)return;mode='live';copyLive();}const c=await request('config');if(c.enabled!==true||c.mode!==mode||c.fixtureOnly!==(mode==='sandbox'))return;config=c;if(config.paymentAuthorization==='manual'&&config.billingCountry==='DE'){q('[data-live-description]').textContent+=' '+pick('Kupovina je dostupna sa adresom za račun i karticom izdatom u Nemačkoj. Iznos se rezerviše, a naplaćuje tek posle provere.','Der Kauf ist mit Rechnungsadresse und Kartenausgabe in Deutschland möglich. Der Betrag wird zunächst reserviert und erst nach Prüfung eingezogen.');checkout.textContent=pick('Autorizuj karticu i naruči','Karte autorisieren und bestellen');}root.hidden=false;form.hidden=false;history.hidden=false;const id=orderReference(window.location.search)||saved();if(UUID.test(id||'')){if(mode==='live'&&id===returnedId){await run(async()=>{const state=await pollReturnedOrder(async()=>{const v=await request('orders/'+id);await render(v.order);return current.status;});if(state==='pending')say(pick('Potvrda još nije stigla. Osvežite status bez ponovnog plaćanja.','Bestätigung steht noch aus. Status aktualisieren, nicht erneut bezahlen.'));});}else await read(id);}else say(mode==='live'?pick('Unesi stvarne tehničke podatke bez ličnih podataka trećih lica.','Geben Sie technische Angaben ohne personenbezogene Daten Dritter ein.'):pick('Koristi izmišljene podatke i Stripe test karticu.','Nutzen Sie fiktive Daten und die Stripe-Testkarte.'));}
  catch(e){if(e.status===401){root.hidden=false;showError(e)}}
 }

@@ -112,19 +112,19 @@ for(const lang of ['de','sr']){
   for(const [route,label] of [['wissen/produkte/','catalog'],['wissen/partner/','partner'],['akademija/builder/#account','account']]){
     assert.ok(home.includes('href="/'+lang+'/'+route+'"'),'homepage navigation missing '+label+' '+lang);
   }
-  assert.ok(products.includes('id="available"')&&products.includes('id="planned"'));
+  assert.ok(products.includes('id="available"')&&!products.includes('id="planned"'));
   for(const name of ['academy','auto','business'])assert.ok(products.includes('/images/danini-editorial/'+name+'.webp'));
   const previewIds=[...products.matchAll(/data-catalog-id="([^"]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(previewIds.sort(),['AUTO-DOSSIER','AUTO-IMPORT','BUILDER-PRO','COMM-DOSSIER','DIGI-CHECK','MACHINE-DOSSIER','SETUP','TENDER'].sort(),'exact free/remaining concept cards '+lang);
+  assert.deepEqual(previewIds.sort(),['AUTO-DOSSIER','AUTO-IMPORT','DIGI-CHECK','TENDER'].sort(),'exact free/remaining concept cards '+lang);
   const offers=[...products.matchAll(/data-product-sku="([^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(offers.sort(),['ACADEMY-STARTER','AUTO-CHECK','AUTO-KIT-DE','AUTO-KIT-SR','DPL-SR','RFQ-10'].sort(),'six purchase offers '+lang);
   const memberships=[...products.matchAll(/data-office-membership[^>]*data-sku="([^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(memberships.sort(),['BUS-PRO','TEAM'],'two gated memberships '+lang);
   assert.ok(products.includes('href="/'+lang+'/wissen/partner/"'),'partner concept has own destination');
-  assert.ok(products.includes(lang==='de'?'In Vorbereitung · nicht bestellbar':'U pripremi · nije u prodaji'));
+  assert.ok(!products.includes(lang==='de'?'In Vorbereitung · nicht bestellbar':'U pripremi · nije u prodaji'));
   assert.ok(builder.includes('id="account"')&&builder.includes('href="#account"'));
   assert.ok(builder.indexOf('id="account"')<builder.indexOf('id="signin"'));
-  console.log('PASS '+lang+' catalog navigation, exact free and planned concepts, six separate purchase offers, two subscriptions, partner link and stable account anchor');
+  console.log('PASS '+lang+' catalog navigation, exact usable tools, six separate purchase offers, two subscriptions, partner link and stable account anchor');
 }
 
 // Commercial intent: real free products are shown before collapsed unreleased ideas.
@@ -136,8 +136,8 @@ for(const lang of ['de','sr']){
  assert.equal(new Set(ids).size,11);
  assert.ok(html.indexOf('id="working-products"')<html.indexOf('data-free-product='));
  assert.equal((html.match(/data-working-preview="true"/g)||[]).length,4);
- assert.equal((html.match(/data-working-preview="false"/g)||[]).length,4);
- assert.match(html,/<details[^>]*id="planned"/);
+ assert.equal((html.match(/data-working-preview="false"/g)||[]).length,0);
+ assert.doesNotMatch(html,/<details[^>]*id="planned"/);
  const liveHome=read(lang+'/index.html');
  assert.ok(liveHome.includes('href="/'+lang+'/wissen/produkte/#digital-products"'),'Home should link directly to real products');
  assert.ok(liveHome.includes('href="/'+lang+'/wissen/dokumente/"'),'Home should link directly to documents');
@@ -147,11 +147,11 @@ for(const lang of ['de','sr']){
  }
  for(const href of ['/'+lang+'/auto-check/#vehicle-categories','/'+lang+'/wissen/checkliste/#seller-message','/'+lang+'/business/#business-check','/'+lang+'/business/#offer-draft','/'+lang+'/business/#tender-quick-audit','/'+lang+'/wissen/dokumente/'])assert.ok(html.includes('href="'+href+'"'),'Missing direct tool '+href);
 }
-console.log('PASS 22 available product presentations and distinct planned concepts');
+console.log('PASS Available offers and free tools; no development inventory');
 for(const lang of ['de','sr']){
  const html=read(lang+'/wissen/produkte/index.html');
  assert.doesNotMatch(html,/<details[^>]*\bopen\b[^>]*id="planned"/);
- const cards=[...html.matchAll(/<article[^>]*data-catalog-id="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];assert.equal(cards.length,8);
+ const cards=[...html.matchAll(/<article[^>]*data-catalog-id="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];assert.equal(cards.length,4);
  for(const [,id,card] of cards){
   assert.ok(card.includes('pd-commercial-result'),'missing product result '+id);
   const href=card.match(/href="(\/[^"#]+)(?:#([^"]+))?"/);assert.ok(href,'missing preview '+id);
@@ -167,7 +167,7 @@ for(const lang of ['de','sr']){
   }
  }
 }
-console.log('PASS all 16 free/remaining concept preview destinations and declared anchors');
+console.log('PASS four extra tool destinations and declared anchors');
 
 for(const lang of ['de','sr']){
  const route='/'+lang+'/akademija/starter-pack/';

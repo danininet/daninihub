@@ -44,12 +44,8 @@ test('account anchor is outside the login and logged-in dashboard state',()=>{
  assert.match(builder,/id="demo"/);
 });
 test('free tool cards, original download and educational routes remain accessible',()=>{
- for(const x of ['id="available"','id="digital-products"','data-product="free" download','7-pitanja-pre-kapare.txt','7-fragen-vor-der-anzahlung.txt','akademija/builder/','wissen/checkliste/','auto-check/','business/','wissen/auto-praxisfall-anzahlung/','id="planned"'])assert.ok(catalog.includes(x),x);
- assert.ok(catalog.indexOf('id="available"')<catalog.indexOf('id="planned"'));
- assert.match(catalog,/U pripremi · nije u prodaji/);
- assert.match(catalog,/In Vorbereitung · nicht bestellbar/);
- const planned=catalog.slice(catalog.indexOf('<section id="planned"'),catalog.indexOf('<section class="pd-next">'));
- assert.doesNotMatch(planned,/<form|<button|<input|checkout|gumroad|stripe|paypal/i);
+ for(const x of ['id="available"','id="digital-products"','data-product="free" download','7-pitanja-pre-kapare.txt','7-fragen-vor-der-anzahlung.txt','akademija/builder/','wissen/checkliste/','auto-check/','business/','wissen/auto-praxisfall-anzahlung/'])assert.ok(catalog.includes(x),x);
+ assert.doesNotMatch(catalog,/<details id="planned"|U pripremi · nije u prodaji|In Vorbereitung · nicht bestellbar/);
  assert.ok(home.includes('"/"+locale+"/wissen/produkte/"'));
 });
 test('published catalog and navigation do not introduce third-party checkout',()=>{
@@ -70,13 +66,12 @@ test('catalog places actual product and availability summary above free-tool nav
  assert.match(catalog,/id="catalog-status"/);
  assert.match(catalog,/data-offer-status="prepared"/);
  assert.match(catalog,/data-offer-status="available"/);
- assert.match(catalog,/data-offer-status="planned"/);
+ assert.doesNotMatch(catalog,/data-offer-status="planned"/);
  assert.ok(catalog.indexOf('id="catalog-status"')<catalog.indexOf('id="starter-pack"'));
  assert.ok(catalog.indexOf('id="starter-pack"')<catalog.indexOf('id="available"'));
  assert.match(catalog,/id="catalog-areas"/);
- for(const a of ['#products-auto','#products-business','#products-academy','#planned'])assert.ok(catalog.includes('href="'+a+'"'),a);
- assert.match(catalog,/publishedProductIds\.has\(item\.id\)/);assert.match(catalog,/id="planned" data-offer-status="planned"/);
- assert.match(catalog,/location\.hash\s*===\s*"#planned"/);
+ for(const a of ['#products-auto','#products-business','#products-academy'])assert.ok(catalog.includes('href="'+a+'"'),a);
+ assert.doesNotMatch(catalog,/publishedProductIds|data-catalog-cta="planned"/);
 });
 
 test('four usable product versions have precise destinations without changing commerce gate',async()=>{const {commercialCatalog}=await import('../../src/lib/danini-catalog.mjs');assert.deepEqual(commercialCatalog.filter(p=>p.workingPreview).map(p=>p.id),['AUTO-DOSSIER','AUTO-IMPORT','TENDER','DIGI-CHECK']);assert.equal(commercialCatalog.find(p=>p.id==='AUTO-IMPORT').previewPath,'/auto/import/#import-plan');assert.equal(commercialCatalog.find(p=>p.id==='DIGI-CHECK').previewPath,'business/#business-process-audit');assert.match(catalog,/item\.previewPath\.startsWith/);assert.match(catalog,/Besplatno dostupno · bez naručivanja/);});
@@ -84,6 +79,6 @@ test('working product versions appear above all long free and unavailable catalo
  assert.ok(catalog.includes('id="working-products"'));
  assert.ok(catalog.indexOf('id="working-products"')<catalog.indexOf('id="available"'));
  assert.match(catalog,/commercialCatalog\.filter\(item=>item\.workingPreview\)/);
- assert.match(catalog,/item\.group===group\.id&&!item\.workingPreview/);
+ assert.doesNotMatch(catalog,/item\.group===group\.id&&!item\.workingPreview/);
  assert.doesNotMatch(catalog,/Module 01–03 kostenlos verfügbar|Moduli 01–03 besplatno dostupni/);
 });

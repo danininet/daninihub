@@ -11,6 +11,9 @@ const home = "/" + locale + "/";
 const altSlug = (language: "de" | "sr") => {
   if (["ueber-danini", "o-danini"].includes(slug)) return language === "de" ? "ueber-danini" : "o-danini";
   if (["danini-methode", "danini-metoda"].includes(slug)) return language === "de" ? "danini-methode" : "danini-metoda";
+  // Navigation only: these guides remain noindex and are not search alternates.
+  if (["wissen/dsgvo-kundenanfragen-ki", "wissen/gdpr-ai-obrada-upita-klijenata"].includes(slug))
+    return language === "de" ? "wissen/dsgvo-kundenanfragen-ki" : "wissen/gdpr-ai-obrada-upita-klijenata";
   const paired = editorialLanguageSlug(slug, language);
   if (paired) return paired;
   if ([...originalEvergreen,...srBusinessEvergreen].some(a => "wissen/" + a.slug === slug && a.locale !== language)) return "wissen";

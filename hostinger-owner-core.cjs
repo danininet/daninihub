@@ -48,4 +48,4 @@ function createOwnerCoreDispatch({env=process.env,authorize=(req,e)=>require('./
   }catch{return res.status(503).json({error:'core_runtime_unavailable'});}
  };
 }
-module.exports={createOwnerCoreDispatch};
+module.exports={createOwnerCoreDispatch,coreRoleGrants:roles};

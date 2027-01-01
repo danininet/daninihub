@@ -59,3 +59,6 @@ buildSync({
 
 // Private budget observation job, disabled by default; never sends email.
 buildSync({entryPoints:['hostinger-budget-job.cjs'],outfile:path.join(output,'hostinger-budget-job.cjs'),platform:'node',target:'node22',bundle:true});
+
+// Private scheduled wakeup of an existing Paperclip-assigned task; disabled by default.
+buildSync({entryPoints:['hostinger-paperclip-job.cjs'],outfile:path.join(output,'hostinger-paperclip-job.cjs'),platform:'node',target:'node22',bundle:true});

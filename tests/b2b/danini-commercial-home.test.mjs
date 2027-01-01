@@ -5,7 +5,8 @@ const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 test('homepage presents the real Starter Pack and catalog before the free tool demos',()=>{
  const s=read('src/components/DaniniLanding.astro');
  const entry=s.indexOf('id="product-entry"'),hero=s.indexOf('class="d-hero"');
- assert.ok(entry>=0&&entry<hero,'product entry must appear before the tool demos');
+ const free=s.indexOf('class="wrap d-free-wrap"'),demo=s.indexOf('data-home-demo=');
+ assert.ok(hero>=0&&hero<entry&&entry<free&&free<demo,'product entry must appear inside opening hero before free tools and demos');
  const top=s.slice(entry,s.indexOf("</section>",entry));
  assert.ok(top.includes('starterPack')&&top.includes('starterVisual'));
  assert.match(top,/Pogledajte sadržaj, cenu i naručivanje/);

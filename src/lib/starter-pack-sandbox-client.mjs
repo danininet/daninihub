@@ -1,6 +1,6 @@
 // The existing Stripe hosted checkout URL validator is shared. Production
 // makes no request unless the owner explicitly opens the private QA URL; server auth is mandatory.
-import {isCommerceTestPage,checkoutDestination,recentOrders,commerceAccountLink,commerceApiPath} from './autocheck-sandbox-client.mjs';
+import {isCommerceTestPage,checkoutDestination,recentOrders,commerceAccountLink,commerceApiPath,pollReturnedOrder,returnedCheckoutOrder} from './autocheck-sandbox-client.mjs';
 import {fetchPublicOfferConfig} from './public-product-offer.mjs';
 const packages={'ACADEMY-STARTER':'starter-pack','AUTO-KIT-SR':'auto-kit-sr','AUTO-KIT-DE':'auto-kit-de','DPL-SR':'digitalna-prodaja-lokacije'};
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -18,6 +18,7 @@ export async function connectStarterPackPanel(root){
  const de=root.dataset.locale==='de',pick=(sr,ger)=>de?ger:sr;
  const q=s=>root.querySelector(s),status=q('[data-status]'),orderBox=q('[data-order]'),prepare=q('[data-prepare]'),login=q('[data-login]'),checkout=q('[data-checkout]'),download=q('[data-download]'),refresh=q('[data-refresh]');
  login.href=commerceAccountLink(de?'de':'sr',purchaseKey,window.location.origin,window.location.search);
+ const returnedId=returnedCheckoutOrder(window.location.search,'starter_pack_order');
  let order=null,busy=false,mode='sandbox';
  const say=s=>{status.textContent=s};
  const copyLive=()=>{
@@ -38,7 +39,7 @@ export async function connectStarterPackPanel(root){
  };
  const render=raw=>{order=starterOrderState(raw,mode,sku);orderBox.hidden=false;prepare.hidden=true;login.hidden=true;
   q('[data-order-id]').textContent=order.id;q('[data-amount]').textContent=new Intl.NumberFormat(de?'de-DE':'sr-RS',{style:'currency',currency:'EUR'}).format(order.amount/100);
-  checkout.hidden=!order.checkout;consentRow.hidden=mode!=='live'||!order.checkout;hideDownload();if(order.download){download.hidden=false;download.href=commerceApiPath(API+'orders/'+order.id+'/download',window.location.origin,window.location.search);}
+  const awaiting=mode==='live'&&order.id===returnedId&&order.status==='pending';checkout.hidden=!order.checkout||awaiting;consentRow.hidden=mode!=='live'||!order.checkout||awaiting;hideDownload();if(order.download){download.hidden=false;download.href=commerceApiPath(API+'orders/'+order.id+'/download',window.location.origin,window.location.search);}
   say(order.status==='paid'?(mode==='live'?pick('Uplata je potvrđena. Preuzmi paket.','Zahlung bestätigt. Laden Sie das Paket herunter.'):pick('Testna uplata potvrđena. Preuzmi paket.','Testzahlung bestätigt. Laden Sie das Paket herunter.')):order.status==='payment_failed'?pick('Autorizacija poništena; naplata nije izvršena. Banka može privremeno prikazivati rezervaciju.','Autorisierung aufgehoben; kein Betrag eingezogen. Ihre Bank kann die Reservierung vorübergehend anzeigen.'):order.status==='revoked'?pick('Povraćaj sredstava je ukinuo pristup preuzimanju.','Rückerstattung hat den Download widerrufen.'):(mode==='live'?pick('Čeka se potvrda uplate.','Warten auf Zahlungsbestätigung.'):pick('Čeka se potvrda testne uplate.','Warten auf bestätigte Testzahlung.')));
  };
  const run=async fn=>{if(busy)return;busy=true;for(const b of [prepare,checkout,refresh])b.disabled=true;try{await fn()}catch(e){error(e)}finally{busy=false;for(const b of [prepare,checkout,refresh])b.disabled=false;}};
@@ -51,7 +52,7 @@ export async function connectStarterPackPanel(root){
   const c=await call('config');if(c.enabled!==true||c.mode!==mode||c.sku!==sku)return;
   root.hidden=false;prepare.hidden=false;
   const id=new URLSearchParams(window.location.search).get('starter_pack_order');
-  if(UUID.test(id||'')){await load(id);return;}
+  if(UUID.test(id||'')){if(mode==='live'&&id===returnedId){await run(async()=>{const state=await pollReturnedOrder(async()=>{render((await call('orders/'+id)).order);return order.status;});if(state==='pending')say(pick('Potvrda još nije stigla. Osvežite status bez ponovnog plaćanja.','Bestätigung steht noch aus. Status aktualisieren, nicht erneut bezahlen.'));});}else await load(id);return;}
   // Reopen the current owner’s existing order without writing another order
   // or calling Stripe, even when the checkout return URL was lost.
   await run(async()=>{const recent=recentOrders(await call('orders'));if(recent.length)render((await call('orders/'+recent[0].id)).order);});

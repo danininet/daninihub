@@ -178,7 +178,7 @@ const de=locale==="de";
 <script is:inline src={`/js/academy-builder.js?v=${builderAssetHash}`} defer></script>
 <script is:inline type="module" define:vars={{costSpecHash,locale}}>
  if(!new URLSearchParams(location.search).has('purchase')){
-  import('/js/academy-builder-pro.mjs?v='+costSpecHash).then(({connectBuilderCostSpec})=>{
+  import('/js/academy-builder-pro-browser.js?v='+costSpecHash).then(({connectBuilderCostSpec})=>{
    const panel=document.getElementById('cost-spec');
    if(panel){connectBuilderCostSpec(panel,locale);panel.hidden=false;}
   }).catch(()=>{});

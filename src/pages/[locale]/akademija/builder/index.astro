@@ -42,7 +42,7 @@ const de=locale==="de";
   </div>
   <p class="bb-fine">{de?"Privater Entwurf ohne Speicherung oder Kauf. Keine Passwörter, fremden personenbezogenen Daten oder vertraulichen Unterlagen eingeben.":"Privatni nacrt bez čuvanja i kupovine. Ne unosi lozinke, tuđe lične podatke ni poverljivu dokumentaciju."}</p>
  </section>
- <section id="cost-spec" class="bb-card" aria-labelledby="cost-spec-heading" hidden>
+ <section id="cost-spec" data-cost-spec-module={`/js/academy-builder-pro-browser.js?v=${costSpecHash}`} class="bb-card" aria-labelledby="cost-spec-heading" hidden>
   <p class="bb-demo-label">DANINI · {de?"KOSTENLOS UND OHNE KONTO":"BESPLATNO I BEZ NALOGA"}</p>
   <h2 id="cost-spec-heading">{de?"Was kostet Ihr eigenes digitales Unternehmen?":"Koliko košta tvoje digitalno preduzeće?"}</h2>
   <p>{de?"Berechnen Sie Ihre persönlichen Startkosten, laufenden Kosten und Gewinnschwelle. Alle Angaben bleiben in diesem Browser-Tab.":"Izračunaj lično početno ulaganje, tekuće troškove i prag rentabilnosti. Svi unosi ostaju u ovoj kartici pregledača."}</p>
@@ -176,14 +176,7 @@ const de=locale==="de";
  <p class="bb-fine">{de?"Ohne Erfolgsgarantie. Projekte werden nur bei aktiver Speicherfunktion und nach Anmeldung gespeichert. Teilen Sie keine fremden personenbezogenen Daten, Passwörter oder Geschäftsgeheimnisse.":"Bez garancije uspeha. Projekti se čuvaju samo nakon prijave i kada je čuvanje dostupno. Ne unosite tuđe lične podatke, lozinke niti poslovne tajne."}</p>
 </div>
 <script is:inline src={`/js/academy-builder.js?v=${builderAssetHash}`} defer></script>
-<script is:inline type="module" define:vars={{costSpecHash,locale}}>
- if(!new URLSearchParams(location.search).has('purchase')){
-  import('/js/academy-builder-pro-browser.js?v='+costSpecHash).then(({connectBuilderCostSpec})=>{
-   const panel=document.getElementById('cost-spec');
-   if(panel){connectBuilderCostSpec(panel,locale);panel.hidden=false;}
-  }).catch(()=>{});
- }
-</script>
+
 <style>
 .bb-order-panel{border-top:4px solid #0b7379}.bb-order-panel p{color:#31485a;line-height:1.55}.bb-order-panel .bb-top{flex-wrap:wrap;gap:12px}
 .bb-purchase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:16px 0}

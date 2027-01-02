@@ -158,3 +158,36 @@ export function connectBuilderCostSpec(root,locale){
  root.querySelector('[data-cost-txt]').addEventListener('click',()=>{if(spec)download('DANINI-Kosten-'+locale.toUpperCase()+'.txt',lines.join('\n'),'text/plain;charset=utf-8');});
  root.querySelector('[data-cost-json]').addEventListener('click',()=>{if(spec)download('DANINI-Kosten-'+locale.toUpperCase()+'.json',JSON.stringify({...spec,notice:note},null,2),'application/json');});
 }
+
+/** Catalog routing, not external market or supplier research. Local input only. */
+export function selectBuilderSolutions(raw,catalog){
+ const goal=safeText(raw?.goal,400),domain=raw?.domain,market=safeText(raw?.market,100),constraints=safeText(raw?.constraints,400),budget=safeText(raw?.budget,16);
+ if(!goal||!market||!['vehicle','business','startup','location'].includes(domain)||!Array.isArray(catalog))throw Error('invalid_solution_input');
+ const cap=budget?cents(budget,'budget'):null;
+ const options=catalog.filter(x=>x.groups.includes(domain)&&(x.amountCents==null||cap==null||x.amountCents<=cap)).sort((a,b)=>a.priority-b.priority).slice(0,5);
+ return {criteria:{goal,domain,market,budget,constraints},options,marketResearch:false};
+}
+export function connectBuilderSolutions(root,locale){
+ const de=validateLanguage(locale)==='de',tr=(sr,ger)=>de?ger:sr,q=s=>root.querySelector(s);
+ const form=q('[data-solution-form]'),output=q('[data-solution-output]'),status=q('[data-solution-status]'),exportBtn=q('[data-solution-export]');
+ const entries=[...root.querySelectorAll('[data-solution-option]')].map(el=>({id:el.dataset.solutionOption,groups:el.dataset.groups.split(','),priority:Number(el.dataset.priority),amountCents:el.dataset.amount?Number(el.dataset.amount):null,title:el.querySelector('h3').textContent.trim(),output:el.querySelector('p').textContent.trim(),href:el.querySelector('a').href,element:el}));
+ let result=null;
+ const note=tr('Predlozi su iz postojećeg DANINI kataloga, na osnovu izabrane potrebe i budžeta za alat. Nisu pretraga tržišta, potvrda dostupnosti prodavaca ili individualna ponuda.','Die Empfehlungen stammen aus dem bestehenden DANINI-Katalog und berücksichtigen den gewählten Bedarf und das Werkzeugbudget. Keine externe Marktsuche, Lieferbarkeitsprüfung oder individuelle Offerte.');
+ function clear(){result=null;output.hidden=true;exportBtn.hidden=true;status.textContent='';entries.forEach(x=>x.element.hidden=true);}
+ form.addEventListener('input',clear);
+ form.addEventListener('submit',event=>{
+  event.preventDefault();clear();
+  try{
+   result=selectBuilderSolutions(Object.fromEntries(new FormData(form)),entries);
+   result.options.forEach(x=>{x.element.hidden=false;output.append(x.element);});
+   const c=result.criteria;status.textContent=tr('Cilj: ','Ziel: ')+c.goal+' · '+tr('Tržište: ','Markt: ')+c.market+' · '+tr('Budžet za alat: ','Werkzeugbudget: ')+(c.budget?c.budget+' EUR':tr('nije naveden','nicht angegeben'))+(c.constraints?' · '+tr('Ograničenja: ','Randbedingungen: ')+c.constraints:'')+'. '+note;
+   output.hidden=false;exportBtn.hidden=false;
+  }catch{status.textContent=tr('Unesi cilj, izaberi oblast i tržište. Budžet je opcion, nenegativan iznos u evrima.','Ziel, Bereich und Markt angeben. Budget ist optional und muss ein nichtnegativer Eurobetrag sein.');}
+ });
+ exportBtn.addEventListener('click',()=>{
+  if(!result)return;
+  const {criteria,options}=result;
+  const lines=['DANINI · '+tr('Moj izbor rešenja','Meine Lösungsauswahl'),note,new Date().toISOString().slice(0,10),criteria.goal,criteria.market,criteria.budget?criteria.budget+' EUR':'—',criteria.constraints,...options.flatMap(x=>['',x.title,x.output,x.href])];
+  download('DANINI-Loesungswahl-'+locale.toUpperCase()+'.txt',lines.join('\n'),'text/plain;charset=utf-8');
+ });
+}

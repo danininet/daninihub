@@ -38,6 +38,17 @@ export function builderProEconomics(raw){
  const base=scenarios[1], paybackMonths=values.initial===0?0:base.surplusCents>0?Math.ceil(values.initial/base.surplusCents):null;
  return {currency:'EUR',values,contributionCents:contribution,marginPct:Math.round(1000*contribution/values.price)/10,breakEvenUnits:breakEven,breakEvenWithinCapacity:breakEven!==null&&breakEven<=values.capacity,paybackMonths,scenarios};
 }
+// Free, anonymous cost specification: no saved project, API, token or entitlement.
+export function builderCostSpec(raw, asOf=new Date().toISOString().slice(0,10)){
+ const economics=builderProEconomics(raw);
+ if(typeof asOf!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(asOf)||!Number.isFinite(Date.parse(asOf))||new Date(asOf).toISOString().slice(0,10)!==asOf)throw Error('invalid_date');
+ const rate=raw.taxRate??'';
+ if(typeof rate!=='string'||(rate.trim()!==''&&!/^\d{1,3}(?:[.,]\d{1,2})?$/.test(rate.trim())))invalid('taxRate');
+ const taxRate=rate.trim()===''?null:Number(rate.replace(',','.'));
+ if(taxRate!==null&&(taxRate<0||taxRate>100))invalid('taxRate');
+ const taxCents=taxRate===null?null:Math.round(economics.values.price*taxRate/100);
+ return {economics,taxRate,taxCents,grossUnitCents:taxCents===null?null:economics.values.price+taxCents,source:safeText(raw.source,240),sourceVerified:false,asOf};
+}
 const COPY={
  sr:{title:'DANINI Business Builder Pro — plan i ekonomika',draft:'Radni scenario, ne potvrda tržišta, kupaca, cene, uspeha ili poreskog tretmana. Iznosi su unosi korisnika; sve projekcije su mesečne, u EUR, bez poreza, finansiranja i troškova koje nisi uneo. Tekst unosa se ne prevodi.',missing:'Nije uneto',sections:[['Niša','Ciljna grupa','Problem kupca','Pretpostavke'],['Tržište','Provereni izvor i datum (navod korisnika)','Alternativa / konkurencija','Otvoreni dokazi'],['Ponuda','Konkretan rezultat','Obim i granice','Cenovna hipoteza'],['Online prisustvo','Cilj sajta','Poruka i stranice','Sadržaj i odobrenje'],['Operacije','Upiti kupaca','Proces i odgovornosti','Privatnost i odobravanja'],['Validacija','Tržišni test','Merilo i rok','Odluka PASS / REVIEW / STOP']],economy:'Ekonomika po jedinici',scenarios:'Mesečni scenariji u granicama kapaciteta',action:'Operativni plan — narednih 30 dana',units:['Cena bez poreza po prodajnoj jedinici','Varijabilni trošak po jedinici','Mesečni fiksni troškovi','Početno ulaganje','Mesečni kapacitet (jedinice)','Doprinos pokriću po jedinici','Stopa doprinosa pokriću','Prag rentabilnosti (jedinica mesečno)','Prag moguć u okviru kapaciteta','Procenjeni povraćaj ulaganja (meseci, bazni scenario)'],scenarioNames:['Konzervativni','Bazni','Optimistični'],scenarioLabels:['Planirana količina','Izvodljiva količina','Mesečni prihod','Varijabilni trošak','Operativni višak/manjak','Neostvarivi deo zbog kapaciteta'],undefined:'Nije izračunljivo',yes:'Da',no:'Ne',actionRows:['Dan 1–3 · istraživanje','Dan 4–7 · ponuda','Dan 8–14 · operacije i finansije','Dan 15–21 · mali tržišni test','Dan 22–30 · odluka'],actionBody:['Dokumentuj stvaran javni izvor sa datumom i proveri problem izabrane ciljne grupe. Odvoji dokaze od hipoteza.','Definiši merljiv rezultat, šta nije uključeno i kako dobijaš odobrenje kupca. Radnu cenu proveri kroz test, ne obećavaj prodaju.','Izmeri stvarno vreme i sve troškove po jedinici. Proveri kapacitet, privatnost, odobrenja i plaćanje. Ne širi poslovanje dok ekonomika nije održiva.','Izvedi ograničen, dobrovoljan i zakonit tržišni test. Zabeleži metriku, rok, odziv i dokaz; ne izmišljaj kupce.','Uporedi stvarni rezultat sa unapred definisanim kriterijumom. Nastavi, prepravi ili zaustavi ulaganje; zabeleži razlog.'],warnMargin:'STOP za skaliranje: doprinos pokriću nije pozitivan. Revidiraj cenu ili trošak.',warnCapacity:'Prag rentabilnosti prelazi kapacitet ili nije dostižan. Revidiraj proces i troškove.',warnBase:'Bazni scenario ne pokriva mesečne troškove. Prvo proveri održivost.',warnDemand:'Brojevi nisu potvrda potražnje. Proveri pretpostavke pre ulaganja.',warnOverflow:'Najmanje jedan scenario prelazi uneseni kapacitet; račun koristi izvodljivu količinu.',context:'Relevantni postojeći koraci (originalni unosi)',evidence:'Rizici i uslovi odluke'},
  de:{title:'DANINI Business Builder Pro — Plan und Wirtschaftlichkeit',draft:'Arbeitsszenario, kein Nachweis für Nachfrage, Kunden, Preise, Erfolg oder steuerliche Behandlung. Beträge sind Nutzereingaben; alle Projektionen monatlich in EUR, ohne Steuern, Finanzierung und nicht erfasste Kosten. Eigene Texte werden nicht übersetzt.',missing:'Nicht angegeben',sections:[['Nische','Zielgruppe','Kundenproblem','Annahmen'],['Markt','Geprüfte Quelle und Datum (Nutzerangabe)','Alternative / Wettbewerb','Offene Nachweise'],['Angebot','Konkretes Ergebnis','Leistungsumfang und Grenzen','Preishypothese'],['Online-Auftritt','Ziel der Website','Botschaft und Seiten','Inhalte und Freigabe'],['Abläufe','Kundenanfragen','Ablauf und Verantwortung','Datenschutz und Freigaben'],['Validierung','Markttest','Messgröße und Termin','PASS / REVIEW / STOP']],economy:'Stückwirtschaftlichkeit',scenarios:'Monatliche Szenarien innerhalb der Kapazität',action:'Operativer Plan — die nächsten 30 Tage',units:['Nettopreis je Verkaufseinheit','Variable Kosten je Einheit','Monatliche Fixkosten','Anfangsinvestition','Monatliche Kapazität (Einheiten)','Deckungsbeitrag je Einheit','Deckungsbeitragsquote','Gewinnschwelle (Einheiten pro Monat)','Gewinnschwelle innerhalb der Kapazität','Geschätzte Amortisation (Monate, Basisszenario)'],scenarioNames:['Konservativ','Basis','Optimistisch'],scenarioLabels:['Geplante Menge','Realisierbare Menge','Monatsumsatz','Variable Kosten','Operativer Überschuss/Fehlbetrag','Mengenlücke zur Kapazität'],undefined:'Nicht berechenbar',yes:'Ja',no:'Nein',actionRows:['Tag 1–3 · Recherche','Tag 4–7 · Angebot','Tag 8–14 · Betrieb und Finanzen','Tag 15–21 · kleiner Markttest','Tag 22–30 · Entscheidung'],actionBody:['Dokumentieren Sie eine tatsächlich geprüfte öffentliche Quelle mit Datum und prüfen Sie das Problem der gewählten Zielgruppe. Trennen Sie Nachweise und Hypothesen.','Definieren Sie ein messbares Ergebnis, klare Grenzen und die Freigabe durch den Kunden. Prüfen Sie den Arbeitspreis im Test; versprechen Sie keinen Verkauf.','Messen Sie den tatsächlichen Zeitaufwand und alle Stückkosten. Prüfen Sie Kapazität, Datenschutz, Freigaben und Zahlungsablauf. Skalieren Sie erst bei tragfähiger Wirtschaftlichkeit.','Führen Sie einen begrenzten, freiwilligen und rechtmäßigen Markttest durch. Dokumentieren Sie Messgröße, Termin, Rücklauf und Nachweis; erfinden Sie keine Kunden.','Vergleichen Sie das tatsächliche Ergebnis mit dem vorab definierten Kriterium. Fahren Sie fort, überarbeiten oder stoppen Sie die Investition mit Begründung.'],warnMargin:'STOP für Skalierung: Der Deckungsbeitrag ist nicht positiv. Preis oder Kosten überarbeiten.',warnCapacity:'Gewinnschwelle außerhalb der Kapazität oder nicht erreichbar. Prozess und Kosten prüfen.',warnBase:'Das Basisszenario deckt die monatlichen Kosten nicht. Zuerst Tragfähigkeit prüfen.',warnDemand:'Die Zahlen belegen keine Nachfrage. Prüfen Sie Annahmen vor einer Investition.',warnOverflow:'Mindestens ein Szenario übersteigt die eingegebene Kapazität; gerechnet wird mit der realisierbaren Menge.',context:'Relevante vorhandene Schritte (Originalangaben)',evidence:'Risiken und Entscheidungsvoraussetzungen'}
@@ -106,4 +117,44 @@ export function connectBuilderProPanel(root,{getProject,canExport,locale}){
   finally{busy=false;button.disabled=false;}
  });
  root.hidden=false;return {invalidate};
+}
+
+
+export function connectBuilderCostSpec(root,locale){
+ if(!root)return;
+ const de=validateLanguage(locale)==='de';
+ const tr=(sr,ger)=>de?ger:sr;
+ const form=root.querySelector('[data-cost-form]'), output=root.querySelector('[data-cost-result]'), status=root.querySelector('[data-cost-status]'), actions=root.querySelector('[data-cost-exports]');
+ const money=n=>n===null?tr('Nepoznato','Unbekannt'):new Intl.NumberFormat(de?'de-DE':'sr-Latn-RS',{style:'currency',currency:'EUR'}).format(n/100);
+ let spec=null,lines=[];
+ function clear(){spec=null;lines=[];output.replaceChildren();actions.hidden=true;status.textContent='';}
+ function row(label,value){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=String(value);output.append(dt,dd);lines.push(label+': '+value);}
+ const unknown=tr('Nepoznato','Unbekannt');
+ const note=tr('Radni scenario na osnovu tvojih unosa, bez potvrde tržišta ili poreskog tretmana. Porez na prodajnu cenu prikazan je odvojeno; troškovi i projekcije su bez poreza.','Arbeitsszenario auf Grundlage Ihrer Eingaben, kein Nachweis von Nachfrage oder steuerlicher Behandlung. Die Steuer auf den Verkaufspreis wird getrennt ausgewiesen; Kosten und Projektionen sind netto.');
+ form.addEventListener('input',clear);
+ form.addEventListener('submit',event=>{
+  event.preventDefault();clear();
+  try{
+   spec=builderCostSpec(Object.fromEntries(new FormData(form)));
+   const e=spec.economics,v=e.values;
+   lines=[tr('DANINI – specifikacija troškova','DANINI – Kostenübersicht'),note,''];
+   row(tr('Datum obračuna','Berechnungsdatum'),spec.asOf);
+   row(tr('Izvor (navod korisnika, nije nezavisno potvrđen)','Quelle (Nutzerangabe, nicht unabhängig geprüft)'),spec.source||unknown);
+   row(tr('Početno ulaganje','Anfangsinvestition'),money(v.initial));
+   row(tr('Mesečni fiksni troškovi','Monatliche Fixkosten'),money(v.fixed));
+   row(tr('Trošak po prodajnoj jedinici','Variable Stückkosten'),money(v.variable));
+   row(tr('Neto cena po jedinici','Nettopreis je Einheit'),money(v.price));
+   row(tr('Pretpostavljeni porez po jedinici','Angenommene Steuer je Einheit'),money(spec.taxCents));
+   row(tr('Bruto cena po jedinici','Bruttopreis je Einheit'),money(spec.grossUnitCents));
+   row(tr('Doprinos pokriću po jedinici','Deckungsbeitrag je Einheit'),money(e.contributionCents));
+   row(tr('Prag rentabilnosti, jedinica mesečno','Gewinnschwelle, Einheiten pro Monat'),e.breakEvenUnits??unknown);
+   row(tr('Prag dostižan u okviru kapaciteta','Gewinnschwelle innerhalb der Kapazität'),e.breakEvenWithinCapacity?tr('Da','Ja'):tr('Ne','Nein'));
+   row(tr('Procena povraćaja ulaganja, meseci','Geschätzte Amortisation, Monate'),e.paybackMonths??unknown);
+   const titles=[tr('Minimalni scenario','Minimalszenario'),tr('Osnovni scenario','Basisszenario'),tr('Profesionalni scenario','Professionelles Szenario')];
+   e.scenarios.forEach((s,i)=>row(titles[i],tr('Izvodljive jedinice: ','Realisierbare Einheiten: ')+s.feasibleUnits+' / '+s.plannedUnits+'; '+tr('prihod: ','Umsatz: ')+money(s.revenueCents)+'; '+tr('promenljivi troškovi: ','variable Kosten: ')+money(s.variableCostCents)+'; '+tr('višak/manjak: ','Überschuss/Fehlbetrag: ')+money(s.surplusCents)));
+   status.textContent=note;actions.hidden=false;
+  }catch{clear();status.textContent=tr('Proveri unose, redosled scenarija i procenat poreza (0–100).','Eingaben, Reihenfolge der Szenarien und Steuersatz (0–100) prüfen.');}
+ });
+ root.querySelector('[data-cost-txt]').addEventListener('click',()=>{if(spec)download('DANINI-Kosten-'+locale.toUpperCase()+'.txt',lines.join('\n'),'text/plain;charset=utf-8');});
+ root.querySelector('[data-cost-json]').addEventListener('click',()=>{if(spec)download('DANINI-Kosten-'+locale.toUpperCase()+'.json',JSON.stringify({...spec,notice:note},null,2),'application/json');});
 }

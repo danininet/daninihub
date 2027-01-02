@@ -10,6 +10,9 @@ if (!['preview', 'production', 'release'].includes(mode)) throw new Error('Inval
 const env = {...process.env, DANINI_HOSTINGER_PREVIEW: preview ? 'true' : 'false'};
 const build=spawnSync(process.platform==='win32'?'npm.cmd':'npm',['run','build:platform'],{env,stdio:'inherit'});
 if(build.status!==0)process.exit(build.status||1);
+// Hostinger static previews serve .mjs as text/plain; browsers reject module imports.
+// Serve the existing single source under a JavaScript MIME-compatible asset name.
+fs.copyFileSync(path.join('dist','js','academy-builder-pro.mjs'),path.join('dist','js','academy-builder-pro-browser.js'));
 // The live Worker serves these legacy brand pages outside the shared static bundle.
 for (const page of ['danini.html', 'danini-sr.html']) {
   fs.copyFileSync(path.join('autodanini-auto-dist', page), path.join('dist', page));

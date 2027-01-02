@@ -3,6 +3,7 @@ import Base from "../../../../layouts/Base.astro";
 import AcademyTeamPlan from "../../../../components/AcademyTeamPlan.astro";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+const costSpecHash = createHash("sha256").update(readFileSync("public/js/academy-builder-pro.mjs")).digest("hex").slice(0,12);
 const builderAssetHash = createHash("sha256").update(readFileSync("public/js/academy-builder.js")).digest("hex").slice(0,12);
 import { daniniBrandLogo } from "../../../../lib/danini-brand-logo";
 export function getStaticPaths(){return ["de","sr"].map(locale=>({params:{locale}}));}
@@ -40,6 +41,32 @@ const de=locale==="de";
    <div class="bb-demo-actions"><button class="bb-btn" type="button" id="demo-export"></button><button class="bb-outline" type="button" id="demo-text"></button><button class="bb-outline" type="button" id="demo-print"></button><button class="bb-outline" type="button" id="demo-edit"></button><button class="bb-outline" type="button" id="demo-reset"></button></div>
   </div>
   <p class="bb-fine">{de?"Privater Entwurf ohne Speicherung oder Kauf. Keine Passwörter, fremden personenbezogenen Daten oder vertraulichen Unterlagen eingeben.":"Privatni nacrt bez čuvanja i kupovine. Ne unosi lozinke, tuđe lične podatke ni poverljivu dokumentaciju."}</p>
+ </section>
+ <section id="cost-spec" data-cost-spec-module={`/js/academy-builder-pro-browser.js?v=${costSpecHash}`} class="bb-card" aria-labelledby="cost-spec-heading" hidden>
+  <p class="bb-demo-label">DANINI · {de?"KOSTENLOS UND OHNE KONTO":"BESPLATNO I BEZ NALOGA"}</p>
+  <h2 id="cost-spec-heading">{de?"Was kostet Ihr eigenes digitales Unternehmen?":"Koliko košta tvoje digitalno preduzeće?"}</h2>
+  <p>{de?"Berechnen Sie Ihre persönlichen Startkosten, laufenden Kosten und Gewinnschwelle. Alle Angaben bleiben in diesem Browser-Tab.":"Izračunaj lično početno ulaganje, tekuće troškove i prag rentabilnosti. Svi unosi ostaju u ovoj kartici pregledača."}</p>
+  <form data-cost-form>
+   <div class="bb-pro-fields">
+    {[
+     ["initial",de?"Einmalige Startkosten (EUR)":"Jednokratni početni troškovi (EUR)","decimal"],
+     ["fixed",de?"Monatliche Fixkosten (EUR)":"Mesečni fiksni troškovi (EUR)","decimal"],
+     ["variable",de?"Variable Kosten je Verkauf (EUR)":"Promenljivi troškovi po prodaji (EUR)","decimal"],
+     ["price",de?"Nettopreis je Verkauf (EUR)":"Neto cena po prodaji (EUR)","decimal"],
+     ["low",de?"Minimaler Absatz pro Monat":"Minimalna prodaja mesečno","numeric"],
+     ["base",de?"Basisabsatz pro Monat":"Osnovna prodaja mesečno","numeric"],
+     ["high",de?"Professioneller Absatz pro Monat":"Profesionalni scenario prodaje mesečno","numeric"],
+     ["capacity",de?"Maximale monatliche Kapazität":"Najveći mesečni kapacitet","numeric"]
+    ].map(([name,label,mode])=><label>{label}<input name={name} inputmode={mode==="numeric"?"numeric":"decimal"} type="text" maxlength="10" required /></label>)}
+    <label>{de?"Angenommener Steuersatz (%) – optional":"Pretpostavljena poreska stopa (%) – opciono"}<input name="taxRate" inputmode="decimal" maxlength="6" /></label>
+    <label>{de?"Quelle und Datum Ihrer Kostenannahmen (optional)":"Izvor i datum procene troškova (opciono)"}<input name="source" maxlength="240" /></label>
+   </div>
+   <button class="bb-btn" type="submit">{de?"Kosten und Gewinnschwelle berechnen":"Izračunaj troškove i prag rentabilnosti"}</button>
+  </form>
+  <p data-cost-status role="status" aria-live="polite"></p>
+  <dl class="bb-pro-result" data-cost-result></dl>
+  <div data-cost-exports class="bb-demo-actions" hidden><button class="bb-outline" type="button" data-cost-txt>TXT</button><button class="bb-outline" type="button" data-cost-json>JSON</button></div>
+  <p><a href="#demo">{de?"Geschäftsidee jetzt konkretisieren":"Razradi poslovnu ideju"}</a> · <a href={`/${locale}/wissen/produkte/`}>{de?"Passende DANINI-Produkte entdecken":"Pogledaj DANINI proizvode"}</a></p>
  </section>
  <div id="account" class="bb-account-anchor" aria-hidden="true"></div>
  <section class="bb-card bb-pilot" id="signin" aria-labelledby="pilot-login-heading">
@@ -149,6 +176,7 @@ const de=locale==="de";
  <p class="bb-fine">{de?"Ohne Erfolgsgarantie. Projekte werden nur bei aktiver Speicherfunktion und nach Anmeldung gespeichert. Teilen Sie keine fremden personenbezogenen Daten, Passwörter oder Geschäftsgeheimnisse.":"Bez garancije uspeha. Projekti se čuvaju samo nakon prijave i kada je čuvanje dostupno. Ne unosite tuđe lične podatke, lozinke niti poslovne tajne."}</p>
 </div>
 <script is:inline src={`/js/academy-builder.js?v=${builderAssetHash}`} defer></script>
+
 <style>
 .bb-order-panel{border-top:4px solid #0b7379}.bb-order-panel p{color:#31485a;line-height:1.55}.bb-order-panel .bb-top{flex-wrap:wrap;gap:12px}
 .bb-purchase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:16px 0}

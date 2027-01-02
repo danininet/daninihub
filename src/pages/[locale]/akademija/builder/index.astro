@@ -9,13 +9,57 @@ import { daniniBrandLogo } from "../../../../lib/danini-brand-logo";
 export function getStaticPaths(){return ["de","sr"].map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale as "de"|"sr";
 const de=locale==="de";
+
+// Reuse the current catalog's verified destination paths and approved price source.
+// No paid claim: the linked product page handles current availability.
+import { catalogPrice, APPROVED_CATALOG_PRICES } from "../../../../lib/public-product-offer.mjs";
+const solutionChoices = [
+ {id:"vehicle-check",groups:["vehicle"],path:"auto-check/#vehicle-categories",title:de?"Fahrzeug- oder Maschinenakte":"Dosije vozila ili mašine",output:de?"Offene Nachweise und konkrete Verkäuferfragen aus Ihren Angaben.":"Nedostajući dokazi i konkretna pitanja prodavcu iz vaših unosa."},
+ {id:"vehicle-compare",groups:["vehicle"],path:"auto-check/#auto-dossier-compare",title:de?"Zwei Angebote vergleichen":"Uporedite dve ponude",output:de?"Kosten, fehlende Angaben und Risiken gegenüberstellen.":"Uporedni pregled troškova, nedostajućih podataka i rizika."},
+ {id:"import",groups:["vehicle"],path:"/auto/import/#import-plan",title:de?"Importkosten einschätzen":"Procenite troškove uvoza",output:de?"Ein Kosten- und Unterlagenplan anhand Ihrer Angaben.":"Plan troškova i dokumentacije na osnovu vaših podataka."},
+ {id:"business-offer",groups:["business"],path:"business/#offer-draft",title:de?"Angebot vorbereiten":"Pripremite ponudu",output:de?"Rückfragen, Kalkulation und deutschsprachiger Entwurf.":"Potpitanja, računica i nacrt na nemačkom."},
+ {id:"business-check",groups:["business","location"],path:"business/#business-check",title:de?"Digital-Check":"Digitalna provera poslovanja",output:de?"Selbsteinschätzung der wichtigsten digitalen Lücken.":"Samoprocena najvažnijih nedostataka digitalnog poslovanja."},
+ {id:"process-audit",groups:["business","startup"],path:"business/#business-process-audit",title:de?"Prozesse und Aufwand vergleichen":"Uporedite procese i utrošeno vreme",output:de?"Kosten und Nutzen von bis zu fünf Prozessen anhand eigener Daten.":"Troškovi i korist do pet procesa na osnovu sopstvenih podataka."},
+ {id:"start",groups:["startup","location"],path:"akademija/builder/#demo",title:de?"Geschäftsidee konkretisieren":"Razradite poslovnu ideju",output:de?"Sechs Schritte zur Zielgruppe, zum Angebot und zur Umsetzung.":"Šest koraka do ciljne grupe, ponude i realizacije."},
+ {id:"cost",groups:["startup","location"],path:"akademija/builder/#cost-spec",title:de?"Startkosten und Rentabilität":"Početni troškovi i rentabilnost",output:de?"Ihre persönliche Kalkulation mit drei Szenarien.":"Vaša računica sa tri scenarija."},
+ {id:"autocheck",groups:["vehicle"],path:"auto-check/#autocheck-purchase",sku:"AUTO-CHECK",title:"AUTO-CHECK",output:de?"Leistungsumfang eines persönlichen Kaufdossiers prüfen.":"Pogledajte sadržaj ličnog dosijea kupovine."},
+ {id:"rfq",groups:["business"],path:"business/#rfq-manager",sku:"RFQ-10",title:"RFQ-10",output:de?"Paket für zehn zusätzlich bearbeitete Geschäftsanfragen.":"Paket za deset dodatno obrađenih poslovnih upita."},
+ {id:"starter",groups:["startup"],path:"akademija/starter-pack/",sku:"ACADEMY-STARTER",title:"AI Business Starter Pack",output:de?"Arbeitsunterlagen zur Entwicklung eines kalkulierten Angebots.":"Radni materijali za izradu ponude sa računicom."},
+ {id:"location",groups:["location"],path:"wissen/produkte/digitalna-prodaja-lokacije/",sku:"DPL-SR",title:de?"Digitale Standortvermarktung (SR)":"Digitalna prodaja lokacije",output:de?"Serbischsprachige Arbeitsmaterialien zur Standortdarstellung.":"Materijali na srpskom za predstavljanje lokacije."}
+] as const;
+
 ---
 <Base locale={locale} slug="akademija/builder" noindex={false}
  title={de?"Kostenloser Online Business Builder – in sechs Schritten zum Startpaket":"Besplatni Online Business Builder – poslovni paket u šest koraka"}
  description={de?"Kostenloses Tool: Geschäftsidee in sechs Schritten strukturieren, individuelles Startpaket als Text/JSON exportieren oder als PDF drucken. Ohne Anmeldung.":"Besplatan alat: razradi poslovnu ideju kroz šest koraka i izvezi operativni paket kao TXT/JSON ili PDF. Bez prijave."}>
-<section class="bb-hero"><div class="wrap"><p class="bb-eyebrow">DANINI / ONLINE BUSINESS BUILDER · {de?"KOSTENLOS & SOFORT NUTZBAR":"BESPLATNO I ODMAH DOSTUPNO"}</p><h1>{de?"Ihre Geschäftsidee. Sechs Schritte. Ein konkretes Startpaket.":"Tvoja poslovna ideja. Šest koraka. Konkretan poslovni paket."}</h1><p>{de?"Nutzen Sie den kostenlosen Builder direkt ohne Anmeldung: entwickeln Sie Ihren Plan und speichern Sie Ihr Ergebnis als TXT, JSON oder druckbares PDF. Der Entwurf ist keine geprüfte Marktanalyse; Ihre Eingaben bleiben im Browser-Tab.":"Koristi besplatni Builder odmah i bez prijave: razradi plan i sačuvaj rezultat kao TXT, JSON ili PDF. Nacrt nije potvrđena analiza tržišta; tvoji unosi ostaju u kartici browsera."}</p><a class="bb-start-link" href="#demo">{de?"Jetzt kostenlos starten":"Započni besplatno"}</a><a class="bb-login-link" href="#account">{de?"Zum DANINI-Konto":"Otvori DANINI nalog"}</a></div></section>
+<section class="bb-hero"><div class="wrap"><p class="bb-eyebrow">DANINI / ONLINE BUSINESS BUILDER · {de?"KOSTENLOS & SOFORT NUTZBAR":"BESPLATNO I ODMAH DOSTUPNO"}</p><h1>{de?"Ihre Geschäftsidee. Sechs Schritte. Ein konkretes Startpaket.":"Tvoja poslovna ideja. Šest koraka. Konkretan poslovni paket."}</h1><p>{de?"Nutzen Sie den kostenlosen Builder direkt ohne Anmeldung: entwickeln Sie Ihren Plan und speichern Sie Ihr Ergebnis als TXT, JSON oder druckbares PDF. Der Entwurf ist keine geprüfte Marktanalyse; Ihre Eingaben bleiben im Browser-Tab.":"Koristi besplatni Builder odmah i bez prijave: razradi plan i sačuvaj rezultat kao TXT, JSON ili PDF. Nacrt nije potvrđena analiza tržišta; tvoji unosi ostaju u kartici browsera."}</p><a class="bb-start-link" href="#solution-finder">{de?"Jetzt kostenlos starten":"Započni besplatno"}</a><a class="bb-login-link" href="#account">{de?"Zum DANINI-Konto":"Otvori DANINI nalog"}</a></div></section>
 <div class="wrap bb-shell" id="builder" data-locale={locale}>
  <p id="notice" class="bb-notice" role="status" aria-live="polite">{de?"Prüfe Verfügbarkeit…":"Proveravam dostupnost…"}</p>
+
+ <section class="bb-card" id="solution-finder" hidden aria-labelledby="solution-title">
+  <p class="bb-demo-label">DANINI · {de?"PASSENDER EINSTIEG":"PRONAĐITE ODGOVARAJUĆI POČETAK"}</p>
+  <h2 id="solution-title">{de?"Was möchten Sie lösen?":"Šta želite da rešite?"}</h2>
+  <p>{de?"Beschreiben Sie Ihr Ziel. Finden Sie passende vorhandene DANINI-Werkzeuge, bevor Sie Zeit oder Geld investieren. Ohne Anmeldung und ohne Übermittlung Ihrer Angaben.":"Opišite svoj cilj. Pronađite odgovarajuće DANINI alate pre nego što uložite vreme ili novac. Bez prijave i slanja vaših podataka."}</p>
+  <form data-solution-form>
+   <label>{de?"Was brauchen Sie?":"Šta vam je potrebno?"}<textarea name="goal" maxlength="400" required placeholder={de?"z. B. eine gebrauchte CNC-Maschine kaufen":"npr. kupovina polovne CNC mašine"}></textarea></label>
+   <div class="bb-pro-fields">
+    <label>{de?"Bereich":"Oblast"}<select name="domain" required><option value="">{de?"Bitte wählen":"Izaberite"}</option><option value="vehicle">{de?"Fahrzeug, Maschine oder Teil kaufen":"Kupovina vozila, mašine ili dela"}</option><option value="business">{de?"Anfragen und Geschäftsprozesse":"Upiti i poslovni procesi"}</option><option value="startup">{de?"Ein eigenes digitales Produkt oder Geschäft":"Digitalni proizvod ili sopstveno preduzeće"}</option><option value="location">{de?"Einen Standort digital vermarkten":"Digitalna promocija lokacije"}</option></select></label>
+    <label>{de?"Markt / Region":"Tržište / region"}<input name="market" required maxlength="100" placeholder={de?"z. B. Deutschland – Serbien":"npr. Nemačka – Srbija"}/></label>
+    <label>{de?"Max. Budget für ein digitales Werkzeug (EUR, optional)":"Najveći budžet za digitalni alat (EUR, opciono)"}<input name="budget" inputmode="decimal" maxlength="16" /></label>
+    <label>{de?"Randbedingungen (optional)":"Ograničenja (opciono)"}<input name="constraints" maxlength="400" placeholder={de?"z. B. Frist, Transport, Sprache":"npr. rok, prevoz, jezik"}/></label>
+   </div>
+   <button class="bb-btn" type="submit">{de?"Passende Werkzeuge finden":"Pronađite odgovarajuće alate"}</button>
+  </form>
+  <p data-solution-status role="status" aria-live="polite"></p>
+  <div data-solution-output class="bb-solution-grid" hidden>
+    {solutionChoices.map((choice,i)=><article data-solution-option={choice.id} data-groups={choice.groups.join(",")} data-priority={i} data-amount={"sku" in choice?APPROVED_CATALOG_PRICES[choice.sku]:""} hidden>
+      <h3>{choice.title}</h3><p>{choice.output}</p>
+      <strong>{"sku" in choice?catalogPrice(locale,choice.sku):de?"Kostenlos":"Besplatno"}</strong>
+      <a href={choice.path.startsWith("/")?choice.path:`/${locale}/${choice.path}`}>{de?"Zum Werkzeug / Leistungsumfang":"Otvorite alat / sadržaj ponude"} →</a>
+    </article>)}
+  </div>
+  <button type="button" class="bb-outline" data-solution-export hidden>{de?"Auswahl als TXT speichern":"Sačuvajte izbor kao TXT"}</button>
+ </section>
  <section class="bb-card bb-demo" id="demo" hidden aria-labelledby="demo-heading">
   <p class="bb-demo-label">{de?"KOSTENLOSES TOOL · SOFORT STARTEN":"BESPLATAN ALAT · POČNI ODMAH"}</p>
   <h2 id="demo-heading">{de?"Ihr eigenes Startpaket in sechs Schritten erstellen":"Napravi svoj poslovni paket u šest koraka"}</h2>
@@ -342,5 +386,6 @@ const de=locale==="de";
 #login-feedback,#verify-feedback{min-height:1.5em;margin:10px 0;font-weight:600;overflow-wrap:anywhere}
 
 .bb-pro[hidden],.bb-pro [hidden]{display:none!important}.bb-pro{margin:28px 0;padding:16px;border:2px solid #0b7379;border-radius:12px;background:#f4fafb}.bb-pro-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bb-pro-fields select{display:block;width:100%;min-height:44px;background:white;color:#1c3a4f;border:1.5px solid #648694;border-radius:8px;font:inherit;padding:8px}.bb-pro-result :global(dl){margin:0 0 15px;border-bottom:1px solid #cedde4;overflow-wrap:anywhere}.bb-pro-result :global(dt){font-weight:780}.bb-pro-result :global(dd){margin:0 0 8px;white-space:pre-wrap}.bb-pro-result :global(h4){margin-top:20px}@media(max-width:600px){.bb-pro-fields{grid-template-columns:1fr}}
+.bb-solution-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:18px 0}.bb-solution-grid[hidden],.bb-solution-grid article[hidden],#solution-finder[hidden],#solution-finder [hidden]{display:none!important}.bb-solution-grid article{border:1px solid #c7d6df;border-radius:12px;padding:14px;background:#f4fafb;overflow-wrap:anywhere}.bb-solution-grid strong,.bb-solution-grid a{display:block;margin-top:10px}.bb-solution-grid a{color:#075e65;font-weight:800}#solution-finder select{display:block;max-width:100%;width:100%;padding:11px;background:#fff;color:#193d50;border:1.5px solid #648694;border-radius:8px;font:inherit}#solution-finder{scroll-margin-top:90px}
 </style>
 </Base>

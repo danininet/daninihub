@@ -590,7 +590,7 @@ if(root){
  async function initialize(){
   // Always expose an obvious invitation-only sign-in entry point.
   // Server allowlist, Turnstile and OTP protections remain mandatory.
-  if(!purchaseMode){show('demo',true);renderDemo();loadAiStatus();const costPanel=$('cost-spec');if(costPanel&&costPanel.dataset.costSpecModule){import(costPanel.dataset.costSpecModule).then(({connectBuilderCostSpec})=>{connectBuilderCostSpec(costPanel,de?'de':'sr');costPanel.hidden=false;}).catch(()=>{});}}
+  if(!purchaseMode){show('demo',true);renderDemo();loadAiStatus();const costPanel=$('cost-spec');if(costPanel&&costPanel.dataset.costSpecModule){import(costPanel.dataset.costSpecModule).then(({connectBuilderCostSpec,connectBuilderSolutions})=>{connectBuilderCostSpec(costPanel,de?'de':'sr');costPanel.hidden=false;const finder=$('solution-finder');if(finder){connectBuilderSolutions(finder,de?'de':'sr');finder.hidden=false;}}).catch(()=>{});}}
   else{
    const hero=document.querySelector('.bb-hero');if(hero)hero.hidden=true;
    const heading=$('purchase-login-context');if(heading){heading.hidden=false;heading.querySelector('strong').textContent=purchaseProducts[purchaseKey];}
